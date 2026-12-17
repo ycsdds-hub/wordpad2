@@ -90,9 +90,7 @@ export async function launchShell(options: LaunchOptions): Promise<LaunchedApp> 
           : {}),
         // wordpad2 fork: AI is off by default; the upstream specs that start at
         // home expect it on (a spec's own `settings` can still turn it off)
-        ...(options.onboardingSeen && options.editorPickSeen !== false
-          ? { aiFeatures: true }
-          : {}),
+        ...(options.onboardingSeen && options.editorPickSeen !== false ? { aiFeatures: true } : {}),
         ...options.settings,
       }),
     )
