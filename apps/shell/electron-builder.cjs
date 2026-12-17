@@ -19,16 +19,17 @@ const { dirname, join } = require('node:path')
 // folder, the executable name, the userData folder and the Windows ProgIds.
 // None of them may coincide with the upstream GenOffice app, so both can be
 // installed on one machine without touching each other's registration.
-const APP_ID = 'io.github.pblsketch.ieumoffice'
-const PRODUCT_NAME = 'IeumOffice'
+// wordpad2 fork: its own identity, so it installs beside IeumOffice and GenOffice
+const APP_ID = 'io.github.ycsdds-hub.wordpad2'
+const PRODUCT_NAME = 'wordpad2'
 // package.json "name" of the packaged app (the workspace keeps upstream's
 // "@genoffice/shell"): electron-builder and electron-updater name the per-user
 // folder that caches the installer and downloaded updates after it
 // (<local app data>/<name>-updater), so a shared name is a shared folder.
-const PACKAGED_APP_NAME = 'ieumoffice'
-const REPO_OWNER = 'pblsketch'
-const REPO_NAME = 'ieumoffice'
-const MAINTAINER = 'pblsketch <pblsketch@users.noreply.github.com>'
+const PACKAGED_APP_NAME = 'wordpad2'
+const REPO_OWNER = 'ycsdds-hub'
+const REPO_NAME = 'wordpad2'
+const MAINTAINER = 'ycsdds-hub <ycsdds-hub@users.noreply.github.com>'
 
 // GENOFFICE_MAC_X64=1 — package the Intel (x64) dmg/zip alongside arm64.
 // The release build on GitHub's Mac runner sets it (.github/workflows/
@@ -1008,7 +1009,7 @@ const config = {
     extendInfo: {
       UTExportedTypeDeclarations: [
         {
-          UTTypeIdentifier: 'io.github.pblsketch.ieumoffice.whiteboard',
+          UTTypeIdentifier: 'io.github.ycsdds-hub.wordpad2.whiteboard',
           UTTypeDescription: 'Whiteboard',
           UTTypeConformsTo: ['public.zip-archive', 'public.data'],
           UTTypeTagSpecification: {
@@ -1188,7 +1189,7 @@ const config = {
   // treats successive releases as upgrades of the same package and never
   // collides with an upstream genoffice deb install.
   deb: {
-    artifactName: 'ieumoffice_${version}_${arch}.deb',
+    artifactName: 'wordpad2_${version}_${arch}.deb',
     packageName: PACKAGED_APP_NAME,
     // Ubuntu 24.04 (and Debian 13) rebuilt part of the X/GTK stack for 64-bit
     // time_t and renamed those packages with a "t64" suffix: where the old
@@ -1227,7 +1228,7 @@ const config = {
   // the rpm is a GitHub-Release download only, so latest-linux.yml lists
   // AppImage + deb.
   rpm: {
-    artifactName: 'ieumoffice-${version}.${arch}.rpm',
+    artifactName: 'wordpad2-${version}.${arch}.rpm',
     packageName: PACKAGED_APP_NAME,
     publish: null,
     afterInstall: 'build/linux-after-install.sh',

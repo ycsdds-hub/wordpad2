@@ -100,8 +100,8 @@ describe('configuredDefaultSaveDir', () => {
     const app = {
       getPath: (name: 'userData' | 'documents') => (name === 'userData' ? userData : documents),
     }
-    expect(configuredDefaultSaveDir(app)).toBe(join(documents, 'IeumOffice'))
-    expect(existsSync(join(documents, 'IeumOffice'))).toBe(true)
+    expect(configuredDefaultSaveDir(app)).toBe(join(documents, 'wordpad2'))
+    expect(existsSync(join(documents, 'wordpad2'))).toBe(true)
     // the upstream app's folder is its own: never created or reused here
     expect(existsSync(join(documents, 'GenOffice'))).toBe(false)
   })
@@ -124,20 +124,18 @@ describe('a blocked Documents folder', () => {
     mkdirSync(userData, { recursive: true })
     mkdirSync(documents, { recursive: true })
     // a file where the folder should be: neither creatable nor writable as a folder
-    writeFileSync(join(documents, 'IeumOffice'), 'x')
-    expect(configuredDefaultSaveDir(appAt(userData, documents, home))).toBe(
-      join(home, 'IeumOffice'),
-    )
+    writeFileSync(join(documents, 'wordpad2'), 'x')
+    expect(configuredDefaultSaveDir(appAt(userData, documents, home))).toBe(join(home, 'wordpad2'))
     expect(defaultSaveDirFallback()).toEqual({
-      blocked: join(documents, 'IeumOffice'),
-      using: join(home, 'IeumOffice'),
+      blocked: join(documents, 'wordpad2'),
+      using: join(home, 'wordpad2'),
     })
   })
 
   it('skips the blocked folder for a while instead of retrying on every call, then picks it up', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    const blocked = join(root, 'Documents', 'IeumOffice')
-    const next = join(root, 'home', 'IeumOffice')
+    const blocked = join(root, 'Documents', 'wordpad2')
+    const next = join(root, 'home', 'wordpad2')
     mkdirSync(join(root, 'Documents'))
     writeFileSync(blocked, 'x')
     expect(resolveDefaultSaveDir(null, [blocked, next])).toBe(next)
@@ -175,9 +173,9 @@ describe('a Documents folder the OS cannot report', () => {
     const home = join(root, 'home')
     mkdirSync(userData, { recursive: true })
     expect(configuredDefaultSaveDir(appWithout(userData, home, ['documents']))).toBe(
-      join(home, 'IeumOffice'),
+      join(home, 'wordpad2'),
     )
-    expect(existsSync(join(home, 'IeumOffice'))).toBe(true)
+    expect(existsSync(join(home, 'wordpad2'))).toBe(true)
     expect(defaultSaveDirFallback()).toBeNull()
   })
 
@@ -196,7 +194,7 @@ describe('a Documents folder the OS cannot report', () => {
     const userData = join(root, 'userData')
     mkdirSync(userData, { recursive: true })
     expect(configuredDefaultSaveDir(appWithout(userData, root, ['documents', 'home']))).toBe(
-      join(userData, 'IeumOffice'),
+      join(userData, 'wordpad2'),
     )
   })
 

@@ -12,10 +12,11 @@ export const MOBILE_APP_STORE_URL = 'https://apps.apple.com/kr/app/id6840882729'
 export const MOBILE_STORE_NOTICE_KEY = 'mobileStoreNoticeSeen'
 
 /** the storefronts the app is sold in (ISO 3166-1 alpha-2) */
-export const MOBILE_STORE_COUNTRIES: readonly string[] = ['KR']
+// wordpad2 fork: the store app is IeumOffice's, so it is offered nowhere (upstream: ['KR'])
+export const MOBILE_STORE_COUNTRIES: readonly string[] = []
 
 /** UI languages that stand in for the country when the OS reports none */
-const FALLBACK_LANGS: readonly string[] = ['ko']
+const FALLBACK_LANGS: readonly string[] = [] // wordpad2 fork (upstream: ['ko'])
 
 export const MOBILE_STORE_CHANNELS = {
   get: 'mobile-store:get',

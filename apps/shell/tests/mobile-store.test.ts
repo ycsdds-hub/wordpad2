@@ -10,26 +10,22 @@ import {
 } from '../src/shared/mobile-store'
 import { mobileStoreStrings } from '../src/renderer/src/i18n/strings-mobile-store'
 
+// wordpad2 fork: the App Store app is IeumOffice's, not this fork's, so it is offered nowhere
 describe('mobileStoreOffered', () => {
-  it('follows the OS region when there is one', () => {
-    expect(mobileStoreOffered('KR', 'en')).toBe(true)
-    expect(mobileStoreOffered('kr', 'en')).toBe(true)
+  it('offers the IeumOffice store app in no region and no language', () => {
+    expect(mobileStoreOffered('KR', 'en')).toBe(false)
+    expect(mobileStoreOffered('kr', 'ko')).toBe(false)
     expect(mobileStoreOffered('US', 'ko')).toBe(false)
-    expect(mobileStoreOffered('JP', 'ja')).toBe(false)
-  })
-
-  it('lets a Korean UI stand in when the OS reports no region', () => {
-    expect(mobileStoreOffered('', 'ko')).toBe(true)
-    expect(mobileStoreOffered('  ', 'ko')).toBe(true)
+    expect(mobileStoreOffered('', 'ko')).toBe(false)
+    expect(mobileStoreOffered('  ', 'ko')).toBe(false)
     expect(mobileStoreOffered('', 'en')).toBe(false)
   })
 })
 
 describe('mobileStoreState', () => {
-  it('shows the home card until it is done with, and the About row always', () => {
-    expect(mobileStoreState('KR', 'ko', undefined)).toEqual({ offered: true, noticeDue: true })
-    expect(mobileStoreState('KR', 'ko', true)).toEqual({ offered: true, noticeDue: false })
-    expect(mobileStoreState('KR', 'ko', 'yes')).toEqual({ offered: true, noticeDue: true })
+  it('shows neither the home card nor the About row', () => {
+    expect(mobileStoreState('KR', 'ko', undefined)).toEqual({ offered: false, noticeDue: false })
+    expect(mobileStoreState('KR', 'ko', true)).toEqual({ offered: false, noticeDue: false })
   })
 
   it('shows nothing where the store does not sell the app', () => {

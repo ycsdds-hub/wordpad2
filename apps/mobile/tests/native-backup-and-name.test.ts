@@ -201,16 +201,16 @@ describe('Android backup exclusion', () => {
       )
       expect(existsSync(ko)).toBe(true)
       const text = readFileSync(ko, 'utf8')
-      expect(text).toContain('<string name="app_name">"이음오피스 2판 시험"</string>')
-      expect(text).toContain('<string name="main_activity_title">"이음오피스 2판 시험"</string>')
+      expect(text).toContain('<string name="app_name">"wordpad2 2판 시험"</string>')
+      expect(text).toContain('<string name="main_activity_title">"wordpad2 2판 시험"</string>')
     })
   })
 })
 
 describe('Korean app name', () => {
   it('is the product name for Korean, which differs from the default name', () => {
-    expect(KO_NAME).toBe('이음오피스')
-    expect(productName('en')).toBe('IeumOffice')
+    expect(KO_NAME).toBe('wordpad2')
+    expect(productName('en')).toBe('wordpad2')
   })
 
   it('Android values-ko uses productName("ko") for both names, quoted like Tauri', () => {

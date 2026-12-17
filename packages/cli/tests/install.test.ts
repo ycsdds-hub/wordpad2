@@ -110,7 +110,7 @@ describe('installCliLink', () => {
 
   it('owns only launchers shipped with the app, not any path ending in /cli/genoffice (genoffice#895)', () => {
     const dir = tempDir()
-    const launcher = join(dir, 'IeumOffice.app', 'Contents', 'Resources', 'cli', 'ieumoffice')
+    const launcher = join(dir, 'wordpad2.app', 'Contents', 'Resources', 'cli', 'ieumoffice')
     mkdirSync(join(launcher, '..'), { recursive: true })
     writeFileSync(launcher, '#!/bin/sh\n')
     writeFileSync(join(launcher, '..', 'genoffice.cjs'), '')
@@ -140,7 +140,7 @@ describe('installCliLink', () => {
     )
     expect(readlinkSync(join(dead, 'ieumoffice'))).toBe(launcher)
 
-    const older = join(dir, 'opt', 'IeumOffice', 'resources', 'cli', 'ieumoffice')
+    const older = join(dir, 'opt', 'wordpad2', 'resources', 'cli', 'ieumoffice')
     mkdirSync(join(older, '..'), { recursive: true })
     writeFileSync(older, '#!/bin/sh\n')
     writeFileSync(join(older, '..', 'genoffice.cjs'), '')
@@ -154,7 +154,7 @@ describe('installCliLink', () => {
     expect(readlinkSync(join(upgraded, 'ieumoffice'))).toBe(launcher)
 
     const alias = join(dir, 'Applications')
-    symlinkSync(join(dir, 'IeumOffice.app'), alias, 'dir')
+    symlinkSync(join(dir, 'wordpad2.app'), alias, 'dir')
     const viaAlias = join(alias, 'Contents', 'Resources', 'cli', 'ieumoffice')
     expect(isOurLauncher(viaAlias, launcher)).toBe(true)
     const relative = join(dir, 'relative-bin')
@@ -260,8 +260,8 @@ describe('installCliLink', () => {
       return { ok: true, stdout: scripts.length === 1 ? 'linked\n' : 'present\n' }
     }
     const launcher =
-      "C:\\Users\\O'Brien\\AppData\\Local\\Programs\\IeumOffice\\resources\\ieumoffice\\ieumoffice.cmd"
-    const dir = "C:\\Users\\O'Brien\\AppData\\Local\\Programs\\IeumOffice\\resources\\ieumoffice"
+      "C:\\Users\\O'Brien\\AppData\\Local\\Programs\\wordpad2\\resources\\ieumoffice\\ieumoffice.cmd"
+    const dir = "C:\\Users\\O'Brien\\AppData\\Local\\Programs\\wordpad2\\resources\\ieumoffice"
     const first = installCliLink({ launcher, platform: 'win32', runPowerShell: run })
     expect(first).toEqual({ status: 'linked', location: dir })
     expect(scripts[0]).toContain("$dir = 'C:\\Users\\O''Brien\\AppData")
@@ -283,14 +283,14 @@ describe('installCliLink', () => {
 
   it('inspects the Windows PATH read-only', () => {
     const scripts: string[] = []
-    const launcher = 'C:\\IeumOffice\\resources\\ieumoffice\\ieumoffice.cmd'
+    const launcher = 'C:\\wordpad2\\resources\\ieumoffice\\ieumoffice.cmd'
     const present = inspectCliLink({
       launcher,
       platform: 'win32',
       runPowerShell: (s) => (scripts.push(s), { ok: true, stdout: 'present\n' }),
     })
     expect(present.status).toBe('present')
-    expect(present.location).toBe('C:\\IeumOffice\\resources\\ieumoffice')
+    expect(present.location).toBe('C:\\wordpad2\\resources\\ieumoffice')
     expect(scripts[0]).not.toContain('SetValue')
     const missing = inspectCliLink({
       launcher,
@@ -303,7 +303,7 @@ describe('installCliLink', () => {
 
   it('inspects the Windows PATH asynchronously without blocking the event loop', async () => {
     const scripts: string[] = []
-    const launcher = 'C:\\IeumOffice\\resources\\ieumoffice\\ieumoffice.cmd'
+    const launcher = 'C:\\wordpad2\\resources\\ieumoffice\\ieumoffice.cmd'
     const present = await inspectCliLinkAsync({
       launcher,
       platform: 'win32',
@@ -313,7 +313,7 @@ describe('installCliLink', () => {
       },
     })
     expect(present.status).toBe('present')
-    expect(present.location).toBe('C:\\IeumOffice\\resources\\ieumoffice')
+    expect(present.location).toBe('C:\\wordpad2\\resources\\ieumoffice')
     expect(scripts[0]).not.toContain('SetValue')
     const missing = await inspectCliLinkAsync({
       launcher,

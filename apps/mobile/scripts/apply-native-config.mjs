@@ -90,7 +90,7 @@ android {
 }
 // IEUM_MOBILE_GRADLE_SIGNING_END`
 
-const V2_TEST_LABEL = '이음오피스 2판 시험'
+const V2_TEST_LABEL = 'wordpad2 2판 시험' // wordpad2 fork
 const V2_TEST_START = '// IEUM_MOBILE_V2TEST_START'
 const V2_TEST_END = '// IEUM_MOBILE_V2TEST_END'
 
