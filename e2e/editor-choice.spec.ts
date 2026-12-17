@@ -160,12 +160,15 @@ test.describe('editor choice and AI off', () => {
       await page.locator('.onb-next').click()
       const pick = page.locator('.onb-slide.active[data-step="pick"]')
       await expect(pick).toBeVisible()
-      // everything starts on
+      // every editor starts on, AI starts off (wordpad2 fork)
       await expect(
         pick.locator('.ec-row[data-item] [role="switch"][aria-checked="false"]'),
-      ).toHaveCount(0)
+      ).toHaveCount(1)
+      await expect(pick.locator('.ec-row[data-item="ai"] [role="switch"]')).toHaveAttribute(
+        'aria-checked',
+        'false',
+      )
       await pick.locator('.ec-row[data-item="slides"] [role="switch"]').click()
-      await pick.locator('.ec-row[data-item="ai"] [role="switch"]').click()
       await expect(pick.locator('.ec-row[data-item="slides"] [role="switch"]')).toHaveAttribute(
         'aria-checked',
         'false',
@@ -187,9 +190,10 @@ test.describe('editor choice and AI off', () => {
         .toMatchObject({
           onboardingSeen: true,
           editorPickSeen: true,
-          aiFeatures: false,
           editors: { off: ['slides'] },
         })
+      // AI off is the fork's default: nothing is stored for it
+      expect((await storedSettings(userDataDir)).aiFeatures).toBeUndefined()
 
       // ---- Home: no PowerPoint card, the others stay ----
       await expect(page.locator('.home-hero')).toBeVisible()
@@ -261,7 +265,7 @@ test.describe('editor choice and AI off', () => {
       expect(plusAgain).toContain('Slides')
 
       const saved = await storedSettings(userDataDir)
-      expect(saved.aiFeatures).not.toBe(false)
+      expect(saved.aiFeatures).toBe(true)
       expect(saved.editors?.off ?? []).not.toContain('slides')
     } finally {
       await closeAndSaveVideo(launched, 'editor-choice-first-run')
@@ -279,19 +283,23 @@ test.describe('editor choice and AI off', () => {
       const dialog = first.page.locator('.ec-pick-dialog')
       await expect(dialog).toBeVisible()
       await expect(first.page.locator('.onb-overlay')).toHaveCount(0)
-      // everything starts on
+      // every editor starts on, AI starts off (wordpad2 fork)
       await expect(dialog.locator('.ec-row[data-item] [role="switch"]').first()).toBeVisible()
-      await expect(dialog.locator('[role="switch"][aria-checked="false"]')).toHaveCount(0)
+      await expect(dialog.locator('[role="switch"][aria-checked="false"]')).toHaveCount(1)
+      await expect(dialog.locator('.ec-row[data-item="ai"] [role="switch"]')).toHaveAttribute(
+        'aria-checked',
+        'false',
+      )
       await first.page.screenshot({ path: screenshotPath('editor-choice-one-time') })
       await dialog.locator('.ec-pick-close').click()
       await expect(dialog).toHaveCount(0)
       await expect
         .poll(async () => (await storedSettings(first.userDataDir)).editorPickSeen)
         .toBe(true)
-      // closing keeps the choice as it was: all on
+      // closing keeps the choice as it was: every editor on, AI off
       const saved = await storedSettings(first.userDataDir)
       expect(saved.editors?.off ?? []).toEqual([])
-      expect(saved.aiFeatures).not.toBe(false)
+      expect(saved.aiFeatures).not.toBe(true)
     } finally {
       await closeAndSaveVideo(first, 'editor-choice-one-time')
     }

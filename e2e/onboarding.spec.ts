@@ -17,14 +17,19 @@ test.describe('first-run onboarding', () => {
       )
       await page.screenshot({ path: screenshotPath('onboarding-slide-1') })
 
-      // the pick step: every editor and AI start on; passing it untouched keeps the app as it was
+      // the pick step: every editor starts on and AI off (wordpad2 fork); turning AI on adds the connect step
       await page.locator('.onb-next').click()
       const pick = page.locator('.onb-slide.active[data-step="pick"]')
       await expect(pick).toBeVisible()
       // every editor, the PDF tools and AI itself: adding an editor must not need a new number here
       await expect(pick.locator('.ec-row [role="switch"]')).toHaveCount(EDITOR_ITEM_IDS.length + 1)
-      await expect(pick.locator('.ec-row [role="switch"][aria-checked="false"]')).toHaveCount(0)
+      await expect(pick.locator('.ec-row [role="switch"][aria-checked="false"]')).toHaveCount(1)
+      await expect(pick.locator('.ec-row[data-item="ai"] [role="switch"]')).toHaveAttribute(
+        'aria-checked',
+        'false',
+      )
       await page.screenshot({ path: screenshotPath('onboarding-slide-2') })
+      await pick.locator('.ec-row[data-item="ai"] [role="switch"]').click()
 
       await page.locator('.onb-next').click()
       await expect(page.locator('.onb-slide.active .onb-connect')).toBeVisible()
