@@ -135,9 +135,10 @@ const pickSelector = (item: string): string =>
 const pickSwitch = (item: string): HTMLButtonElement =>
   host.querySelector<HTMLButtonElement>(pickSelector(item))!
 
-/** from the welcome step to the connect step */
+/** from the welcome step to the connect step (AI is off by default in the wordpad2 fork: turn it on first) */
 async function toConnect(): Promise<void> {
   await click('.onb-next')
+  await click(pickSelector('ai'))
   await click('.onb-next')
   expect(activeStep()).toBe('connect')
 }
@@ -184,14 +185,14 @@ describe('onboarding steps', () => {
 })
 
 describe('Onboarding', () => {
-  it('shows four steps: welcome first, one dot each', () => {
+  it('shows three steps with AI off by default: welcome first, one dot each', () => {
     renderOnboarding()
-    expect(slideSteps()).toEqual(['welcome', 'pick', 'connect', 'done'])
-    expect(host.querySelectorAll('.onb-dot')).toHaveLength(4)
+    expect(slideSteps()).toEqual(['welcome', 'pick', 'done'])
+    expect(host.querySelectorAll('.onb-dot')).toHaveLength(3)
     expect(activeStep()).toBe('welcome')
   })
 
-  it('lists the eleven items and AI on the pick step, everything on to begin with', async () => {
+  it('lists the eleven items and AI on the pick step, every editor on and AI off to begin with', async () => {
     renderOnboarding()
     await click('.onb-next')
     expect(activeStep()).toBe('pick')
@@ -217,7 +218,10 @@ describe('Onboarding', () => {
     ])
     const switches = Array.from(step.querySelectorAll<HTMLButtonElement>('[role="switch"]'))
     expect(switches).toHaveLength(13)
-    expect(switches.every((el) => el.getAttribute('aria-checked') === 'true')).toBe(true)
+    expect(switches.map((el) => el.getAttribute('aria-checked') === 'true')).toEqual([
+      ...Array(12).fill(true),
+      false,
+    ])
     expect(switches.some((el) => el.disabled)).toBe(false)
     expect(step.querySelector('[data-item="docs"]')!.textContent).toContain(
       editorPickText('en', 'itemDocs'),
@@ -231,16 +235,16 @@ describe('Onboarding', () => {
     const onDone = vi.fn(async () => true)
     renderOnboarding({ onDone })
     await click('.onb-next')
-    await click(pickSelector('ai'))
     expect(pickSwitch('ai').getAttribute('aria-checked')).toBe('false')
     expect(slideSteps()).toEqual(['welcome', 'pick', 'done'])
     expect(host.querySelectorAll('.onb-dot')).toHaveLength(3)
     expect(activeStep()).toBe('pick')
 
-    // and back on, it returns
+    // turned on, the connect step returns; off again, it is gone
     await click(pickSelector('ai'))
     expect(slideSteps()).toEqual(['welcome', 'pick', 'connect', 'done'])
     await click(pickSelector('ai'))
+    expect(slideSteps()).toEqual(['welcome', 'pick', 'done'])
 
     await click('.onb-next')
     expect(activeStep()).toBe('done')
@@ -261,7 +265,6 @@ describe('Onboarding', () => {
     await click('.onb-next')
     await click(pickSelector('slides'))
     await click(pickSelector('pdfTools'))
-    await click(pickSelector('ai'))
     expect(editorChoice.set).not.toHaveBeenCalled()
     expect(editorChoice.markPickSeen).not.toHaveBeenCalled()
 
@@ -275,11 +278,13 @@ describe('Onboarding', () => {
     expect(activeStep()).toBe('done')
   })
 
-  it('saves untouched switches as everything on', async () => {
+  it('saves untouched switches as every editor on and AI off', async () => {
     const editorChoice = pickApi()
     renderOnboarding({ editorChoice })
-    await toConnect()
-    expect(editorChoice.set).toHaveBeenCalledWith({ off: [], aiFeatures: true })
+    await click('.onb-next')
+    await click('.onb-next')
+    expect(activeStep()).toBe('done')
+    expect(editorChoice.set).toHaveBeenCalledWith({ off: [], aiFeatures: false })
     expect(editorChoice.markPickSeen).toHaveBeenCalledTimes(1)
   })
 
@@ -542,6 +547,8 @@ describe('Onboarding', () => {
     expect(activeStep()).toBe('pick')
     expect(host.querySelector('.first-notice')).toBeNull()
 
+    // AI is off by default (wordpad2 fork): turn it on to reach the connect step
+    await click(pickSelector('ai'))
     await click('.onb-next')
     const notice = host.querySelector<HTMLElement>('.first-notice')!
     expect(notice.textContent).toContain(aiSubscriptionText('en', 'noticeSend'))

@@ -104,9 +104,9 @@ export function storedEditorChoice(choice: EditorChoice): { off?: EditorItemId[]
   return off.length > 0 ? { off } : {}
 }
 
-/** the `aiFeatures` value to store: false when off, nothing (key removed) when on */
-export function storedAiFeatures(on: boolean): false | undefined {
-  return on ? undefined : false
+/** the `aiFeatures` value to store (wordpad2 fork: AI off by default): true when on, nothing (key removed) when off */
+export function storedAiFeatures(on: boolean): true | undefined {
+  return on ? true : undefined
 }
 
 /**

@@ -83,8 +83,8 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('reading', () => {
   it('answers everything on for a file without the keys', () => {
-    expect(effectiveAppChoice(settingsPath)).toEqual({ off: [], aiFeatures: true, locked: false })
-    expect(invoke(APP_CHOICE_CHANNELS.get)).toEqual({ off: [], aiFeatures: true, locked: false })
+    expect(effectiveAppChoice(settingsPath)).toEqual({ off: [], aiFeatures: false, locked: false })
+    expect(invoke(APP_CHOICE_CHANNELS.get)).toEqual({ off: [], aiFeatures: false, locked: false })
   })
 
   it('reads a stored file with all editors off as everything on', () => {
@@ -109,7 +109,7 @@ describe('changing', () => {
     const off = service.onChange((choice) => heard.push(choice))
     const next = await invoke(APP_CHOICE_CHANNELS.set, { off: ['epub', 'nope', 'docs'] })
     off()
-    const choice = { off: ['docs', 'epub'], aiFeatures: true, locked: false }
+    const choice = { off: ['docs', 'epub'], aiFeatures: false, locked: false }
     expect(next).toEqual(choice)
     expect(stored()).toEqual({
       theme: 'dark',
@@ -133,18 +133,19 @@ describe('changing', () => {
     await invoke(APP_CHOICE_CHANNELS.set, { off: ['hwp'] })
     sent.length = 0
     const next = await invoke(APP_CHOICE_CHANNELS.set, { off: [...TEN_EDITORS] })
-    expect(next).toEqual({ off: ['hwp'], aiFeatures: true, locked: false })
+    expect(next).toEqual({ off: ['hwp'], aiFeatures: false, locked: false })
     expect(stored().editors).toEqual({ off: ['hwp'] })
     expect(sent).toEqual([])
   })
 
-  it('writes AI off as false and removes the key when it is on again', async () => {
-    await invoke(APP_CHOICE_CHANNELS.set, { aiFeatures: false })
-    expect(stored().aiFeatures).toBe(false)
-    expect(service.effective().aiFeatures).toBe(false)
+  // wordpad2 fork: AI is off by default, so "on" is the value that gets stored
+  it('writes AI on as true and removes the key when it is off again', async () => {
     await invoke(APP_CHOICE_CHANNELS.set, { aiFeatures: true })
-    expect('aiFeatures' in stored()).toBe(false)
+    expect(stored().aiFeatures).toBe(true)
     expect(service.effective().aiFeatures).toBe(true)
+    await invoke(APP_CHOICE_CHANNELS.set, { aiFeatures: false })
+    expect('aiFeatures' in stored()).toBe(false)
+    expect(service.effective().aiFeatures).toBe(false)
   })
 
   it('leaves the editors as they are when only AI changes', async () => {
@@ -177,6 +178,9 @@ describe('the one-time picker', () => {
 
 describe('the ai-off check', () => {
   it('refuses a run from an app screen while AI is off', async () => {
+    // AI is off by default (wordpad2 fork)
+    expect(aiRunRefusal({ senderId: 1, provider: 'codex', model: '' })).toBe('AI is off')
+    await invoke(APP_CHOICE_CHANNELS.set, { aiFeatures: true })
     expect(aiRunRefusal({ senderId: 1, provider: 'codex', model: '' })).toBeNull()
     await invoke(APP_CHOICE_CHANNELS.set, { aiFeatures: false })
     expect(aiRunRefusal({ senderId: 1, provider: 'codex', model: '' })).toBe('AI is off')
@@ -209,9 +213,9 @@ describe('requests from a window other than the shell', () => {
     const heard: unknown[] = []
     const off = service.onChange((choice) => heard.push(choice))
     for (const sender of [2, 3]) {
-      expect(await invokeFrom(sender, APP_CHOICE_CHANNELS.set, { aiFeatures: false })).toEqual({
+      expect(await invokeFrom(sender, APP_CHOICE_CHANNELS.set, { aiFeatures: true })).toEqual({
         off: [],
-        aiFeatures: true,
+        aiFeatures: false,
         locked: false,
       })
       await invokeFrom(sender, APP_CHOICE_CHANNELS.set, { off: ['docs'] })
@@ -242,7 +246,7 @@ describe('requests from a window other than the shell', () => {
     writeFileSync(settingsPath, JSON.stringify({ editors: { off: ['hwp'] } }))
     expect(invokeFrom(2, APP_CHOICE_CHANNELS.get)).toEqual({
       off: ['hwp'],
-      aiFeatures: true,
+      aiFeatures: false,
       locked: false,
     })
   })

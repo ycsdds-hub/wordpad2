@@ -64,7 +64,7 @@ export function Onboarding({
   // the pick step's switches: everything on until the person changes them;
   // saved only when the pick step is passed
   const [off, setOff] = useState<EditorItemId[]>([])
-  const [aiOn, setAiOn] = useState(true)
+  const [aiOn, setAiOn] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const steps = onboardingStepIds(aiOn)
   const isLast = isLastOnboardingStep(index, aiOn)

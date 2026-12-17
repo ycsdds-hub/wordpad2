@@ -79,7 +79,7 @@ function allOn(): AppChoice {
 export const APP_CHOICE_KEYS = {
   /** `{ "off": [<id>…] }`; absent or empty = everything on */
   editors: 'editors',
-  /** written only as false; absent = on */
+  /** written only as true (wordpad2 fork); absent = off */
   aiFeatures: 'aiFeatures',
   /** true once the one-time editor picker was passed */
   editorPickSeen: 'editorPickSeen',
@@ -134,9 +134,9 @@ export function normalizeEditorOff(raw: unknown): EditorItemId[] {
   return allEditorsOff(off) ? [] : off
 }
 
-/** AI is on unless the value is exactly false */
+/** wordpad2 fork: AI is off unless the value is exactly true */
 export function normalizeAiFeatures(raw: unknown): boolean {
-  return raw !== false
+  return raw === true
 }
 
 /** The choice stored in the whole app-settings object */
@@ -172,7 +172,8 @@ export function appChoice(): AppChoice {
   try {
     return normalizeAppChoice(source())
   } catch {
-    return allOn()
+    // wordpad2 fork: settings that cannot be read leave AI off (the fork's default)
+    return { ...allOn(), aiFeatures: false }
   }
 }
 

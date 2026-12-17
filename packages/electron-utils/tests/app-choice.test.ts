@@ -90,16 +90,18 @@ describe('reading the stored choice', () => {
     expect(normalizeEditorOff({ off: ['pdfTools'] })).toEqual(['pdfTools'])
   })
 
-  it('reads AI as on unless it is exactly false', () => {
-    expect(normalizeAiFeatures(undefined)).toBe(true)
-    expect(normalizeAiFeatures(true)).toBe(true)
-    expect(normalizeAiFeatures('false')).toBe(true)
-    expect(normalizeAiFeatures(0)).toBe(true)
+  // wordpad2 fork: AI is off by default and on only when stored as exactly true
+  it('reads AI as off unless it is exactly true', () => {
+    expect(normalizeAiFeatures(undefined)).toBe(false)
+    expect(normalizeAiFeatures('true')).toBe(false)
+    expect(normalizeAiFeatures(1)).toBe(false)
     expect(normalizeAiFeatures(false)).toBe(false)
+    expect(normalizeAiFeatures(true)).toBe(true)
   })
 
   it('reads the whole app-settings object', () => {
-    expect(appChoiceFromSettings({})).toEqual(ALL_ON_APP_CHOICE)
+    expect(appChoiceFromSettings({})).toEqual({ off: [], aiFeatures: false, locked: false })
+    expect(appChoiceFromSettings({ [APP_CHOICE_KEYS.aiFeatures]: true }).aiFeatures).toBe(true)
     expect(
       appChoiceFromSettings({
         [APP_CHOICE_KEYS.editors]: { off: ['hwp', 'pdfTools'] },
@@ -110,7 +112,7 @@ describe('reading the stored choice', () => {
   })
 
   it('normalizes a value sent over IPC', () => {
-    expect(normalizeAppChoice(null)).toEqual(ALL_ON_APP_CHOICE)
+    expect(normalizeAppChoice(null)).toEqual({ off: [], aiFeatures: false, locked: false })
     expect(normalizeAppChoice({ off: ['epub', 'x'], aiFeatures: false, locked: true })).toEqual({
       off: ['epub'],
       aiFeatures: false,
@@ -120,7 +122,7 @@ describe('reading the stored choice', () => {
 })
 
 describe('the source editor mains read', () => {
-  it('answers everything on and AI on while no source is set', () => {
+  it('answers everything on and AI on while no source is set (an editor on its own)', () => {
     expect(appChoice()).toEqual(ALL_ON_APP_CHOICE)
     expect(aiFeaturesOn()).toBe(true)
     expect(isEditorItemOff('docs')).toBe(false)
@@ -133,11 +135,11 @@ describe('the source editor mains read', () => {
     expect(isEditorItemOff('sheets')).toBe(false)
   })
 
-  it('falls back to everything on when the source throws', () => {
+  it('falls back to every editor on and AI off when the source throws (wordpad2 fork)', () => {
     setAppChoiceSource(() => {
       throw new Error('settings unreadable')
     })
-    expect(appChoice()).toEqual(ALL_ON_APP_CHOICE)
+    expect(appChoice()).toEqual({ off: [], aiFeatures: false, locked: false })
   })
 
   it('hands out copies, never the shared default', () => {

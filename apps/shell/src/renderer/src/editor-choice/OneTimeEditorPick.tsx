@@ -51,7 +51,7 @@ export function OneTimeEditorPick({ deps: given }: { deps?: OneTimeEditorPickDep
   const [tabs, setTabs] = useState<TabSummary[] | null>(null)
   const [done, setDone] = useState(false)
   const [off, setOff] = useState<EditorItemId[]>([])
-  const [aiFeatures, setAiFeatures] = useState(true)
+  const [aiFeatures, setAiFeatures] = useState(false)
   const [busy, setBusy] = useState(false)
   /** the mark under way or made; null before the first show, or after a mark that failed */
   const seenMark = useRef<Promise<boolean> | null>(null)

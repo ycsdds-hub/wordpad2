@@ -275,7 +275,7 @@ describe('OneTimeEditorPick', () => {
     expect(dialog()).toBeNull()
   })
 
-  it('comes up on the home tab once the launch has settled, everything on', async () => {
+  it('comes up on the home tab once the launch has settled, every editor on and AI off', async () => {
     let release!: () => void
     const launchSettled = new Promise<void>((resolve) => {
       release = resolve
@@ -292,7 +292,11 @@ describe('OneTimeEditorPick', () => {
     expect(dialog()).not.toBeNull()
     const switches = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="switch"]'))
     expect(switches).toHaveLength(13)
-    expect(switches.every((el) => el.getAttribute('aria-checked') === 'true')).toBe(true)
+    // wordpad2 fork: AI (the last switch) starts off
+    expect(switches.map((el) => el.getAttribute('aria-checked') === 'true')).toEqual([
+      ...Array(12).fill(true),
+      false,
+    ])
     expect(dialog()!.textContent).toContain(editorPickText('en', 'pickOneTimeTitle'))
   })
 
@@ -365,7 +369,8 @@ describe('OneTimeEditorPick', () => {
     await click('[data-item="ai"] [role="switch"]')
     await click('.ec-pick-save')
     await settle()
-    expect(deps.choice.set).toHaveBeenCalledWith({ off: ['markdown'], aiFeatures: false })
+    // AI starts off in the wordpad2 fork, so the click turned it on
+    expect(deps.choice.set).toHaveBeenCalledWith({ off: ['markdown'], aiFeatures: true })
     expect(deps.choice.markPickSeen).toHaveBeenCalledTimes(1)
     expect(dialog()).toBeNull()
   })

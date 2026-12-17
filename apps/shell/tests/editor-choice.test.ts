@@ -84,9 +84,9 @@ describe('normalizing and storing', () => {
     expect(storedEditorChoice({ off: ['epub', 'docs'] })).toEqual({ off: ['docs', 'epub'] })
   })
 
-  it('stores AI only when it is off', () => {
-    expect(storedAiFeatures(true)).toBeUndefined()
-    expect(storedAiFeatures(false)).toBe(false)
+  it('stores AI only when it is on (wordpad2 fork)', () => {
+    expect(storedAiFeatures(true)).toBe(true)
+    expect(storedAiFeatures(false)).toBeUndefined()
   })
 })
 
