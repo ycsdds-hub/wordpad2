@@ -31,10 +31,25 @@ export function setImageBaseOverride(dir: string | null): void {
 const baseDirNow = (): string | null => imageBaseOverride ?? imageBaseDir
 
 /**
+ * wordpad2 fork: a picture redrawn in the paint window keeps its file name, so its address
+ * gets a redraw number (?v=N; the md-asset handler reads only the path) and is fetched anew.
+ */
+const imageVersions = new Map<string, number>()
+export function bumpImageVersion(src: string): void {
+  imageVersions.set(src, (imageVersions.get(src) ?? 0) + 1)
+}
+export function shownImageSrc(src: string, baseDir: string | null = baseDirNow()): string {
+  const url = resolveImageSrc(src, baseDir)
+  const v = imageVersions.get(src)
+  return v && url.startsWith('md-asset://') ? `${url}?v=${v}` : url
+}
+
+/**
  * Directory of a file path for resolving relative image sources. A file at
  * the filesystem root ("/note.md") resolves to "/" so its sibling images
  * keep working; paths without a separator have no directory to take.
  */
+
 export function dirOf(path: string): string {
   const i = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
   if (i > 0) return path.slice(0, i)
@@ -85,7 +100,8 @@ export function unresolveImageSrc(src: string, baseDir: string | null = baseDirN
   // Reuse the guarded decoder: a lone `%` (e.g. in a file named `100%.png`)
   // throws a URIError from decodeURIComponent, and parseHTML calls this for
   // every md-asset img, so the throw would break paste/document load.
-  let path = decodePath(src.slice('md-asset://'.length))
+  // wordpad2 fork: drop the redraw number (?v=N) the paint window adds
+  let path = decodePath(src.slice('md-asset://'.length).replace(/\?v=\d+$/, ''))
   // Windows drive paths were prefixed with '/' to form a valid URL path
   if (/^\/[a-zA-Z]:\//.test(path)) path = path.slice(1)
   if (baseDir) {
@@ -204,7 +220,7 @@ export const LocalImage = Image.extend({
       src: {
         default: null,
         parseHTML: (element) => unresolveImageSrc(element.getAttribute('src') ?? ''),
-        renderHTML: (attrs) => ({ src: resolveImageSrc(String(attrs.src ?? '')) }),
+        renderHTML: (attrs) => ({ src: shownImageSrc(String(attrs.src ?? '')) }), // wordpad2 fork
       },
       // wordpad2 fork: the wordpad name `name|width|wrap` sizes and places the picture
       alt: {

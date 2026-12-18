@@ -427,6 +427,101 @@ test('a chapter shows its pictures from the manuscript assets/, at the width its
     await page.mouse.up()
     await expect.poll(altInFile, { timeout: 10_000 }).toBe(`${nameBefore}|70|square-right`)
     await page.screenshot({ path: screenshotPath('wordpad2-manuscript-image-bar') })
+
+    // 2c: draw on the picture in the paint window; it is saved as a listed PNG drawing
+    const pngWidth = (b: Buffer) => b.readUInt32BE(16)
+    const listed = async () =>
+      (
+        JSON.parse(
+          await readFile(join(root, 'assets.json'), 'utf8').catch(() => '{"assets":[]}'),
+        ) as {
+          assets: { file: string; kind?: string; name: string }[]
+        }
+      ).assets
+    const srcInFile = async () =>
+      /!\[[^\]]*\]\((assets\/[^)\s]+)\)/.exec(await readFile(chapterFile, 'utf8'))?.[1] ?? ''
+    const srcBefore = await srcInFile()
+    const bytesBefore = await readFile(join(root, srcBefore))
+    await img.click()
+    await bar.getByRole('button', { name: /그림판/ }).click()
+    const paint = page.getByRole('dialog', { name: '그림판' })
+    await expect(paint).toBeVisible()
+    const canvas = paint.locator('canvas.wp-paint-canvas')
+    await expect
+      .poll(() => canvas.evaluate((c) => (c as HTMLCanvasElement).width))
+      .toBeGreaterThan(0)
+    // a bigger canvas to draw on: width and height boxes, Enter
+    await paint.getByRole('spinbutton', { name: '그림 가로' }).fill('200')
+    await paint.getByRole('spinbutton', { name: '그림 가로' }).press('Enter')
+    await paint.getByRole('spinbutton', { name: '그림 세로' }).fill('120')
+    await paint.getByRole('spinbutton', { name: '그림 세로' }).press('Enter')
+    await expect.poll(() => canvas.evaluate((c) => (c as HTMLCanvasElement).height)).toBe(120)
+    const stroke = async (from: [number, number], to: [number, number]) => {
+      const cb = (await canvas.boundingBox())!
+      await page.mouse.move(cb.x + from[0], cb.y + from[1])
+      await page.mouse.down()
+      await page.mouse.move(cb.x + (from[0] + to[0]) / 2, cb.y + (from[1] + to[1]) / 2, {
+        steps: 4,
+      })
+      await page.mouse.move(cb.x + to[0], cb.y + to[1], { steps: 4 })
+      await page.mouse.up()
+    }
+    await stroke([20, 20], [180, 100])
+    await expect
+      .poll(
+        async () => {
+          const s = await srcInFile()
+          const b = await readFile(join(root, s)).catch(() => null)
+          return Boolean(b && (s !== srcBefore || !b.equals(bytesBefore)) && pngWidth(b) === 200)
+        },
+        { timeout: 10_000 },
+      )
+      .toBe(true)
+    const drawn = await srcInFile()
+    expect((await listed()).some((a) => a.file === drawn)).toBe(true)
+    // □ full screen and back
+    await paint.getByRole('button', { name: '전체 화면' }).click()
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true)
+    await paint.getByRole('button', { name: '전체 화면 끝' }).click()
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false)
+    await paint.getByRole('button', { name: '완료' }).click()
+    await expect(paint).toBeHidden()
+
+    // a new drawing from the pane: text, then select an area and crop the canvas to it
+    const drawingsBefore = (await listed()).filter((a) => a.kind === 'drawing').length
+    await img.click()
+    await page.keyboard.press('Control+End')
+    await pane.getByRole('button', { name: /그림판/ }).click()
+    await expect(paint).toBeVisible()
+    await expect.poll(() => canvas.evaluate((c) => (c as HTMLCanvasElement).width)).toBe(600)
+    await paint.getByRole('button', { name: '글자', exact: true }).click()
+    const cb = (await canvas.boundingBox())!
+    await page.mouse.click(cb.x + 30, cb.y + 30)
+    const textBox = paint.getByRole('textbox', { name: '넣을 글자' })
+    await expect(textBox).toBeFocused()
+    await page.keyboard.type('그림 글자')
+    await page.keyboard.press('Enter')
+    await expect(textBox).toBeHidden()
+    await paint.getByRole('button', { name: '영역 선택' }).click()
+    await stroke([10, 10], [310, 110])
+    await paint.getByRole('button', { name: '선택 영역으로 자르기' }).click()
+    await expect.poll(() => canvas.evaluate((c) => (c as HTMLCanvasElement).width)).toBe(300)
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-paint') })
+    await paint.getByRole('button', { name: '완료' }).click()
+    await expect(paint).toBeHidden()
+    await expect
+      .poll(async () => (await listed()).filter((a) => a.kind === 'drawing').length, {
+        timeout: 10_000,
+      })
+      .toBe(drawingsBefore + 1)
+    const newest = (await listed()).at(-1)!
+    expect(newest.name).toMatch(/^그림판 \d+$/)
+    await expect
+      .poll(async () => pngWidth(await readFile(join(root, newest.file))), { timeout: 10_000 })
+      .toBe(300)
+    await expect
+      .poll(async () => readFile(chapterFile, 'utf8'), { timeout: 10_000 })
+      .toContain(`](${newest.file})`)
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript-image')
   }

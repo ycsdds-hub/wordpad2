@@ -108,3 +108,18 @@ describe('changing a picture in a chapter', () => {
     expect(setImageLayout(editor, 1, { width: 10 })).toBe(false)
   })
 })
+
+// wordpad2 fork: a picture redrawn in the paint window is fetched anew
+describe('a redrawn picture', () => {
+  it('gets ?v=N on its shown address, and the saved path stays clean', async () => {
+    const { bumpImageVersion, shownImageSrc, unresolveImageSrc } =
+      await import('../src/renderer/editor/localImage')
+    const base = 'C:/ms'
+    expect(shownImageSrc('assets/redrawn.png', base)).toBe('md-asset:///C:/ms/assets/redrawn.png')
+    bumpImageVersion('assets/redrawn.png')
+    bumpImageVersion('assets/redrawn.png')
+    const shown = shownImageSrc('assets/redrawn.png', base)
+    expect(shown).toBe('md-asset:///C:/ms/assets/redrawn.png?v=2')
+    expect(unresolveImageSrc(shown, base)).toBe('assets/redrawn.png')
+  })
+})

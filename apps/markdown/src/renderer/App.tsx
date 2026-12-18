@@ -75,6 +75,8 @@ import { OutlinePane } from './components/OutlinePane'
 // wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
 import { ManuscriptPane } from './manuscript/ManuscriptPane'
 import { ImageBar } from './manuscript/ImageBar' // wordpad2 fork
+import { ManuscriptPaint, insertDrawing, type PaintTarget } from './manuscript/ManuscriptPaint' // wordpad2 fork
+import { storeFromBridge } from './manuscript/session' // wordpad2 fork
 import { useManuscriptChapters, useManuscriptPaneState } from './manuscript/useManuscriptChapters'
 import { SourcePane, type SourcePaneHandle } from './components/SourcePane'
 import { SlashMenu, type SlashMenuHandle } from './components/SlashMenu'
@@ -1472,6 +1474,22 @@ export default function App() {
     markClean: markChapterClean,
     manualSavedRef: manuscriptManualSavedRef,
   })
+  // wordpad2 fork: the paint window on a chapter picture; it closes when the chapter goes
+  const [paintTarget, setPaintTarget] = useState<PaintTarget | null>(null)
+  const inChapter = manuscriptChapters.title !== null
+  useEffect(() => {
+    if (!inChapter) setPaintTarget(null)
+  }, [inChapter])
+  const newDrawing = async () => {
+    const bridge = window.wordpad2Manuscript
+    if (!editor || !bridge) return
+    try {
+      const target = await insertDrawing(editor, storeFromBridge(bridge, 'paint'))
+      if (target) setPaintTarget(target)
+    } catch (err) {
+      console.warn('[wordpad2] new drawing not made:', err)
+    }
+  }
 
   // crash-recovery copies: independent of AutoSave, the text a save would write
   // now goes to the app data folder while there are unsaved changes
@@ -1752,7 +1770,20 @@ export default function App() {
           </div>
         )}
         {/* wordpad2 fork: width and wrap of a selected chapter picture */}
-        <ImageBar editor={editor} enabled={manuscriptChapters.title !== null} />
+        <ImageBar
+          editor={editor}
+          enabled={inChapter && !paintTarget}
+          onPaint={(pos, src) => setPaintTarget({ pos, src })}
+        />
+        {editor && paintTarget && window.wordpad2Manuscript ? (
+          <ManuscriptPaint
+            key={paintTarget.src + paintTarget.pos}
+            editor={editor}
+            bridge={window.wordpad2Manuscript}
+            target={paintTarget}
+            onClose={() => setPaintTarget(null)}
+          />
+        ) : null}
         {window.wordpad2Manuscript && (
           <ManuscriptPane
             hidden={!manuscriptPane.open}
@@ -1767,6 +1798,7 @@ export default function App() {
             dirty={dirty}
             onSaveNow={manuscriptChapters.saveNow}
             onClose={() => manuscriptPane.setOpen(() => false)}
+            onNewDrawing={inChapter ? () => void newDrawing() : undefined}
             width={manuscriptPane.width}
             onResize={manuscriptPane.setWidth}
           />

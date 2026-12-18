@@ -88,6 +88,8 @@ export interface ManuscriptPaneProps {
   /** write the open document's unsaved edits; false = could not */
   onSaveNow: () => Promise<boolean>
   onClose: () => void
+  /** wordpad2 fork: put a new drawing in the open chapter (only while one is open) */
+  onNewDrawing?: () => void
   width?: number
   onResize: (width: number) => void
 }
@@ -483,6 +485,11 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
               <button type="button" className="wp-ms-tool" onClick={newPart}>
                 {tx('manuscriptNewPart')}
               </button>
+              {props.onNewDrawing ? (
+                <button type="button" className="wp-ms-tool" onClick={props.onNewDrawing}>
+                  ✎ {tx('manuscriptNewDrawing')}
+                </button>
+              ) : null}
               <span className="wp-ms-spacer" />
               <button
                 type="button"

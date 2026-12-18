@@ -30,7 +30,12 @@ function pickedImage(editor: Editor): Picked | null {
   return { pos: sel.from, alt: found.alt, rect: img.getBoundingClientRect() }
 }
 
-export function ImageBar(props: { editor: Editor | null; enabled: boolean }) {
+export function ImageBar(props: {
+  editor: Editor | null
+  enabled: boolean
+  /** open the paint window on this picture */
+  onPaint?: (pos: number, src: string) => void
+}) {
   const { editor, enabled } = props
   const tx = useManuscriptText()
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -154,6 +159,18 @@ export function ImageBar(props: { editor: Editor | null; enabled: boolean }) {
         <button type="button" className="wp-img-bar-btn" onClick={() => apply({ width: null })}>
           {tx('manuscriptImageOwnSize')}
         </button>
+        {props.onPaint ? (
+          <button
+            type="button"
+            className="wp-img-bar-btn"
+            onClick={() => {
+              const src = imageAt(editor.state, picked.pos)?.src
+              if (src) props.onPaint!(picked.pos, src)
+            }}
+          >
+            ✎ {tx('manuscriptImagePaint')}
+          </button>
+        ) : null}
         <label className="wp-img-bar-field">
           <span>{tx('manuscriptImageWrap')}</span>
           <select
