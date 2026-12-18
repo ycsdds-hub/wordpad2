@@ -1,0 +1,69 @@
+// wordpad2 fork: the HWP editor's font menu opens on all fonts, and a typed size applies when the box is left
+import { expect, test } from '@playwright/test'
+import { copyFile, mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { closeAndSaveVideo, launchShell, screenshotPath, waitForPageWithUrl } from './helpers'
+
+test('HWP font menu and size box work by mouse', async () => {
+  test.setTimeout(180_000)
+  const file = join(await mkdtemp(join(tmpdir(), 'wp2-font-')), 'blank.hwp')
+  await copyFile(join(__dirname, '..', 'apps', 'hwp', 'src', 'renderer', 'assets', 'blank.hwp'), file)
+  const launched = await launchShell({ onboardingSeen: true, lang: 'ko', openFile: file, recordVideo: false })
+  try {
+    const hwp = await waitForPageWithUrl(launched.app, '://hwp/')
+    await hwp.waitForSelector('.hwp-app[data-phase="ready"]', { timeout: 90_000 })
+    const frame = hwp.frameLocator('.hwp-editor-host iframe')
+    const box = (await hwp.locator('.hwp-editor-host iframe').boundingBox())!
+    await hwp.mouse.click(box.x + box.width * 0.4, box.y + 300)
+    await hwp.keyboard.type('가나다라 font test')
+    const y = box.y + 290
+    const selectByDrag = async () => {
+      await hwp.mouse.move(box.x + 360, y)
+      await hwp.mouse.down()
+      await hwp.mouse.move(box.x + 150, y, { steps: 8 })
+      await hwp.mouse.up()
+    }
+    const caretInText = async () => {
+      await hwp.mouse.click(box.x + 250, y)
+      await hwp.waitForTimeout(300)
+    }
+    const fontSize = frame.locator('#font-size')
+    const fontName = frame.locator('#font-name')
+
+    // size: type 18, then click back into the text without Enter
+    await selectByDrag()
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('18')
+    await caretInText()
+    await expect(fontSize).toHaveValue('18.0')
+
+    // size: type 22, then Tab out
+    await selectByDrag()
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('22')
+    await hwp.keyboard.press('Tab')
+    await caretInText()
+    await expect(fontSize).toHaveValue('22.0')
+
+    // Enter still applies (once)
+    await selectByDrag()
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('14')
+    await hwp.keyboard.press('Enter')
+    await caretInText()
+    await expect(fontSize).toHaveValue('14.0')
+
+    // font: the menu opens on 모든 글꼴, where 맑은 고딕 is
+    await selectByDrag()
+    await fontName.click()
+    const menu = frame.locator('.font-picker-menu')
+    await expect(menu.locator('.font-picker-category.active')).toHaveText('모든 글꼴')
+    await menu.locator('.font-picker-option', { hasText: /^맑은 고딕$/ }).first().click()
+    await caretInText()
+    await expect(fontName).toHaveValue('맑은 고딕')
+    await hwp.screenshot({ path: screenshotPath('wordpad2-hwp-font') })
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-hwp-font')
+  }
+})

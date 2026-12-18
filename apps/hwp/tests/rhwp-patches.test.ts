@@ -769,6 +769,45 @@ describe('rhwp missing font marks patch', () => {
   })
 })
 
+// wordpad2 fork
+describe('wordpad2 font menu and size box patch', () => {
+  // the studio's text around the patch, as the pinned release has it
+  const toolbar = [
+    "  private fontMenuCategory: FontMenuCategory = 'document';",
+    '    this.fontMenuDocumentFonts = this.normalizeFontNames(docFonts ?? []).sort(compareFontNames);',
+    "    this.fontMenuCategory = this.fontMenuDocumentFonts.length > 0 ? 'document' : 'current';",
+    '    // 크기 입력 (Enter 키로 확정)',
+    "    this.fontSize.addEventListener('keydown', (e) => {",
+    '',
+  ].join('\n')
+  const patched = applyPatch('studio-wordpad2-font-ui', toolbar)
+
+  it('opens the font menu on all fonts, also after a document is loaded', () => {
+    expect(patched).toContain("  private fontMenuCategory: FontMenuCategory = 'all';")
+    expect(patched).toContain("    this.fontMenuCategory = 'all';")
+    expect(patched).not.toContain("? 'document' : 'current'")
+  })
+
+  it('applies a typed size when the box is left, before the original Enter handler', () => {
+    const block = patched.indexOf("this.fontSize.addEventListener('input'")
+    expect(block).toBeGreaterThan(-1)
+    expect(patched).toContain("this.fontSize.addEventListener('blur', commitTyped);")
+    expect(patched).toContain("window.addEventListener('pointerdown'")
+    expect(patched).toContain('fontSize: Math.round(clampedPt * 100)')
+    expect(block).toBeLessThan(patched.indexOf('    // 크기 입력 (Enter 키로 확정)'))
+  })
+
+  it('keeps CRLF sources working, fails when the text is gone, and is in the studio build', () => {
+    expect(applyPatch('studio-wordpad2-font-ui', toolbar.replaceAll('\n', '\r\n'))).toContain(
+      "    this.fontMenuCategory = 'all'; // wordpad2 fork\r\n",
+    )
+    expect(() =>
+      applyPatch('studio-wordpad2-font-ui', toolbar.replace('크기 입력', 'x')),
+    ).toThrow(/studio-wordpad2-font-ui/)
+    expect(STUDIO_PATCHES).toContain('studio-wordpad2-font-ui')
+  })
+})
+
 describe('rhwp wheel zoom patch', () => {
   // the studio's text around the patch, as the pinned release has it
   const manager = [

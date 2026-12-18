@@ -2518,6 +2518,52 @@ const PATCHES = {
       },
     ],
   },
+  // wordpad2 fork: the font menu opens on all fonts (its document tab showed only the
+  // document's two 함초롬 fonts, which read as "the font cannot be changed"), and a typed size
+  // applies when the box is left by a click in the text or Tab, not only on Enter
+  'studio-wordpad2-font-ui': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/,
+    edits: [
+      {
+        find: "  private fontMenuCategory: FontMenuCategory = 'document';",
+        replace: "  private fontMenuCategory: FontMenuCategory = 'all'; // wordpad2 fork",
+      },
+      {
+        find: "    this.fontMenuCategory = this.fontMenuDocumentFonts.length > 0 ? 'document' : 'current';",
+        replace: "    this.fontMenuCategory = 'all'; // wordpad2 fork",
+      },
+      {
+        find: '    // 크기 입력 (Enter 키로 확정)',
+        replace: [
+          '    // wordpad2 fork: a typed size also applies when the box is left (a click in the text, Tab).',
+          '    // The window listener runs in capture, before the editor moves the caret off the selection;',
+          '    // Enter is left to the handler below, so it applies once.',
+          '    {',
+          '      let typed = false;',
+          '      const commitTyped = () => {',
+          '        if (!typed) return;',
+          '        typed = false;',
+          '        const pt = parseFloat(this.fontSize.value);',
+          '        if (!isNaN(pt) && pt > 0) {',
+          '          const clampedPt = Math.min(4096, Math.max(1, pt));',
+          '          this.fontSize.value = String(clampedPt);',
+          "          this.eventBus.emit('format-char', { fontSize: Math.round(clampedPt * 100) } as CharProperties);",
+          '        }',
+          '      };',
+          "      this.fontSize.addEventListener('input', () => { typed = true; });",
+          "      this.fontSize.addEventListener('keydown', (e) => {",
+          "        if (e.key === 'Enter' || e.key === 'Escape') typed = false;",
+          '      });',
+          "      this.fontSize.addEventListener('blur', commitTyped);",
+          "      window.addEventListener('pointerdown', (e) => {",
+          '        if (typed && e.target !== this.fontSize) commitTyped();',
+          '      }, true);',
+          '    }',
+          '    // 크기 입력 (Enter 키로 확정)',
+        ].join('\n'),
+      },
+    ],
+  },
   'studio-wheel-zoom': {
     file: /[\\/]rhwp-studio[\\/]src[\\/]view[\\/]viewport-manager\.ts$/,
     edits: [
@@ -4716,6 +4762,7 @@ export const STUDIO_PATCHES = /** @type {const} */ ([
   'studio-font-file-reads',
   'studio-font-alias-cache',
   'studio-missing-font-marks',
+  'studio-wordpad2-font-ui', // wordpad2 fork
   'studio-equation-fonts',
   'studio-equation-fonts-subst',
   'studio-hancom-object-drag',
