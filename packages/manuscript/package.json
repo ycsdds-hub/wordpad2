@@ -1,0 +1,23 @@
+{
+  "name": "@wordpad2/manuscript",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "wordpad2 manuscript folder model (wordpad.json + scenes/*.md): outline tree, snapshots, counts, search, autosave. Pure TypeScript, no Electron.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
