@@ -78,7 +78,7 @@ import { normalizeMarkdownTheme, type MarkdownTheme } from '../shared/markdown-t
 import { confirmOdtReport, exportOdt, odtFilterName } from './odt-export'
 import { registerMarkdownSeedIpc } from './seed-main'
 import { registerMarkdownNoteAppendIpc } from './note-append'
-import { registerManuscriptIpc } from './manuscript-main' // wordpad2 fork
+import { MANUSCRIPT_SESSION_FILE, registerManuscriptIpc } from './manuscript-main' // wordpad2 fork
 import { createTextRecovery } from './recovery'
 import { MARKDOWN_CHANNELS, MAX_PASTED_IMAGE_BYTES } from '../shared/ipc'
 import type {
@@ -1218,6 +1218,7 @@ function registerMarkdownIpc(): void {
   // wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
   registerManuscriptIpc({
     recentFile: () => join(app.getPath('userData'), 'wordpad2-manuscripts.json'),
+    sessionFile: () => join(app.getPath('userData'), MANUSCRIPT_SESSION_FILE),
     // a chapter becomes the tab's file, as the recovery copy's adoptFile does
     adoptFile: async ({ id }, filePath) => {
       openPathByWc.set(id, filePath)

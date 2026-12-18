@@ -477,3 +477,18 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+/* drop marks while dragging a part or chapter */
+.wp-ms-row.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.wp-ms-row.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.wp-ms-row.drop-inside {
+  background: var(--accent-soft);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}

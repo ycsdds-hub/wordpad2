@@ -5,17 +5,22 @@
  * manuscript it offers the folder dialog and the recent manuscripts.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent, ReactElement } from 'react'
+import type { DragEvent, KeyboardEvent, PointerEvent, ReactElement } from 'react'
 import {
   findNode,
   sumCounts,
+  type DropTarget,
   type Count,
   type Manifest,
   type NodeId,
   type SceneNode,
   type TreeNode,
 } from '@wordpad2/manuscript'
-import type { ManuscriptBridge, ManuscriptFolder } from '../../shared/manuscript-ipc'
+import type {
+  ManuscriptBridge,
+  ManuscriptFolder,
+  ManuscriptResume,
+} from '../../shared/manuscript-ipc'
 import { clampOutlineWidth } from '../components/OutlinePane'
 import {
   IconCaret,
@@ -28,9 +33,11 @@ import {
   addChapter,
   addPart,
   chaptersUnder,
+  moveItem,
   openManuscript,
   removeItem,
   renameItem,
+  stepTarget,
   storeFromBridge,
 } from './session'
 import { useManuscriptText } from './strings'
@@ -60,10 +67,19 @@ function samePath(a: string | null, b: string): boolean {
 
 export interface ManuscriptPaneProps {
   bridge: ManuscriptBridge
+  /** hidden, not unmounted: the open manuscript stays while the pane is away */
+  hidden: boolean
+  /** the editor has loaded its first document (a chapter may replace it now) */
+  ready: boolean
+  /** the manuscript to bring back at launch */
+  resume: ManuscriptResume | null
+  onResumed: () => void
   /** the file open in this tab, to mark its chapter */
   filePath: string | null
   /** save the current document if needed, then load the chapter; false = stay */
-  onOpenChapter: (rel: string) => Promise<boolean>
+  onOpenChapter: (rel: string, title: string) => Promise<boolean>
+  /** the open chapter was renamed: show the new title on the tab */
+  onChapterRenamed: (title: string) => void
   /** the open chapter is about to be deleted: drop it from the tab unsaved */
   onReleaseChapter: () => Promise<void>
   /** whether the tab has unsaved edits (counts refresh after each save) */
@@ -118,7 +134,11 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   }, [bridge, folder])
 
   const load = useCallback(
-    async (picked: ManuscriptFolder | null) => {
+    async (
+      picked: ManuscriptFolder | null,
+      /** 'first' = a fresh open; null = open no chapter; else that chapter */
+      chapter: 'first' | null | { file: string; title?: string } = 'first',
+    ) => {
       if (!picked) return
       const opened = await openManuscript(storeFromBridge(bridge, picked.label))
       if (!opened.ok) {
@@ -129,15 +149,31 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
       setFolder(picked)
       setManifest(opened.manifest)
       setCollapsed(new Set())
-      // open the first chapter, as the old wordpad app does on a fresh manuscript
-      const first = firstChapter(opened.manifest.tree)
-      setSelected(first?.id ?? null)
-      if (first) await onOpenChapter(first.file)
+      void bridge.session({})
+      // a fresh open shows the first chapter, as the old wordpad app does; a launch
+      // brings back the chapter open last (when it is still in the outline)
+      const all = scenesOf(opened.manifest.tree)
+      const wanted =
+        chapter === null
+          ? undefined
+          : chapter === 'first'
+            ? all[0]
+            : (all.find((s) => s.file === chapter.file) ?? all[0])
+      setSelected(wanted?.id ?? null)
+      if (wanted) await onOpenChapter(wanted.file, wanted.title)
     },
     [bridge, onOpenChapter, tx],
   )
 
-  const pick = () => void bridge.pick().then(load)
+  const pick = () => void bridge.pick().then((picked) => load(picked))
+
+  // launch: the manuscript open at the last quit, its chapter unless it was saved and left
+  const { resume, onResumed, ready } = props
+  useEffect(() => {
+    if (!resume || !ready) return
+    onResumed()
+    void load(resume.folder, resume.startNew || !resume.chapter ? null : { file: resume.chapter })
+  }, [resume, ready, onResumed, load])
   const reopen = (root: string) =>
     void bridge.openRecent(root).then((picked) => {
       if (!picked) setNotice(tx('manuscriptMissingFolder'))
@@ -161,12 +197,15 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
       if (!store) return m
       const { manifest: next, scene } = await addChapter(store, m, selected)
       setSelected(scene.id)
-      await onOpenChapter(scene.file)
+      await onOpenChapter(scene.file, scene.title)
       return next
     })
   const newPart = () => void change(async (m) => (store ? addPart(store, m) : m))
   const rename = (id: NodeId, title: string) => {
     setRenaming(null)
+    const node = manifest ? findNode(manifest.tree, id) : undefined
+    if (node?.kind === 'scene' && isOpenChapter(node) && title.trim())
+      props.onChapterRenamed(title.trim())
     void change(async (m) => (store ? renameItem(store, m, id, title) : m))
   }
   const remove = (id: NodeId) => {
@@ -203,7 +242,15 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const isOpenChapter = (scene: SceneNode) =>
     folder !== null && samePath(filePath, chapterPath(folder.root, scene.file))
 
+  // the chapter on screen is what reopens at the next launch
+  const shown = activeScene()
+  useEffect(() => {
+    if (shown) void bridge.session({ chapter: shown.file, title: shown.title })
+  }, [bridge, shown?.file, shown?.title]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const closeManuscript = () => {
+    // nothing to reopen at the next launch
+    void bridge.session(null)
     setView('tree')
     setBoardOpen(false)
     setFolder(null)
@@ -212,7 +259,27 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
     setNotice(null)
   }
 
+  const move = (id: NodeId, target: DropTarget) =>
+    void change(async (m) => (store ? moveItem(store, m, id, target) : m))
+
+  // drag and drop: the upper or lower part of a row drops before or after it,
+  // the middle of a part's row drops inside the part
+  const [dragging, setDragging] = useState<NodeId | null>(null)
+  const [dropAt, setDropAt] = useState<DropTarget | null>(null)
+  const dropTargetFor = (e: DragEvent<HTMLElement>, node: TreeNode): DropTarget => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const y = (e.clientY - box.top) / Math.max(1, box.height)
+    if (node.kind === 'folder' && y > 0.25 && y < 0.75) return { kind: 'inside', id: node.id }
+    return { kind: y < 0.5 ? 'before' : 'after', id: node.id }
+  }
+
   const onRowKey = (e: KeyboardEvent<HTMLElement>, node: TreeNode) => {
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && manifest) {
+      e.preventDefault()
+      const target = stepTarget(manifest.tree, node.id, e.key === 'ArrowUp' ? 'up' : 'down')
+      if (target) move(node.id, target)
+      return
+    }
     if (e.key === 'F2') {
       e.preventDefault()
       setRenaming(node.id)
@@ -240,8 +307,34 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
       return (
         <li key={node.id} role="treeitem" aria-expanded={node.kind === 'folder' ? open : undefined}>
           <div
-            className={`wp-ms-row${selected === node.id ? ' selected' : ''}${isActive ? ' active' : ''}`}
+            className={`wp-ms-row${selected === node.id ? ' selected' : ''}${isActive ? ' active' : ''}${
+              dropAt?.id === node.id ? ` drop-${dropAt.kind}` : ''
+            }`}
             style={{ paddingLeft: 8 + depth * 16 }}
+            draggable={renaming !== node.id}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'move'
+              e.dataTransfer.setData('text/plain', node.title)
+              setDragging(node.id)
+            }}
+            onDragOver={(e) => {
+              if (!dragging || dragging === node.id) return
+              e.preventDefault()
+              e.dataTransfer.dropEffect = 'move'
+              const target = dropTargetFor(e, node)
+              if (dropAt?.id !== target.id || dropAt.kind !== target.kind) setDropAt(target)
+            }}
+            onDragLeave={() => setDropAt((at) => (at?.id === node.id ? null : at))}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (dragging && dragging !== node.id) move(dragging, dropTargetFor(e, node))
+              setDragging(null)
+              setDropAt(null)
+            }}
+            onDragEnd={() => {
+              setDragging(null)
+              setDropAt(null)
+            }}
           >
             {node.kind === 'folder' ? (
               <button
@@ -271,7 +364,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
                 title={node.kind === 'scene' && node.synopsis ? node.synopsis : node.title}
                 onClick={() => {
                   setSelected(node.id)
-                  if (node.kind === 'scene' && !isActive) void onOpenChapter(node.file)
+                  if (node.kind === 'scene' && !isActive) void onOpenChapter(node.file, node.title)
                 }}
                 onDoubleClick={() => setRenaming(node.id)}
                 onKeyDown={(e) => onRowKey(e, node)}
@@ -292,7 +385,11 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
       <aside
         className="md-outline wp-ms"
         aria-label={tx('manuscript')}
-        style={{ width: clampOutlineWidth(props.width ?? PANE_DEFAULT_WIDTH) }}
+        hidden={props.hidden}
+        style={{
+          width: clampOutlineWidth(props.width ?? PANE_DEFAULT_WIDTH),
+          ...(props.hidden ? { display: 'none' } : {}),
+        }}
       >
         <div className="wp-ms-head">
           <span className="md-outline-title wp-ms-title" title={folder?.root}>
@@ -360,7 +457,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
             saveNow={async () => (isOpenChapter(selectedScene()!) ? props.onSaveNow() : true)}
             reload={async () => {
               const scene = selectedScene()!
-              if (isOpenChapter(scene)) await onOpenChapter(scene.file)
+              if (isOpenChapter(scene)) await onOpenChapter(scene.file, scene.title)
             }}
             onBack={() => setView('tree')}
           />
@@ -421,7 +518,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
           </>
         )}
       </aside>
-      {boardOpen && manifest && store && (
+      {boardOpen && !props.hidden && manifest && store && (
         <Corkboard
           manifest={manifest}
           counts={counts}
@@ -430,28 +527,21 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
           onOpen={(scene) => {
             setBoardOpen(false)
             setSelected(scene.id)
-            if (!isOpenChapter(scene)) void onOpenChapter(scene.file)
+            if (!isOpenChapter(scene)) void onOpenChapter(scene.file, scene.title)
           }}
           onSynopsis={(id, text) => void change((m) => setSynopsis(store, m, id, text))}
           onTarget={(id, target) => void change((m) => setChapterTarget(store, m, id, target))}
           onClose={() => setBoardOpen(false)}
         />
       )}
-      <PaneResizer
-        width={clampOutlineWidth(props.width ?? PANE_DEFAULT_WIDTH)}
-        onResize={onResize}
-      />
+      {!props.hidden && (
+        <PaneResizer
+          width={clampOutlineWidth(props.width ?? PANE_DEFAULT_WIDTH)}
+          onResize={onResize}
+        />
+      )}
     </>
   )
-}
-
-function firstChapter(tree: readonly TreeNode[]): Extract<TreeNode, { kind: 'scene' }> | undefined {
-  for (const node of tree) {
-    if (node.kind === 'scene') return node
-    const inner = firstChapter(node.children)
-    if (inner) return inner
-  }
-  return undefined
 }
 
 function RenameInput({

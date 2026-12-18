@@ -147,6 +147,13 @@ test('a manuscript folder opens in the markdown tab and saves chapters as you ty
     await tree.getByRole('button', { name: firstTitle, exact: true }).click()
     await expect(editor).toContainText('덧붙인 문장')
 
+    // the tab and the status bar show the chapter's title, not its file name
+    const shellPage = await waitForPageWithUrl(launched.app, 'shell/out')
+    await expect(
+      shellPage.locator('.tab-bar .tab-item:not(.tab-home)', { hasText: firstTitle }),
+    ).toBeVisible()
+    await expect(page.locator('.status-file')).toHaveText(firstTitle)
+
     // a new part
     await pane.getByRole('button', { name: '새 부' }).click()
     await expect
@@ -155,6 +162,27 @@ test('a manuscript folder opens in the markdown tab and saves chapters as you ty
         return m.tree.filter((n) => n.kind === 'folder').length
       })
       .toBe(before.tree.filter((n) => n.kind === 'folder').length + 1)
+
+    // drag the new chapter into the new (last) part; Alt+Up brings it back out
+    const lastPart = () =>
+      readFile(join(root, 'wordpad.json'), 'utf8').then((t) => {
+        const m = JSON.parse(t) as Manifest
+        const parts = m.tree.filter((n) => n.kind === 'folder')
+        return (parts[parts.length - 1]!.children ?? []).map((c) => c.title)
+      })
+    const partRows = pane.locator('.wp-ms-row:has(.wp-ms-label.part)')
+    await tree
+      .locator('.wp-ms-row', { has: page.getByRole('button', { name: added.title, exact: true }) })
+      .dragTo(partRows.last())
+    await expect.poll(lastPart).toEqual([added.title])
+    // the row is rebuilt inside its new part after the drop: focus the new one
+    const movedRow = pane.locator('.wp-ms-row:not(:has(.part))', { hasText: added.title })
+    await expect(async () => {
+      await movedRow.getByRole('button', { name: added.title, exact: true }).focus()
+      await expect(movedRow.getByRole('button', { name: added.title, exact: true })).toBeFocused()
+    }).toPass()
+    await page.keyboard.press('Alt+ArrowUp')
+    await expect.poll(lastPart).toEqual([])
 
     const manifestNow = async () =>
       JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')) as Manifest & {
@@ -222,5 +250,90 @@ test('a manuscript folder opens in the markdown tab and saves chapters as you ty
     await page.screenshot({ path: screenshotPath('wordpad2-manuscript') })
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript')
+  }
+})
+
+test('the manuscript open at quit comes back at launch, unless it was saved and left', async () => {
+  test.setTimeout(240_000)
+  const root = await manuscriptCopy()
+  const before = JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')) as Manifest
+  const second = scenes(before.tree)[1] ?? scenes(before.tree)[0]!
+  const userDataDir = await mkdtemp(join(tmpdir(), 'wordpad2-ms-userdata-'))
+
+  // first run: open the manuscript, move to the second chapter, type, quit
+  const startDir = await mkdtemp(join(tmpdir(), 'wordpad2-ms-start-'))
+  await writeFile(join(startDir, 'start.md'), '# 시작\n')
+  let launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    userDataDir,
+    recordVideo: false,
+    openFile: join(startDir, 'start.md'),
+  })
+  try {
+    await launched.app.evaluate(({ dialog }, dir) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+    }, root)
+    const page = await waitForPageWithUrl(launched.app, '://markdown/')
+    const toggle = page.getByRole('button', { name: '원고', exact: true })
+    if (!(await toggle.isVisible())) await page.getByRole('button', { name: '더 보기' }).click()
+    await toggle.click()
+    const pane = page.locator('.wp-ms')
+    await pane.getByRole('button', { name: '원고 폴더 열기' }).click()
+    await pane.getByRole('tree').getByRole('button', { name: second.title, exact: true }).click()
+    await expect(pane.locator('[aria-current="page"]')).toHaveText(second.title)
+    await page.locator('.doc-editor').click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' 다시 켜기 시험')
+    await expect
+      .poll(async () => readFile(join(root, second.file!), 'utf8'), { timeout: 10_000 })
+      .toContain('다시 켜기 시험')
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-manuscript-resume-1')
+  }
+
+  // second run: the same chapter is back, with its text; then Ctrl+S and quit
+  launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    userDataDir,
+    recordVideo: false,
+  })
+  try {
+    const page = await waitForPageWithUrl(launched.app, '://markdown/')
+    const pane = page.locator('.wp-ms')
+    await expect(pane.locator('[aria-current="page"]')).toHaveText(second.title, {
+      timeout: 20_000,
+    })
+    await expect(page.locator('.doc-editor')).toContainText('다시 켜기 시험')
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-resume') })
+    await page.locator('.doc-editor').click()
+    await page.keyboard.press('Control+s')
+    await expect
+      .poll(
+        async () =>
+          JSON.parse(await readFile(join(userDataDir, 'wordpad2-manuscript-session.json'), 'utf8'))
+            .startNew,
+      )
+      .toBe(true)
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-manuscript-resume-2')
+  }
+
+  // third run: the manuscript is open, but on a blank document
+  launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    userDataDir,
+    recordVideo: false,
+  })
+  try {
+    const page = await waitForPageWithUrl(launched.app, '://markdown/')
+    const pane = page.locator('.wp-ms')
+    await expect(pane.getByRole('tree')).toBeVisible({ timeout: 20_000 })
+    await expect(pane.locator('[aria-current="page"]')).toHaveCount(0)
+    await expect(page.locator('.doc-editor')).not.toContainText('다시 켜기 시험')
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-manuscript-resume-3')
   }
 })

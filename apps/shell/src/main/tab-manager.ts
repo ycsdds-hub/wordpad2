@@ -1873,11 +1873,12 @@ export class TabManager {
   }
 
   /** a module opened a file inside an existing tab (⌘O / queued path) — sync title + dedupe path */
-  setTabFileFor(webContentsId: number, filePath: string): void {
+  setTabFileFor(webContentsId: number, filePath: string, title?: string): void {
     const tab = this.tabs.find((t) => t.view?.webContents.id === webContentsId)
     if (!tab) return
     tab.filePath = filePath
-    tab.title = basename(filePath)
+    // wordpad2 fork: a manuscript chapter shows its title instead of the file name
+    tab.title = title ?? basename(filePath)
     this.onChanged()
   }
 

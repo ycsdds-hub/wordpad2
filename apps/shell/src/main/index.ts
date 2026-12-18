@@ -373,6 +373,13 @@ import {
   setMarkdownFileSavedHook,
   setMarkdownHwpExport,
 } from '../../../markdown/src/main/markdown-main'
+// wordpad2 fork: manuscript chapters name their tab; the last manuscript reopens at launch
+import {
+  MANUSCRIPT_SESSION_FILE,
+  manuscriptToResume,
+  queueManuscriptResume,
+  setManuscriptChapterHook,
+} from '../../../markdown/src/main/manuscript-main'
 import {
   configureHwpRuntime,
   editorTakes,
@@ -6372,6 +6379,8 @@ function createShellWindow(): void {
     recordRecentFile(path)
     applyPendingDir(wcId, path)
   })
+  // wordpad2 fork: a manuscript chapter names its tab with the chapter title
+  setManuscriptChapterHook((wc, path, title) => manager.setTabFileFor(wc.id, path, title))
   // markdown untitled first save / Save As lands on a new path
   setMarkdownFileSavedHook((wc, path) => {
     manager.setTabFileFor(wc.id, path)
@@ -9012,13 +9021,26 @@ function restoreSplitMemoryOrHome(): void {
  * falls back to home. The memory is left untouched: the next split change
  * rewrites it.
  */
+/**
+ * wordpad2 fork: open a markdown tab that reopens the manuscript remembered at
+ * the last quit (its folder still on disk). False when there is none.
+ */
+function reopenManuscriptAtLaunch(manager: TabManager): boolean {
+  const session = manuscriptToResume(join(app.getPath('userData'), MANUSCRIPT_SESSION_FILE))
+  if (!session) return false
+  const wc = manager.webContentsForTab(manager.openMarkdownTab())
+  if (wc) queueManuscriptResume(wc.id, session)
+  return true
+}
+
 function placeSplitMemoryOrHome(): void {
   const manager = ensureTabManager()
   const memory = readRememberedSplit()
   const aPath = fileOnDisk(memory?.a)
   const bPath = fileOnDisk(memory?.b)
   if (aPath === undefined && bPath === undefined) {
-    manager.openHomeTab()
+    // wordpad2 fork: the manuscript open at the last quit comes back instead of home
+    if (!reopenManuscriptAtLaunch(manager)) manager.openHomeTab()
     return
   }
   const orientation = memory?.orientation ?? 'side'

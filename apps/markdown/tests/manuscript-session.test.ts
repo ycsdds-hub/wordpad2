@@ -17,9 +17,11 @@ import {
 import {
   addChapter,
   addPart,
+  moveItem,
   openManuscript,
   removeItem,
   renameItem,
+  stepTarget,
   storeFromBridge,
 } from '../src/renderer/manuscript/session'
 import type { ManuscriptBridge } from '../src/shared/manuscript-ipc'
@@ -34,6 +36,7 @@ function memoryBridge(store = new MemoryStore('원고')): ManuscriptBridge {
     remove: (p) => store.remove(p),
     readBytes: (p) => store.readBytes(p),
     writeBytes: (p, b) => store.writeBytes(p, b),
+    chapterTitle: async () => {},
     openChapter: async (p) => ({ path: `/root/${p}`, text: (await store.read(p)) ?? '' }),
   }
 }
@@ -144,5 +147,54 @@ describe('changing the outline', () => {
     const { store, manifest } = await fresh()
     const result = await removeItem(store, manifest, 'nope' as NodeId)
     expect(result.manifest).toBe(manifest)
+  })
+})
+
+describe('moving', () => {
+  const titles = (m: Manifest) =>
+    m.tree.map((n) =>
+      n.kind === 'folder' ? `${n.title}[${n.children.map((c) => c.title).join(',')}]` : n.title,
+    )
+
+  async function twoParts(): Promise<{ store: MemoryStore; manifest: Manifest }> {
+    const { store, manifest } = await fresh()
+    let m = await addPart(store, manifest)
+    m = (await addChapter(store, m, m.tree[0]!.id)).manifest
+    m = (await addChapter(store, m, m.tree[1]!.id)).manifest
+    return { store, manifest: m }
+  }
+
+  it('drops a chapter into another part and writes wordpad.json', async () => {
+    const { store, manifest } = await twoParts()
+    expect(titles(manifest)).toEqual(['1부[1장,2장]', '2부[3장]'])
+    const ch2 = allScenes(manifest.tree).find((s) => s.title === '2장')!
+    const moved = await moveItem(store, manifest, ch2.id, {
+      kind: 'inside',
+      id: manifest.tree[1]!.id,
+    })
+    expect(titles(moved)).toEqual(['1부[1장]', '2부[3장,2장]'])
+    expect(onDisk(store)).toEqual(moved)
+  })
+
+  it('ignores a move into itself without writing', async () => {
+    const { store, manifest } = await twoParts()
+    const part = manifest.tree[0]!
+    const before = store.files.get(MANIFEST_FILE)
+    const ch1 = allScenes(manifest.tree)[0]!
+    expect(await moveItem(store, manifest, part.id, { kind: 'inside', id: part.id })).toBe(manifest)
+    expect(await moveItem(store, manifest, part.id, { kind: 'before', id: ch1.id })).toBe(manifest)
+    expect(store.files.get(MANIFEST_FILE)).toBe(before)
+  })
+
+  it('steps with Alt+Up / Alt+Down, crossing into the next part at the edge', async () => {
+    const { manifest } = await twoParts()
+    const [ch1, ch2, ch3] = allScenes(manifest.tree)
+    const [p1, p2] = manifest.tree
+    expect(stepTarget(manifest.tree, ch1!.id, 'down')).toEqual({ kind: 'after', id: ch2!.id })
+    expect(stepTarget(manifest.tree, ch2!.id, 'down')).toEqual({ kind: 'after', id: p1!.id })
+    expect(stepTarget(manifest.tree, ch3!.id, 'up')).toEqual({ kind: 'before', id: p2!.id })
+    expect(stepTarget(manifest.tree, p1!.id, 'up')).toBeNull()
+    expect(stepTarget(manifest.tree, p2!.id, 'up')).toEqual({ kind: 'before', id: p1!.id })
+    expect(stepTarget(manifest.tree, 'nope' as NodeId, 'up')).toBeNull()
   })
 })

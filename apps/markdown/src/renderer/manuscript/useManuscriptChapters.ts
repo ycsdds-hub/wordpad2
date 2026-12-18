@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { Editor } from '@tiptap/core'
-import type { ManuscriptBridge } from '../../shared/manuscript-ipc'
+import type { Transaction } from '@tiptap/pm/state'
+import type { ManuscriptBridge, ManuscriptResume } from '../../shared/manuscript-ipc'
 
 /** the old wordpad app's save delay after the last keystroke */
 export const MANUSCRIPT_SAVE_DELAY_MS = 800
@@ -25,26 +26,41 @@ export interface ManuscriptChapterDeps {
   load: (path: string | null, text: string) => void
   /** mark the freshly loaded document as matching the disk */
   markClean: () => void
+  /** the editor calls this after a manual (Ctrl+S) save that left the document clean */
+  manualSavedRef: MutableRefObject<(() => void) | null>
 }
 
 export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
-  openChapter: (rel: string) => Promise<boolean>
+  openChapter: (rel: string, title: string) => Promise<boolean>
+  renameChapter: (title: string) => void
+  /** the open chapter's title, while the tab shows a chapter */
+  title: string | null
   releaseChapter: () => Promise<void>
   saveNow: () => Promise<boolean>
 } {
-  const { bridge, editor, filePath, dirtyRef, save, load, markClean } = deps
+  const { bridge, editor, filePath, dirtyRef, save, load, markClean, manualSavedRef } = deps
   const chapterRef = useRef<string | null>(null)
   const busyRef = useRef(false)
+  const [title, setTitle] = useState<string | null>(null)
 
+  // a chapter asked for while another is still opening: the last ask wins, right after
+  const queuedRef = useRef<{ rel: string; title: string; done: (ok: boolean) => void } | null>(null)
   const openChapter = useCallback(
-    async (rel: string): Promise<boolean> => {
-      if (!bridge || busyRef.current) return false
+    async (rel: string, title: string): Promise<boolean> => {
+      if (!bridge) return false
+      if (busyRef.current) {
+        queuedRef.current?.done(false)
+        return new Promise<boolean>((done) => {
+          queuedRef.current = { rel, title, done }
+        })
+      }
       busyRef.current = true
       try {
         if (dirtyRef.current && !(await save(false))) return false
-        const opened = await bridge.openChapter(rel)
+        const opened = await bridge.openChapter(rel, title)
         load(opened.path, opened.text)
         chapterRef.current = opened.path
+        setTitle(title)
         markClean()
         editor?.view.focus()
         return true
@@ -53,6 +69,9 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
         return false
       } finally {
         busyRef.current = false
+        const next = queuedRef.current
+        queuedRef.current = null
+        if (next) void openChapter(next.rel, next.title).then(next.done)
       }
     },
     [bridge, dirtyRef, editor, load, markClean, save],
@@ -69,6 +88,21 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
   }, [bridge, load, markClean])
 
   const onChapter = filePath !== null && filePath === chapterRef.current
+
+  // "saved and quit" (the old wordpad app): a Ctrl+S on a chapter with no edit after it
+  // means the next launch starts with a blank document instead of this chapter
+  const startNewRef = useRef(false)
+  useEffect(() => {
+    manualSavedRef.current = onChapter
+      ? () => {
+          startNewRef.current = true
+          void bridge?.session({ startNew: true })
+        }
+      : null
+    return () => {
+      manualSavedRef.current = null
+    }
+  }, [bridge, manualSavedRef, onChapter])
   useEffect(() => {
     if (!editor || !onChapter) return
     let timer: number | undefined
@@ -90,14 +124,21 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
       if (timer !== undefined) window.clearTimeout(timer)
       timer = window.setTimeout(tick, delay)
     }
-    const onUpdate = () => schedule()
+    const onUpdate = ({ transaction }: { transaction: Transaction }) => {
+      // a real edit (not a fold toggle) ends "saved and quit"
+      if (startNewRef.current && transaction.docChanged && !transaction.getMeta('uiOnly')) {
+        startNewRef.current = false
+        void bridge?.session({ startNew: false })
+      }
+      schedule()
+    }
     editor.on('update', onUpdate)
     return () => {
       live = false
       editor.off('update', onUpdate)
       if (timer !== undefined) window.clearTimeout(timer)
     }
-  }, [dirtyRef, editor, onChapter, save])
+  }, [bridge, dirtyRef, editor, onChapter, save])
 
   // write unsaved edits now (before a snapshot is taken or restored)
   const saveNow = useCallback(
@@ -105,11 +146,22 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
     [dirtyRef, save],
   )
 
-  return { openChapter, releaseChapter, saveNow }
+  const renameChapter = useCallback(
+    (next: string) => {
+      setTitle(next)
+      void bridge?.chapterTitle(next)
+    },
+    [bridge],
+  )
+
+  return { openChapter, releaseChapter, saveNow, renameChapter, title: onChapter ? title : null }
 }
 
 /** whether the manuscript pane is shown, and its width, kept across restarts */
-export function useManuscriptPaneState(): {
+export function useManuscriptPaneState(bridge: ManuscriptBridge | undefined): {
+  /** the manuscript this tab reopens at launch, until the pane has taken it */
+  resume: ManuscriptResume | null
+  clearResume: () => void
   open: boolean
   setOpen: (update: (open: boolean) => boolean) => void
   width: number | undefined
@@ -130,7 +182,22 @@ export function useManuscriptPaneState(): {
     setWidthState(next)
     localStorage.setItem(PANE_WIDTH_KEY, String(next))
   }, [])
-  return { open, setOpen, width, setWidth }
+  // a tab the shell opened at launch to bring the last manuscript back
+  const [resume, setResume] = useState<ManuscriptResume | null>(null)
+  useEffect(() => {
+    if (!bridge) return
+    void bridge
+      .resume()
+      .then((found) => {
+        if (!found) return
+        setResume(found)
+        setOpenState(true)
+      })
+      .catch(() => {})
+  }, [bridge])
+  const clearResume = useCallback(() => setResume(null), [])
+
+  return { resume, clearResume, open, setOpen, width, setWidth }
 }
 
 const PANE_OPEN_KEY = 'wordpad2.showManuscript'

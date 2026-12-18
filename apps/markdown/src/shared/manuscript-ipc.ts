@@ -25,9 +25,32 @@ export const MANUSCRIPT_CHANNELS = {
    * (created empty when missing) and hand back { path, text }
    */
   openChapter: 'wordpad2:manuscript-open-chapter',
+  /** invoke(patch | null) → remember (merge) or forget what reopens at the next launch */
+  session: 'wordpad2:manuscript-session',
+  /** invoke → the manuscript this tab reopens at launch, once; ManuscriptResume | null */
+  resume: 'wordpad2:manuscript-resume',
+  /** invoke(title) → the open chapter was renamed: its tab shows the new title */
+  chapterTitle: 'wordpad2:manuscript-chapter-title',
   /** invoke → the tab lets go of its chapter file (it is about to be deleted) */
   releaseChapter: 'wordpad2:manuscript-release-chapter',
 } as const
+
+/** what reopens at the next launch */
+export interface ManuscriptSession {
+  root: string
+  /** the chapter open last (path inside the folder) */
+  chapter?: string
+  title?: string
+  /** saved with Ctrl+S and not edited since: start with a blank document instead of the chapter */
+  startNew?: boolean
+}
+
+export interface ManuscriptResume {
+  folder: ManuscriptFolder
+  chapter?: string
+  title?: string
+  startNew: boolean
+}
 
 export interface OpenedChapter {
   /** absolute path of the chapter file, the tab's save target from now on */
@@ -54,7 +77,11 @@ export interface ManuscriptBridge {
   remove(path: string): Promise<void>
   readBytes(path: string): Promise<Uint8Array | null>
   writeBytes(path: string, bytes: Uint8Array): Promise<void>
-  openChapter(path: string): Promise<OpenedChapter>
+  /** title: shown on the tab instead of the file name */
+  openChapter(path: string, title: string): Promise<OpenedChapter>
+  chapterTitle(title: string): Promise<void>
+  session(patch: Partial<ManuscriptSession> | null): Promise<void>
+  resume(): Promise<ManuscriptResume | null>
   releaseChapter(): Promise<void>
 }
 

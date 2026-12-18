@@ -5,7 +5,7 @@
  * tab, dropped when the tab closes. File access goes through `folderStore`,
  * which keeps every path inside that folder.
  */
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron'
@@ -14,6 +14,8 @@ import {
   MANUSCRIPT_CHANNELS,
   RECENT_MANUSCRIPTS_MAX,
   type ManuscriptFolder,
+  type ManuscriptResume,
+  type ManuscriptSession,
   type OpenedChapter,
 } from '../shared/manuscript-ipc'
 import { folderStore, resolveInside } from './manuscript-fs'
@@ -23,6 +25,8 @@ type Sender = Pick<WebContents, 'id' | 'once'>
 export interface ManuscriptMainDeps {
   /** the JSON file that keeps the recent folders (under userData) */
   recentFile: () => string
+  /** the JSON file that keeps what reopens at the next launch (under userData) */
+  sessionFile: () => string
   /**
    * make `path` this tab's open and save target, the way a file opened from
    * the disk is (the editor's normal save, save guard and recovery copy then
@@ -51,6 +55,54 @@ function sameFolder(a: string, b: string): boolean {
   const y = resolve(b)
   return process.platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y
 }
+
+/** the session file's name under userData (shared with the shell's launch) */
+export const MANUSCRIPT_SESSION_FILE = 'wordpad2-manuscript-session.json'
+
+/** a session as read from disk: null unless its folder is still there */
+function validSession(raw: unknown): ManuscriptSession | null {
+  if (!raw || typeof raw !== 'object') return null
+  const s = raw as Record<string, unknown>
+  if (typeof s.root !== 'string' || !isFolder(s.root)) return null
+  const chapter =
+    typeof s.chapter === 'string' && resolveInside(s.root, s.chapter) && /\.md$/i.test(s.chapter)
+      ? s.chapter
+      : undefined
+  return {
+    root: s.root,
+    ...(chapter ? { chapter } : {}),
+    ...(chapter && typeof s.title === 'string' ? { title: s.title } : {}),
+    startNew: s.startNew === true,
+  }
+}
+
+/** the manuscript to reopen at launch, or null (none remembered, or its folder is gone) */
+export function manuscriptToResume(sessionFile: string): ManuscriptSession | null {
+  try {
+    return validSession(JSON.parse(readFileSync(sessionFile, 'utf8')))
+  } catch {
+    return null
+  }
+}
+
+/** tabs the shell opened at launch to reopen a manuscript, by webContents id */
+const queuedResume = new Map<number, ManuscriptSession>()
+
+export function queueManuscriptResume(webContentsId: number, session: ManuscriptSession): void {
+  queuedResume.set(webContentsId, session)
+}
+
+/** the shell names a tab after the chapter open in it (set once by the shell) */
+let chapterHook: ((wc: WebContents, path: string, title: string) => void) | null = null
+
+export function setManuscriptChapterHook(
+  hook: (wc: WebContents, path: string, title: string) => void,
+): void {
+  chapterHook = hook
+}
+
+const cleanTitle = (title: unknown): string | null =>
+  typeof title === 'string' && title.trim() ? title.trim().slice(0, 200) : null
 
 export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
   const granted = new Map<number, Granted>()
@@ -140,7 +192,7 @@ export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
 
   ipcMain.handle(
     MANUSCRIPT_CHANNELS.openChapter,
-    async (e, rel: unknown): Promise<OpenedChapter> => {
+    async (e, rel: unknown, title?: unknown): Promise<OpenedChapter> => {
       const sender = e.sender as WebContents
       const { root, store } = grantedTo(sender)
       const full = resolveInside(root, rel)
@@ -154,9 +206,52 @@ export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
       }
       await deps.adoptFile(sender, full)
       chapterOf.set(sender.id, full)
+      const name = cleanTitle(title)
+      if (name) chapterHook?.(sender, full, name)
       return { path: full, text }
     },
   )
+
+  ipcMain.handle(MANUSCRIPT_CHANNELS.session, async (e, patch: unknown) => {
+    const file = deps.sessionFile()
+    const store = folderStore(resolve(file, '..'))
+    if (patch === null) {
+      await store.remove(basename(file))
+      return
+    }
+    const own = granted.get(e.sender.id)
+    if (!own || !patch || typeof patch !== 'object') return
+    const p = patch as Partial<ManuscriptSession>
+    const before = manuscriptToResume(file)
+    const base: ManuscriptSession =
+      before && sameFolder(before.root, own.root) ? before : { root: own.root }
+    const next = validSession({
+      ...base,
+      ...(typeof p.chapter === 'string' ? { chapter: p.chapter, title: p.title } : {}),
+      ...(typeof p.startNew === 'boolean' ? { startNew: p.startNew } : {}),
+      root: own.root,
+    })
+    if (next) await store.write(basename(file), JSON.stringify(next, null, 2))
+  })
+
+  ipcMain.handle(MANUSCRIPT_CHANNELS.resume, async (e): Promise<ManuscriptResume | null> => {
+    const session = queuedResume.get(e.sender.id)
+    queuedResume.delete(e.sender.id)
+    if (!session || !isFolder(session.root)) return null
+    const folder = grant(e.sender as WebContents, session.root)
+    return {
+      folder,
+      ...(session.chapter ? { chapter: session.chapter } : {}),
+      ...(session.title ? { title: session.title } : {}),
+      startNew: session.startNew === true,
+    }
+  })
+
+  ipcMain.handle(MANUSCRIPT_CHANNELS.chapterTitle, async (e, title: unknown) => {
+    const path = chapterOf.get(e.sender.id)
+    const name = cleanTitle(title)
+    if (path && name) chapterHook?.(e.sender as WebContents, path, name)
+  })
 
   ipcMain.handle(MANUSCRIPT_CHANNELS.releaseChapter, async (e) => {
     const sender = e.sender as WebContents

@@ -26,7 +26,12 @@ vi.mock('electron', () => ({
 }))
 
 import { MANUSCRIPT_CHANNELS } from '../src/shared/manuscript-ipc'
-import { registerManuscriptIpc } from '../src/main/manuscript-main'
+import {
+  manuscriptToResume,
+  queueManuscriptResume,
+  registerManuscriptIpc,
+  setManuscriptChapterHook,
+} from '../src/main/manuscript-main'
 
 class FakeContents {
   private onDestroyed: (() => void) | null = null
@@ -64,6 +69,7 @@ beforeEach(() => {
   released.length = 0
   registerManuscriptIpc({
     recentFile: () => join(userData, 'manuscripts.json'),
+    sessionFile: () => join(userData, 'session.json'),
     adoptFile: async (sender, path) => {
       adopted.push({ id: sender.id, path })
     },
@@ -220,5 +226,92 @@ describe('letting go of a chapter', () => {
     await call(tab, MANUSCRIPT_CHANNELS.releaseChapter)
     await call(tab, MANUSCRIPT_CHANNELS.releaseChapter)
     expect(released).toEqual([{ id: 1, path: join(root, 'scenes', 'a.md') }])
+  })
+})
+
+describe('the chapter title on the tab', () => {
+  it('names the tab after the chapter when it opens and when it is renamed', async () => {
+    const titles: Array<{ id: number; path: string; title: string }> = []
+    setManuscriptChapterHook((wc, path, title) => titles.push({ id: wc.id, path, title }))
+    const root = tempDir()
+    dialogAnswer.paths = [root]
+    dialogAnswer.canceled = false
+    const tab = new FakeContents(1)
+    await call(tab, MANUSCRIPT_CHANNELS.pick)
+    await call(tab, MANUSCRIPT_CHANNELS.openChapter, 'scenes/a.md', '  1장  ')
+    await call(tab, MANUSCRIPT_CHANNELS.chapterTitle, '첫 만남')
+    await call(tab, MANUSCRIPT_CHANNELS.chapterTitle, '   ')
+    await call(tab, MANUSCRIPT_CHANNELS.openChapter, 'scenes/b.md')
+    const a = join(root, 'scenes', 'a.md')
+    expect(titles).toEqual([
+      { id: 1, path: a, title: '1장' },
+      { id: 1, path: a, title: '첫 만남' },
+    ])
+  })
+})
+
+describe('reopening the manuscript at launch', () => {
+  const sessionPath = () => join(userData, 'session.json')
+  async function opened(): Promise<{ tab: FakeContents; root: string }> {
+    const root = tempDir()
+    dialogAnswer.paths = [root]
+    dialogAnswer.canceled = false
+    const tab = new FakeContents(1)
+    await call(tab, MANUSCRIPT_CHANNELS.pick)
+    return { tab, root }
+  }
+
+  it('remembers the folder and chapter, and the saved-and-quit mark, merged', async () => {
+    const { tab, root } = await opened()
+    await call(tab, MANUSCRIPT_CHANNELS.session, { root, chapter: 'scenes/a.md', title: '1장' })
+    await call(tab, MANUSCRIPT_CHANNELS.session, { startNew: true })
+    expect(manuscriptToResume(sessionPath())).toEqual({
+      root,
+      chapter: 'scenes/a.md',
+      title: '1장',
+      startNew: true,
+    })
+    await call(tab, MANUSCRIPT_CHANNELS.session, { startNew: false })
+    expect(manuscriptToResume(sessionPath())?.startNew).toBe(false)
+  })
+
+  it('forgets the session when the manuscript is closed, and ignores junk', async () => {
+    const { tab, root } = await opened()
+    await call(tab, MANUSCRIPT_CHANNELS.session, { root, chapter: 'scenes/a.md', title: '1장' })
+    await call(tab, MANUSCRIPT_CHANNELS.session, null)
+    expect(manuscriptToResume(sessionPath())).toBeNull()
+    // a bad chapter is dropped; the folder open in the tab is what is remembered
+    await call(tab, MANUSCRIPT_CHANNELS.session, { root: 5, chapter: '../x.md' })
+    expect(manuscriptToResume(sessionPath())).toEqual({ root, startNew: false })
+  })
+
+  it('a session from a tab with no manuscript writes nothing', async () => {
+    await call(new FakeContents(9), MANUSCRIPT_CHANNELS.session, { startNew: true })
+    expect(manuscriptToResume(sessionPath())).toBeNull()
+  })
+
+  it('reopens nothing when the folder is gone', async () => {
+    const { tab, root } = await opened()
+    await call(tab, MANUSCRIPT_CHANNELS.session, { root, chapter: 'scenes/a.md', title: '1장' })
+    rmSync(root, { recursive: true, force: true })
+    expect(manuscriptToResume(sessionPath())).toBeNull()
+  })
+
+  it('hands the queued session to that tab once, with its folder granted', async () => {
+    const { tab, root } = await opened()
+    await call(tab, MANUSCRIPT_CHANNELS.session, { root, chapter: 'scenes/a.md', title: '1장' })
+    const resume = manuscriptToResume(sessionPath())!
+    const launched = new FakeContents(7)
+    queueManuscriptResume(7, resume)
+    expect(await call(new FakeContents(8), MANUSCRIPT_CHANNELS.resume)).toBeNull()
+    expect(await call(launched, MANUSCRIPT_CHANNELS.resume)).toEqual({
+      folder: { root, label: root.split(/[\\/]/).pop() },
+      chapter: 'scenes/a.md',
+      title: '1장',
+      startNew: false,
+    })
+    expect(await call(launched, MANUSCRIPT_CHANNELS.resume)).toBeNull()
+    await call(launched, MANUSCRIPT_CHANNELS.write, 'x.md', 'ok')
+    expect(readFileSync(join(root, 'x.md'), 'utf8')).toBe('ok')
   })
 })

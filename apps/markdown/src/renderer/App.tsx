@@ -255,7 +255,9 @@ export default function App() {
   const [outlineWidth, setOutlineWidth] = useState(
     () => Number(localStorage.getItem('mdapp.outlineWidth')) || undefined,
   )
-  const manuscriptPane = useManuscriptPaneState() // wordpad2 fork
+  // wordpad2 fork: the manuscript pane; a manual save of a chapter is reported to it
+  const manuscriptPane = useManuscriptPaneState(window.wordpad2Manuscript)
+  const manuscriptManualSavedRef = useRef<(() => void) | null>(null)
   const [backlinksOpen, setBacklinksOpen] = useState(false)
   const [tagsOpen, setTagsOpen] = useState(false)
   const [graphOpen, setGraphOpen] = useState(false)
@@ -987,6 +989,7 @@ export default function App() {
             setDirty(false)
             window.markdownApi.setDirty(false)
             setSaveState('saved')
+            if (!auto) manuscriptManualSavedRef.current?.() // wordpad2 fork
           } else {
             // the main process cleared its dirty flag on write — re-assert it
             dirtyRef.current = true
@@ -1466,6 +1469,7 @@ export default function App() {
     save: saveChapter,
     load: loadFromPath,
     markClean: markChapterClean,
+    manualSavedRef: manuscriptManualSavedRef,
   })
 
   // crash-recovery copies: independent of AutoSave, the text a save would write
@@ -1586,7 +1590,8 @@ export default function App() {
     },
   }
 
-  const fileName = filePath ? filePath.replace(/^.*[/\\]/, '') : null
+  // wordpad2 fork: a manuscript chapter shows its title, not its file name
+  const fileName = manuscriptChapters.title ?? (filePath ? filePath.replace(/^.*[/\\]/, '') : null)
   /**
    * The document as a skill's template (spec 5.7): a .md, .markdown or .txt
    * file, or a new one, as a save would write it now. A redaction mark the
@@ -1745,12 +1750,17 @@ export default function App() {
             )}
           </div>
         )}
-        {manuscriptPane.open && window.wordpad2Manuscript && (
+        {window.wordpad2Manuscript && (
           <ManuscriptPane
+            hidden={!manuscriptPane.open}
+            ready={status === 'ready'}
+            resume={manuscriptPane.resume}
+            onResumed={manuscriptPane.clearResume}
             bridge={window.wordpad2Manuscript}
             filePath={filePath}
             onOpenChapter={manuscriptChapters.openChapter}
             onReleaseChapter={manuscriptChapters.releaseChapter}
+            onChapterRenamed={manuscriptChapters.renameChapter}
             dirty={dirty}
             onSaveNow={manuscriptChapters.saveNow}
             onClose={() => manuscriptPane.setOpen(() => false)}

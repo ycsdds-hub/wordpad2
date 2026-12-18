@@ -22,6 +22,7 @@ import {
   type OpenResult,
   type ProjectStore,
   type SceneNode,
+  type TreeNode,
 } from '@wordpad2/manuscript'
 import type { ManuscriptBridge } from '../../shared/manuscript-ipc'
 
@@ -116,4 +117,56 @@ export async function removeItem(
   const results = await Promise.allSettled(paths.map((path) => store.remove(path)))
   const failed = paths.filter((_, i) => results[i]?.status === 'rejected')
   return { manifest: next, removed, failed }
+}
+
+/** move a part or chapter; an impossible move (into itself, onto a chapter) changes nothing */
+export async function moveItem(
+  store: ProjectStore,
+  manifest: Manifest,
+  id: NodeId,
+  target: DropTarget,
+): Promise<Manifest> {
+  const next = projectReducer(manifest, { kind: 'move', id, target })
+  if (JSON.stringify(next.tree) === JSON.stringify(manifest.tree)) return manifest
+  return saveManifest(store, next)
+}
+
+/**
+ * Where Alt+Up / Alt+Down sends an item: past its neighbour among its
+ * siblings; a chapter at the edge of its part moves into the neighbouring
+ * part (its end going up, its start going down). Null when it cannot move.
+ */
+export function stepTarget(
+  tree: readonly TreeNode[],
+  id: NodeId,
+  direction: 'up' | 'down',
+): DropTarget | null {
+  const walk = (
+    nodes: readonly TreeNode[],
+    parent: FolderNode | null,
+  ): DropTarget | null | undefined => {
+    const index = nodes.findIndex((n) => n.id === id)
+    if (index >= 0) {
+      const neighbour = nodes[direction === 'up' ? index - 1 : index + 1]
+      const node = nodes[index]!
+      if (neighbour) {
+        if (node.kind === 'scene' && neighbour.kind === 'folder') {
+          if (direction === 'up') return { kind: 'inside', id: neighbour.id }
+          const first = neighbour.children[0]
+          return first ? { kind: 'before', id: first.id } : { kind: 'inside', id: neighbour.id }
+        }
+        return { kind: direction === 'up' ? 'before' : 'after', id: neighbour.id }
+      }
+      // at the edge of a part: step out past the part
+      if (parent) return { kind: direction === 'up' ? 'before' : 'after', id: parent.id }
+      return null
+    }
+    for (const n of nodes) {
+      if (n.kind !== 'folder') continue
+      const found = walk(n.children, n)
+      if (found !== undefined) return found
+    }
+    return undefined
+  }
+  return walk(tree, null) ?? null
 }
