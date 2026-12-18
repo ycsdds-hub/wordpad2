@@ -52,8 +52,11 @@ export const PRODUCT_REPO_NAME = 'wordpad2'
 /** `owner/repo`; the URLs built from it live in @genoffice/electron-utils (github-menu.ts) */
 export const PRODUCT_REPO_SLUG = `${PRODUCT_REPO_OWNER}/${PRODUCT_REPO_NAME}`
 
-/** The product's website: downloads, release notes and the step-by-step help pages. */
-export const PRODUCT_WEBSITE = 'https://ieumoffice.com'
+/**
+ * The product's website: downloads, release notes and the step-by-step help pages.
+ * wordpad2 fork: its GitHub repository (upstream: https://ieumoffice.com)
+ */
+export const PRODUCT_WEBSITE = 'https://github.com/ycsdds-hub/wordpad2'
 
 /**
  * Where rights holders and users reach the maintainer about trademarks, copyright and licensing.

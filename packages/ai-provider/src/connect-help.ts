@@ -20,7 +20,9 @@ const CONNECT_HELP_SECTIONS: Record<SubscriptionConnectHelpPath, string> = {
 
 /** The connect help page, at the section of `path` when it names a known path */
 export function subscriptionConnectHelpUrl(path?: unknown): string {
-  const base = `${PRODUCT_WEBSITE}/connect`
+  // wordpad2 fork: the help page in the repository (upstream: `${PRODUCT_WEBSITE}/connect`);
+  // its headings make the anchors below
+  const base = `${PRODUCT_WEBSITE}/blob/main/docs/wordpad2/ai-connect.md`
   return typeof path === 'string' && Object.hasOwn(CONNECT_HELP_SECTIONS, path)
     ? `${base}#${CONNECT_HELP_SECTIONS[path as SubscriptionConnectHelpPath]}`
     : base

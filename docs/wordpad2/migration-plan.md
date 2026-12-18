@@ -93,3 +93,4 @@
 - 화면에 보이던 이음오피스 이름 정리: 업데이트 창 그림 설명, 가독성 규칙 이름, GitHub 요청 User-Agent. 설정의 "상표·저작권 연락처"(이음오피스 관리자 메일)는 주소가 없으면 숨김.
 - 처음 켤 때 안내 첫 화면에 "바탕이 된 앱" 상자: 이음오피스(GenOffice에서 갈라져 나옴), Apache License 2.0, 별개의 앱이라는 말, 라이선스 고지 보기 단추. 설정 › 정보의 "GenOffice 기반" 문구는 그대로.
 - 남긴 것(이유): LICENSE·NOTICE(Apache 2.0 의무, NOTICE에 wordpad2 로고 절 추가), 내부 코드 이름 `@genoffice/*`·`GENOFFICE_*`(저장소 규칙), 파일 형식·프로토콜 이름(`ieumoffice` CLI, 화이트보드 mime·UTI, 질문 카드 catalog id, odt `meta:generator` — 문서 엔진이라 사람 확인 필요), 무료 AI 서버가 보내는 문장과 맞추는 비교 문자열, 주석. AI 연결 도움말 링크는 아직 ieumoffice.com/connect (AI는 기본으로 꺼져 있음). MS Store 그림·모바일 앱 아이콘은 쓰지 않아 그대로.
+- (12-18 덧붙임, 사용자 "둘 다 바꾸기") AI 연결 도움말 링크 → 저장소의 `docs/wordpad2/ai-connect.md` (`PRODUCT_WEBSITE` = GitHub 저장소, 제목이 곧 #claude·#codex·#chatgpt·#antigravity·#free 앵커). main에 합쳐야 링크가 열린다. ODT 내보내기의 `meta:generator` → `wordpad2` (엔진이 이 값을 읽는 곳은 없음, odt-engine 시험 291 통과).
