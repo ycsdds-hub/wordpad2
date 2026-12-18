@@ -24,15 +24,15 @@
 | `feat/brand-wordpad2` | wordpad2 로고·아이콘, 화면에서 이음오피스 이름 정리, 처음 켤 때 "바탕이 된 앱" 소개, AI 연결 도움말을 이 저장소 `ai-connect.md`로, ODT 만든 프로그램 = wordpad2     |
 | `feat/paint`          | 2단계 시작(2a): 원고 장의 그림 `![이름\|폭\|배치](assets/…)` 표시(폭·배치), 목차 변경을 하나씩 처리, 저장 이름 바꾸기 재시도(Windows), 다시 켜기 기억을 하나씩 쓰기 |
 
-- 설치된 앱은 `feat/paint`(a0dbb080f, 2b까지)로 만든 것이다 (12-18 다시 설치).
+- 설치된 앱은 `feat/paint`(0a09f3bbc, 2b와 한글 글꼴 메뉴·크기 칸까지)로 만든 것이다 (12-19 다시 설치).
 - 사용자가 "합쳐"라고 하면 `feat/paint`를 main에 합친다 (앞의 브랜치가 다 들어 있다).
   - 합친 뒤 앱을 다시 빌드해 설치한다 (아래 "앱 다시 설치").
   - AI 도움말 링크(`…/blob/main/docs/wordpad2/ai-connect.md`)는 main에 합쳐야 열린다.
 
 ## 다음에 바로 할 일 (12-18 밤 멈춘 곳)
 
-1. **한글 글꼴 메뉴와 크기 칸 바꾸기.** 사용자가 승인했고 아직 만들지 않았다. 방법은 아래 "함정·메모"의 "한글(HWP) 편집기 글꼴·크기"에 있다. 다 만들면 다시 설치한다.
-2. 2c 그림판.
+1. ~~한글 글꼴 메뉴와 크기 칸~~ 12-19 끝 (커밋 0a09f3bbc, 다시 설치함).
+2. **2c 그림판.**
 
 ## 단계 진행
 
@@ -97,7 +97,7 @@
   - "안 바뀐다"로 보이는 원인 두 가지 (studio `src/ui/toolbar.ts`, 원래 동작이다):
     1. 글꼴 칸을 누르면 studio의 자체 메뉴 창이 열린다. 이 창은 "문서 글꼴" 탭으로 열리는데, 거기에는 함초롬돋움과 함초롬바탕만 있다. 시스템 글꼴은 처음 켠 뒤 약 6초가 지나야 채워진다 (1,481개, `refreshPcFonts`).
     2. 크기 칸은 Enter에만 적용된다. 숫자를 치고 글을 다시 누르면 적용되지 않는다.
-  - 사용자가 "둘 다 바꿔줘"라고 했다 (12-18). **아직 만들지 않았다. 다음 작업 1순위다.**
+  - 사용자가 "둘 다 바꿔줘"라고 했다 (12-18). **12-19 만들었다**: patch `studio-wordpad2-font-ui`, 시험 `rhwp-patches.test.ts` "wordpad2 font menu…", e2e `e2e/wordpad2-hwp-font.spec.ts`(마우스로 크기 18 글 클릭·22 Tab·14 Enter, 메뉴 첫 탭 모든 글꼴 → 맑은 고딕). 아래는 그때 세운 방법이다.
     - 방법: `apps/hwp/scripts/rhwp-patches.mjs`에 wordpad2 fork patch `studio-wordpad2-font-ui`를 더하고, `STUDIO_PATCHES` 목록에도 넣는다. 대상은 `/[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/`.
     - 고칠 곳 (원본에서 각각 한 번씩만 나오는 것을 확인했다):
       - `  private fontMenuCategory: FontMenuCategory = 'document';` → `'all'`
