@@ -29,6 +29,11 @@
   - 합친 뒤 앱을 다시 빌드해 설치한다 (아래 "앱 다시 설치").
   - AI 도움말 링크(`…/blob/main/docs/wordpad2/ai-connect.md`)는 main에 합쳐야 열린다.
 
+## 다음에 바로 할 일 (12-18 밤 멈춘 곳)
+
+1. **한글 글꼴 메뉴와 크기 칸 바꾸기.** 사용자가 승인했고 아직 만들지 않았다. 방법은 아래 "함정·메모"의 "한글(HWP) 편집기 글꼴·크기"에 있다. 다 만들면 다시 설치한다.
+2. 2c 그림판.
+
 ## 단계 진행
 
 - [x] 0단계: 포크, 빌드, AI 기본 끄기(설정에서 켬), 이름 wordpad2
@@ -84,7 +89,29 @@
 ## 남은 것·확인 못 한 것
 
 - 사용자가 새 로고와 "바탕이 된 앱" 문구를 직접 보고 판단해야 한다.
-- 한글(HWP) 편집기 글꼴·크기: 사용자가 "함초롬바탕에서 다른 글꼴로, 크기도 안 바뀐다"고 했다. 설치된 앱에서 글을 고른 뒤 글꼴 목록(맑은 고딕)과 크기 칸(20, Enter)으로 바꾸면 바뀌는 것을 확인했다. 오류가 아니고, 원본 엔진 그대로다. 사용자가 어떤 문서·어떤 방법이었는지 알려 주면 그 경우로 다시 재현한다.
+- 한글(HWP) 편집기 글꼴·크기
+  - 사용자 말: "함초롬바탕에서 다른 글꼴로 안 바뀌고, 크기도 안 바뀐다." 글을 고른 뒤에도 안 됐다고 한다.
+  - 마우스로 그대로 해 봤을 때는 모두 바뀌었다.
+    - 글꼴: 메뉴의 "모든 글꼴" 탭에서 맑은 고딕, 궁서로 바뀌었고, "대표 글꼴" 탭의 ◆바탕으로도 바뀌었다.
+    - 크기: ▲ 단추와, 숫자를 친 뒤 Enter로 바뀌었다.
+  - "안 바뀐다"로 보이는 원인 두 가지 (studio `src/ui/toolbar.ts`, 원래 동작이다):
+    1. 글꼴 칸을 누르면 studio의 자체 메뉴 창이 열린다. 이 창은 "문서 글꼴" 탭으로 열리는데, 거기에는 함초롬돋움과 함초롬바탕만 있다. 시스템 글꼴은 처음 켠 뒤 약 6초가 지나야 채워진다 (1,481개, `refreshPcFonts`).
+    2. 크기 칸은 Enter에만 적용된다. 숫자를 치고 글을 다시 누르면 적용되지 않는다.
+  - 사용자가 "둘 다 바꿔줘"라고 했다 (12-18). **아직 만들지 않았다. 다음 작업 1순위다.**
+    - 방법: `apps/hwp/scripts/rhwp-patches.mjs`에 wordpad2 fork patch `studio-wordpad2-font-ui`를 더하고, `STUDIO_PATCHES` 목록에도 넣는다. 대상은 `/[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/`.
+    - 고칠 곳 (원본에서 각각 한 번씩만 나오는 것을 확인했다):
+      - `  private fontMenuCategory: FontMenuCategory = 'document';` → `'all'`
+      - `    this.fontMenuCategory = this.fontMenuDocumentFonts.length > 0 ? 'document' : 'current';` → `this.fontMenuCategory = 'all';`
+      - `    // 크기 입력 (Enter 키로 확정)` 앞에 블록 하나를 넣는다.
+        - `input`이 오면 "친 값 있음"으로 표시한다.
+        - 칸 밖에서 `pointerdown`이 일어나면 (window capture, 편집기가 커서를 옮기기 전) 적용한다. `blur`(Tab 등)에서도 적용한다.
+        - Enter는 원래 처리가 적용하므로, 그때는 표시만 지운다.
+        - 적용 식은 원래 Enter와 같다: `format-char`, `fontSize: Math.round(pt*100)`, 1~4096pt.
+    - 시험: `apps/hwp/tests/rhwp-patches.test.ts`에 'studio-missing-font-marks' 시험과 같은 모양으로 넣는다. e2e는 마우스로 한다 (글 끌어 고르기 → 크기 18 입력 → 글 클릭 → 18.0, 메뉴 첫 탭이 "모든 글꼴").
+    - studio를 다시 빌드한다 (`npm run build -w @genoffice/hwp`, studio 포함). 그다음 다시 설치한다.
+  - 조사 메모:
+    - 시험에서 `selectOption`은 자체 메뉴를 건너뛴다. 사람처럼 시험하려면 `#font-name`을 클릭한 뒤 `.font-picker-menu`의 `.font-picker-category`와 `.font-picker-option`을 누른다.
+    - studio 원본은 `apps/hwp/node_modules/.cache/rhwp-studio/v0.9.1/`에 있다.
 - 남긴 이음오피스 흔적(이유: 규칙·호환):
   - LICENSE·NOTICE
   - 내부 이름 `@genoffice/*`
