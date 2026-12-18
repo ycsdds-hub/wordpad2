@@ -67,6 +67,7 @@ async function manuscriptCopy(): Promise<string> {
 test.use({ actionTimeout: 15_000 })
 
 test('a manuscript folder opens in the markdown tab and saves chapters as you type', async () => {
+  test.setTimeout(180_000)
   const root = await manuscriptCopy()
   const before = JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')) as Manifest
   const firstFile = scenes(before.tree)[0]!.file!
@@ -154,6 +155,66 @@ test('a manuscript folder opens in the markdown tab and saves chapters as you ty
         return m.tree.filter((n) => n.kind === 'folder').length
       })
       .toBe(before.tree.filter((n) => n.kind === 'folder').length + 1)
+
+    const manifestNow = async () =>
+      JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')) as Manifest & {
+        target?: number
+        tree: Array<Node & { synopsis?: string; target?: number }>
+      }
+
+    // goal: the manuscript's target lands in wordpad.json
+    await pane.getByRole('button', { name: '목표 정하기' }).click()
+    await pane.getByRole('textbox', { name: '목표 글자 수' }).fill('50000')
+    await page.keyboard.press('Enter')
+    await expect.poll(async () => (await manifestNow()).target).toBe(50000)
+    await expect(pane.locator('.wp-ms-goal-text')).toContainText('50,000')
+
+    // snapshots of the open first chapter: keep, change, restore
+    await pane.getByRole('button', { name: '스냅샷' }).click()
+    await pane.getByRole('textbox', { name: '이름 (선택)' }).fill('처음 판')
+    await pane.getByRole('button', { name: '지금 글 남기기' }).click()
+    await expect(pane.locator('.wp-ms-snap-name').first()).toContainText('처음 판')
+    const keptText = await readFile(join(root, firstFile), 'utf8')
+    await editor.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' 지울 문장')
+    await expect
+      .poll(async () => readFile(join(root, firstFile), 'utf8'), { timeout: 10_000 })
+      .toContain('지울 문장')
+    await pane
+      .locator('.wp-ms-snap-list li', { hasText: '처음 판' })
+      .getByRole('button', { name: '비교' })
+      .click()
+    await expect(pane.locator('.wp-ms-diff ins')).toContainText('지울 문장')
+    page.once('dialog', (d) => void d.accept())
+    await pane
+      .locator('.wp-ms-snap-list li', { hasText: '처음 판' })
+      .getByRole('button', { name: '되돌리기' })
+      .click()
+    await expect.poll(async () => readFile(join(root, firstFile), 'utf8')).toBe(keptText)
+    await expect(editor).not.toContainText('지울 문장')
+    await expect(pane.locator('.wp-ms-snap-auto').first()).toBeVisible()
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-snapshots') })
+    await pane.getByRole('button', { name: '목차로' }).click()
+
+    // corkboard: a card per chapter; the synopsis lands in wordpad.json
+    await pane.getByRole('button', { name: '코르크보드' }).click()
+    const board = page.getByRole('dialog', { name: '코르크보드' })
+    await expect(board.locator('.wp-cork-card')).toHaveCount(
+      scenes((await manifestNow()).tree).length,
+    )
+    const card = board.locator('.wp-cork-card', { hasText: firstTitle }).first()
+    await card.getByRole('textbox', { name: '줄거리' }).fill('주인공이 길을 떠난다')
+    await card.getByRole('textbox', { name: '목표' }).click()
+    await expect
+      .poll(
+        async () =>
+          scenes((await manifestNow()).tree).find((s) => s.title === firstTitle)?.synopsis,
+      )
+      .toBe('주인공이 길을 떠난다')
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-corkboard') })
+    await page.keyboard.press('Escape')
+    await expect(board).toHaveCount(0)
 
     // the format stays the old app's
     const final = JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')) as Manifest

@@ -1751,6 +1751,8 @@ export default function App() {
             filePath={filePath}
             onOpenChapter={manuscriptChapters.openChapter}
             onReleaseChapter={manuscriptChapters.releaseChapter}
+            dirty={dirty}
+            onSaveNow={manuscriptChapters.saveNow}
             onClose={() => manuscriptPane.setOpen(() => false)}
             width={manuscriptPane.width}
             onResize={manuscriptPane.setWidth}

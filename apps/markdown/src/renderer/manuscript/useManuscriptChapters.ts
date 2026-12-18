@@ -30,6 +30,7 @@ export interface ManuscriptChapterDeps {
 export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
   openChapter: (rel: string) => Promise<boolean>
   releaseChapter: () => Promise<void>
+  saveNow: () => Promise<boolean>
 } {
   const { bridge, editor, filePath, dirtyRef, save, load, markClean } = deps
   const chapterRef = useRef<string | null>(null)
@@ -98,7 +99,13 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
     }
   }, [dirtyRef, editor, onChapter, save])
 
-  return { openChapter, releaseChapter }
+  // write unsaved edits now (before a snapshot is taken or restored)
+  const saveNow = useCallback(
+    async (): Promise<boolean> => !dirtyRef.current || save(false),
+    [dirtyRef, save],
+  )
+
+  return { openChapter, releaseChapter, saveNow }
 }
 
 /** whether the manuscript pane is shown, and its width, kept across restarts */

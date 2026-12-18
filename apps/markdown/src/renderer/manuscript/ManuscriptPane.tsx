@@ -4,12 +4,26 @@
  * in this tab through the editor's normal open and save path. Without an open
  * manuscript it offers the folder dialog and the recent manuscripts.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, ReactElement } from 'react'
-import { findNode, type Manifest, type NodeId, type TreeNode } from '@wordpad2/manuscript'
+import {
+  findNode,
+  sumCounts,
+  type Count,
+  type Manifest,
+  type NodeId,
+  type SceneNode,
+  type TreeNode,
+} from '@wordpad2/manuscript'
 import type { ManuscriptBridge, ManuscriptFolder } from '../../shared/manuscript-ipc'
 import { clampOutlineWidth } from '../components/OutlinePane'
-import { IconCaret, IconClose, IconTrash } from '../../../../docs/src/renderer/components/icons'
+import {
+  IconCaret,
+  IconClock,
+  IconClose,
+  IconGridlines,
+  IconTrash,
+} from '../../../../docs/src/renderer/components/icons'
 import {
   addChapter,
   addPart,
@@ -20,6 +34,10 @@ import {
   storeFromBridge,
 } from './session'
 import { useManuscriptText } from './strings'
+import { useI18n } from '../i18n/locale'
+import { Corkboard } from './Corkboard'
+import { SnapshotView } from './SnapshotView'
+import { chapterCounts, setChapterTarget, setManuscriptTarget, setSynopsis } from './tools'
 import './manuscript.css'
 
 const PANE_DEFAULT_WIDTH = 248
@@ -48,6 +66,10 @@ export interface ManuscriptPaneProps {
   onOpenChapter: (rel: string) => Promise<boolean>
   /** the open chapter is about to be deleted: drop it from the tab unsaved */
   onReleaseChapter: () => Promise<void>
+  /** whether the tab has unsaved edits (counts refresh after each save) */
+  dirty: boolean
+  /** write the open document's unsaved edits; false = could not */
+  onSaveNow: () => Promise<boolean>
   onClose: () => void
   width?: number
   onResize: (width: number) => void
@@ -56,6 +78,11 @@ export interface ManuscriptPaneProps {
 export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const { bridge, filePath, onOpenChapter, onReleaseChapter, onClose, onResize } = props
   const tx = useManuscriptText()
+  const { lang } = useI18n()
+  const [view, setView] = useState<'tree' | 'snapshots'>('tree')
+  const [boardOpen, setBoardOpen] = useState(false)
+  const [counts, setCounts] = useState<ReadonlyMap<NodeId, Count>>(new Map())
+  const [goalEditing, setGoalEditing] = useState(false)
   const [folder, setFolder] = useState<ManuscriptFolder | null>(null)
   const [manifest, setManifest] = useState<Manifest | null>(null)
   const [recent, setRecent] = useState<string[]>([])
@@ -65,7 +92,21 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const [notice, setNotice] = useState<string | null>(null)
   const manifestRef = useRef<Manifest | null>(null)
   manifestRef.current = manifest
-  const store = folder ? storeFromBridge(bridge, folder.label) : null
+  // one store per open folder: views that load from it key their effects on it
+  const store = useMemo(
+    () => (folder ? storeFromBridge(bridge, folder.label) : null),
+    [bridge, folder],
+  )
+
+  // chapter counts: again whenever the outline changes or the open chapter is saved
+  useEffect(() => {
+    if (!store || !manifest || props.dirty) return
+    let live = true
+    void chapterCounts(store, manifest).then((next) => live && setCounts(next))
+    return () => {
+      live = false
+    }
+  }, [store, manifest, props.dirty])
 
   useEffect(() => {
     if (folder) return
@@ -151,7 +192,20 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
     })
   }
 
+  const activeScene = (): SceneNode | undefined =>
+    folder && manifest
+      ? scenesOf(manifest.tree).find((s) => samePath(filePath, chapterPath(folder.root, s.file)))
+      : undefined
+  const selectedScene = (): SceneNode | undefined => {
+    const node = manifest && selected ? findNode(manifest.tree, selected) : undefined
+    return node?.kind === 'scene' ? node : activeScene()
+  }
+  const isOpenChapter = (scene: SceneNode) =>
+    folder !== null && samePath(filePath, chapterPath(folder.root, scene.file))
+
   const closeManuscript = () => {
+    setView('tree')
+    setBoardOpen(false)
     setFolder(null)
     setManifest(null)
     setSelected(null)
@@ -298,6 +352,18 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
               </>
             )}
           </div>
+        ) : view === 'snapshots' && store && selectedScene() ? (
+          <SnapshotView
+            store={store}
+            scene={selectedScene()!}
+            lang={lang}
+            saveNow={async () => (isOpenChapter(selectedScene()!) ? props.onSaveNow() : true)}
+            reload={async () => {
+              const scene = selectedScene()!
+              if (isOpenChapter(scene)) await onOpenChapter(scene.file)
+            }}
+            onBack={() => setView('tree')}
+          />
         ) : (
           <>
             <div className="wp-ms-tools">
@@ -308,6 +374,25 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
                 {tx('manuscriptNewPart')}
               </button>
               <span className="wp-ms-spacer" />
+              <button
+                type="button"
+                className="wp-ms-icon"
+                title={tx('manuscriptCorkboard')}
+                aria-label={tx('manuscriptCorkboard')}
+                onClick={() => setBoardOpen(true)}
+              >
+                <IconGridlines size={16} />
+              </button>
+              <button
+                type="button"
+                className="wp-ms-icon"
+                title={tx('manuscriptSnapshots')}
+                aria-label={tx('manuscriptSnapshots')}
+                disabled={!selectedScene()}
+                onClick={() => setView('snapshots')}
+              >
+                <IconClock size={16} />
+              </button>
               <button
                 type="button"
                 className="wp-ms-icon"
@@ -322,9 +407,36 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
             <ul className="wp-ms-tree" role="tree" aria-label={manifest.title}>
               {renderNodes(manifest.tree, 0)}
             </ul>
+            <GoalLine
+              total={sumCounts(counts.values()).chars}
+              target={manifest.target}
+              lang={lang}
+              editing={goalEditing}
+              onEdit={setGoalEditing}
+              onCommit={(target) => {
+                setGoalEditing(false)
+                void change(async (m) => (store ? setManuscriptTarget(store, m, target) : m))
+              }}
+            />
           </>
         )}
       </aside>
+      {boardOpen && manifest && store && (
+        <Corkboard
+          manifest={manifest}
+          counts={counts}
+          lang={lang}
+          activeId={activeScene()?.id ?? null}
+          onOpen={(scene) => {
+            setBoardOpen(false)
+            setSelected(scene.id)
+            if (!isOpenChapter(scene)) void onOpenChapter(scene.file)
+          }}
+          onSynopsis={(id, text) => void change((m) => setSynopsis(store, m, id, text))}
+          onTarget={(id, target) => void change((m) => setChapterTarget(store, m, id, target))}
+          onClose={() => setBoardOpen(false)}
+        />
+      )}
       <PaneResizer
         width={clampOutlineWidth(props.width ?? PANE_DEFAULT_WIDTH)}
         onResize={onResize}
@@ -411,5 +523,66 @@ function PaneResizer({
       onPointerUp={up}
       onPointerCancel={up}
     />
+  )
+}
+
+function scenesOf(tree: readonly TreeNode[]): SceneNode[] {
+  return tree.flatMap((n) => (n.kind === 'scene' ? [n] : scenesOf(n.children)))
+}
+
+/** the manuscript's total and its goal; the goal is edited in place */
+function GoalLine({
+  total,
+  target,
+  lang,
+  editing,
+  onEdit,
+  onCommit,
+}: {
+  total: number
+  target: number | undefined
+  lang: string
+  editing: boolean
+  onEdit: (on: boolean) => void
+  onCommit: (target: number | null) => void
+}): ReactElement {
+  const tx = useManuscriptText()
+  const number = (n: number) => n.toLocaleString(lang)
+  const [text, setText] = useState(target ? String(target) : '')
+  useEffect(() => setText(target ? String(target) : ''), [target, editing])
+  const label = target
+    ? tx('manuscriptTotalGoal', {
+        n: number(total),
+        target: number(target),
+        pct: Math.min(100, Math.floor((total / target) * 100)),
+      })
+    : tx('manuscriptTotal', { n: number(total) })
+  return (
+    <div className="wp-ms-goal">
+      {editing ? (
+        <input
+          className="wp-ms-input"
+          autoFocus
+          inputMode="numeric"
+          aria-label={tx('manuscriptGoalPlaceholder')}
+          placeholder={tx('manuscriptGoalPlaceholder')}
+          value={text}
+          onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return
+            if (e.key === 'Enter') onCommit(text ? Number(text) : null)
+            else if (e.key === 'Escape') onEdit(false)
+          }}
+          onBlur={() => onCommit(text ? Number(text) : null)}
+        />
+      ) : (
+        <>
+          <span className="wp-ms-goal-text">{label}</span>
+          <button type="button" className="wp-ms-tool" onClick={() => onEdit(true)}>
+            {tx('manuscriptSetGoal')}
+          </button>
+        </>
+      )}
+    </div>
   )
 }
