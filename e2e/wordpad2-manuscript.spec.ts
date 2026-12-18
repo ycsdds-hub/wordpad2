@@ -60,7 +60,19 @@ async function manuscriptCopy(): Promise<string> {
     JSON.stringify({ ...manifest, tree: withIds(manifest.tree) }, null, 2),
   )
   await writeFile(join(dir, 'scenes', '1장-a1.md'), '첫 장의 첫 문장.\n')
-  await writeFile(join(dir, 'scenes', '2장-a2.md'), '둘째 장.\n')
+  await writeFile(
+    join(dir, 'scenes', '2장-a2.md'),
+    '둘째 장 ![그림|40|with-text](assets/pic.png) 그림 뒤.\n',
+  )
+  // a 2x2 picture in the manuscript's assets/, as the old wordpad app keeps them
+  await mkdir(join(dir, 'assets'), { recursive: true })
+  await writeFile(
+    join(dir, 'assets', 'pic.png'),
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DAwPAfgv8zAAAd8QP9viLjhgAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  )
   return dir
 }
 
@@ -177,12 +189,16 @@ test('a manuscript folder opens in the markdown tab and saves chapters as you ty
     await expect.poll(lastPart).toEqual([added.title])
     // the row is rebuilt inside its new part after the drop: focus the new one
     const movedRow = pane.locator('.wp-ms-row:not(:has(.part))', { hasText: added.title })
+    // the outline redraws while the move is saved: press only with the row focused, again if the redraw ate it
     await expect(async () => {
-      await movedRow.getByRole('button', { name: added.title, exact: true }).focus()
-      await expect(movedRow.getByRole('button', { name: added.title, exact: true })).toBeFocused()
-    }).toPass()
-    await page.keyboard.press('Alt+ArrowUp')
-    await expect.poll(lastPart).toEqual([])
+      const button = movedRow.getByRole('button', { name: added.title, exact: true })
+      if ((await lastPart()).length > 0) {
+        await button.focus()
+        await expect(button).toBeFocused()
+        await page.keyboard.press('Alt+ArrowUp')
+      }
+      expect(await lastPart()).toEqual([])
+    }).toPass({ intervals: [500, 1000, 2000] })
 
     const manifestNow = async () =>
       JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')) as Manifest & {
@@ -213,7 +229,10 @@ test('a manuscript folder opens in the markdown tab and saves chapters as you ty
       .locator('.wp-ms-snap-list li', { hasText: '처음 판' })
       .getByRole('button', { name: '비교' })
       .click()
-    await expect(pane.locator('.wp-ms-diff ins')).toContainText('지울 문장')
+    // the compare marks the typed words as inserted (it may split them into pieces)
+    await expect
+      .poll(async () => (await pane.locator('.wp-ms-diff ins').allInnerTexts()).join(' '))
+      .toMatch(/지울[\s\S]*문장/)
     page.once('dialog', (d) => void d.accept())
     await pane
       .locator('.wp-ms-snap-list li', { hasText: '처음 판' })
@@ -335,5 +354,54 @@ test('the manuscript open at quit comes back at launch, unless it was saved and 
     await expect(page.locator('.doc-editor')).not.toContainText('다시 켜기 시험')
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript-resume-3')
+  }
+})
+
+test('a chapter shows its pictures from the manuscript assets/, at the width its name gives', async () => {
+  const root = await manuscriptCopy()
+  const manifest = JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')) as Manifest
+  // the first chapter that has a wordpad picture `![name|width…](assets/…)`
+  let target: (Node & { file?: string }) | undefined
+  let width = 0
+  for (const s of scenes(manifest.tree)) {
+    const m = /!\[[^\]|]*\|(\d+)[^\]]*\]\(assets\//.exec(
+      await readFile(join(root, s.file!), 'utf8'),
+    )
+    if (m) {
+      target = s
+      width = Number(m[1])
+      break
+    }
+  }
+  expect(target).toBeDefined()
+  const startDir = await mkdtemp(join(tmpdir(), 'wordpad2-ms-img-'))
+  await writeFile(join(startDir, 'start.md'), '# 시작\n')
+  const launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    recordVideo: false,
+    openFile: join(startDir, 'start.md'),
+  })
+  try {
+    const page = await waitForPageWithUrl(launched.app, '://markdown/')
+    await launched.app.evaluate(({ dialog }, dir) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+    }, root)
+    const toggle = page.getByRole('button', { name: '원고', exact: true })
+    if (!(await toggle.isVisible())) await page.getByRole('button', { name: '더 보기' }).click()
+    await toggle.click()
+    const pane = page.locator('.wp-ms')
+    await pane.getByRole('button', { name: '원고 폴더 열기' }).click()
+    await pane.getByRole('tree').getByRole('button', { name: target!.title, exact: true }).click()
+    const img = page.locator('.doc-editor img[src*="assets/"]').first()
+    await expect(img).toBeVisible()
+    // it loaded (the md-asset gate served it), and it is drawn at the width in its name
+    await expect
+      .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0)
+    expect(Math.round((await img.boundingBox())!.width)).toBe(width)
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-image') })
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-manuscript-image')
   }
 })

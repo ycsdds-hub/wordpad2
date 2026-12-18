@@ -78,7 +78,11 @@ import { normalizeMarkdownTheme, type MarkdownTheme } from '../shared/markdown-t
 import { confirmOdtReport, exportOdt, odtFilterName } from './odt-export'
 import { registerMarkdownSeedIpc } from './seed-main'
 import { registerMarkdownNoteAppendIpc } from './note-append'
-import { MANUSCRIPT_SESSION_FILE, registerManuscriptIpc } from './manuscript-main' // wordpad2 fork
+import {
+  MANUSCRIPT_SESSION_FILE,
+  manuscriptImageRoots,
+  registerManuscriptIpc,
+} from './manuscript-main' // wordpad2 fork
 import { createTextRecovery } from './recovery'
 import { MARKDOWN_CHANNELS, MAX_PASTED_IMAGE_BYTES } from '../shared/ipc'
 import type {
@@ -1162,6 +1166,13 @@ function registerImageProtocol(): void {
         served = safe
         break
       }
+    }
+    // wordpad2 fork: a chapter's pictures sit in its manuscript's assets/ (beside scenes/)
+    for (const root of served ? [] : manuscriptImageRoots()) {
+      const dir = resolve(root)
+      if (!isInDocDir(target, dir)) continue
+      served = await resolveSafeRelativeImagePath(join(dir, 'wordpad.json'), relative(dir, target))
+      if (served) break
     }
     if (!served) {
       // a cross-folder embed resolves through the vault root the wiki resolver

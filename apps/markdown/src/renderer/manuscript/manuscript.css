@@ -492,3 +492,44 @@
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
+
+/* wordpad2 fork: a picture's wrap from its name `name|width|wrap` (the old wordpad's text wrap) */
+.ProseMirror img[data-wrap='with-text'] {
+  display: inline-block;
+  vertical-align: bottom;
+  margin: 2px;
+}
+.ProseMirror img[data-wrap='square-left'] {
+  float: left;
+  margin: 4px 14px 8px 0;
+}
+.ProseMirror img[data-wrap='square-right'] {
+  float: right;
+  margin: 4px 0 8px 14px;
+}
+.ProseMirror img[data-wrap='tight-left'] {
+  float: left;
+  margin: 2px 6px 2px 0;
+}
+.ProseMirror img[data-wrap='tight-right'] {
+  float: right;
+  margin: 2px 0 2px 6px;
+}
+.ProseMirror img[data-wrap='top-bottom'] {
+  display: block;
+  margin: 8px auto;
+  clear: both;
+}
+.ProseMirror img[data-wrap='behind'] {
+  position: absolute;
+  z-index: 0;
+  opacity: 0.45;
+}
+.ProseMirror img[data-wrap='front'] {
+  position: absolute;
+  z-index: 2;
+}
+.ProseMirror img[style*='width'] {
+  height: auto;
+  max-width: 100%;
+}

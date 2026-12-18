@@ -1,0 +1,93 @@
+# wordpad2 — 이어서 할 때 먼저 읽기
+
+마지막 정리: 2026-12-18. 다음 작업은 이 파일 하나로 시작한다. 단계 계획 전체는 [migration-plan.md](migration-plan.md)에 있다.
+
+## 한눈에
+
+- **무엇:** 옛 wordpad(Tauri, `ycsdds-hub/wordpad`)의 기능을 이음오피스(IeumOffice, GenOffice 포크, Apache-2.0) 위로 옮긴 새 앱.
+- **저장소:** https://github.com/ycsdds-hub/wordpad2 (공개)
+  - 원격 `origin` = 이 저장소, `upstream` = pblsketch/ieumoffice
+- **로컬 폴더:** `C:\Users\Chan\Desktop\claude작업문서\wordpad2`
+- **설치된 앱:** `C:\Users\Chan\Programs\wordpad2\wordpad2.exe`, 바탕화면 바로 가기 `wordpad2.lnk`
+  - 설치 프로그램 없이 폴더째 넣었다. 그래서 파일 연결(.md·.docx 두 번 누르기)은 바꾸지 않았다.
+  - 데이터 폴더: `%APPDATA%\wordpad2`
+- **옛 wordpad:** 바탕화면 `wordpad.lnk`. wordpad2가 따라잡을 때까지 그대로 계속 쓴다.
+- **사용자 원고 원본:** `C:\Users\Chan\Documents\wordpad`. **절대 건드리지 않는다. 시험은 사본으로만.**
+
+## 브랜치 (모두 푸시함, main에는 아직 안 합침)
+
+브랜치는 아래로 갈수록 앞 브랜치 위에 쌓인다. 맨 아래 브랜치에 앞의 것이 모두 들어 있다.
+
+| 브랜치                | 내용                                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feat/manuscript`     | 1단계 원고: 폴더 열기, 목차, 자동 저장, 스냅샷, 코르크보드, 목표, 끌어서 옮기기, Alt+↑/↓, 탭에 장 제목, 다시 켜면 마지막 원고·장                                    |
+| `feat/brand-wordpad2` | wordpad2 로고·아이콘, 화면에서 이음오피스 이름 정리, 처음 켤 때 "바탕이 된 앱" 소개, AI 연결 도움말을 이 저장소 `ai-connect.md`로, ODT 만든 프로그램 = wordpad2     |
+| `feat/paint`          | 2단계 시작(2a): 원고 장의 그림 `![이름\|폭\|배치](assets/…)` 표시(폭·배치), 목차 변경을 하나씩 처리, 저장 이름 바꾸기 재시도(Windows), 다시 켜기 기억을 하나씩 쓰기 |
+
+- 설치된 앱은 `feat/brand-wordpad2`(646bd9999)로 만든 것이다. `feat/paint`의 2a는 아직 앱에 들어가지 않았다.
+- 사용자가 "합쳐"라고 하면 `feat/paint`를 main에 합친다 (앞의 브랜치가 다 들어 있다).
+  - 합친 뒤 앱을 다시 빌드해 설치한다 (아래 "앱 다시 설치").
+  - AI 도움말 링크(`…/blob/main/docs/wordpad2/ai-connect.md`)는 main에 합쳐야 열린다.
+
+## 단계 진행
+
+- [x] 0단계: 포크, 빌드, AI 기본 끄기(설정에서 켬), 이름 wordpad2
+- [x] 1단계: 원고 (위 표)
+- [x] 이름·로고 정리
+- [ ] **2단계 그림 (진행 중, 지금 `feat/paint`)**
+  - [x] 2a: 장 안의 wordpad 그림이 제 폭·배치로 보이고, 저장해도 표기가 그대로 남는다
+  - [ ] 2b: 그림을 눌러 폭 바꾸기(끌기 손잡이), 배치 고르기. 저장할 때 `이름|폭|배치`를 고쳐 쓴다 (`imageAlt()`가 이미 있음)
+  - [ ] 2c: 장 안 그림판(옛 `src/paint/*`, `editor/paintPopup.ts`, `assetImage.ts` 노드 뷰 약 775줄). 떠 있는 창, □ 전체 화면, 크기, 글자, 영역 선택
+  - [ ] 2d: 원고 장에서 그림 붙여넣기 → 원고 `assets/`에 저장하고 `assets.json`(wordpad-assets/1) 갱신. 나란히 놓기, 넘치면 줄이기, 그림 안에 그림, 떼어 내기 (옛 `editor/pasteImages.ts`, `domain/imagePaste.ts`)
+  - [ ] 2e: 그림 사이 빈 줄에서 Backspace·Delete 3단계 (`imageGapKey`)
+- [ ] 3단계 글쓰기 도구: 한글 IME 확인, Hunspell 맞춤법(GPL 확인), 상용구·자동 고침, 변경 추적, 원고지
+- [ ] 4단계 내보내기: 원고 → Word·PDF·HWP
+- [ ] 5단계 WordPerfect X6 기능
+- [ ] 6단계 바꾸기: 설치 파일, 바탕화면 교체 (사용자가 옛 wordpad 대신 쓸지 정함)
+
+## 코드 지도 (wordpad2에서 새로 만든 곳)
+
+- `packages/manuscript/`: 화면 없는 원고 로직 (manifest, tree, snapshots, diff, search, count, imageAlt …) + 시험
+- `apps/markdown/src/main/manuscript-main.ts`: 원고 IPC
+  - 폴더 허가, 장 열기, 탭 제목 훅, 다시 켜기 기억(`userData/wordpad2-manuscript-session.json`), 그림 허가(`manuscriptImageRoots`)
+- `apps/markdown/src/main/manuscript-fs.ts`: 원고 폴더 안 경로만 허용, 원자적 쓰기, `renameRetrying`
+- `apps/markdown/src/renderer/manuscript/`: 목차 창, 스냅샷, 코르크보드, 장 열기 훅, 문자열(ko·en)
+- 원본 파일은 연결 몇 줄만 고쳤다. 고친 곳에는 모두 `wordpad2 fork` 주석이 있다 (`grep -rn "wordpad2 fork"`).
+  - 주요 곳: `markdown-main.ts`, `App.tsx`, `Ribbon.tsx`, `localImage.ts`, 셸 `index.ts`·`tab-manager.ts`, `Onboarding.tsx`, `SettingsModal.tsx`, `product.ts`
+- 로고 원본: `apps/shell/build/brand/*.svg` → `node tools/gen-brand-assets.mjs`
+
+## 확인하는 법
+
+- 단위 시험: `cd apps/markdown && npx vitest run tests/manuscript-*.test.ts`, `cd packages/manuscript && npx vitest run`
+- 형 검사: `npm run typecheck -w @genoffice/markdown`. 색 검사: `npm run check:theme-colors`
+- 빌드: `npm run build -w @genoffice/markdown && npm run build -w @genoffice/shell` (markdown의 main 코드는 셸에 묶이므로 셸도 다시 빌드)
+- e2e: `E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts e2e/wordpad2-brand.spec.ts`
+  - 실제 원고 사본으로 돌리려면 `WORDPAD2_MS_DIR=<사본 폴더>`를 붙인다. 시험이 그 폴더를 다시 임시 폴더로 복사해서 쓴다.
+
+## 앱 다시 설치
+
+1. xlsx 보조 프로그램을 한 번 복사해 둔다: `apps/sheets/native/xlsx-engine/target/release/xlsx-sidecar.exe` → `target/x86_64-pc-windows-gnu/release/`
+2. `npm run dist:win -- -- --publish never --dir` (몇 분 걸림)
+3. 앱을 닫고 `apps/shell/release/win-unpacked`를 `C:\Users\Chan\Programs\wordpad2`에 덮어쓴다.
+
+## 겪은 함정 (다시 하지 않기)
+
+- 이어 붙이는 문자열 줄 끝에 `//` 주석을 달면 다음 줄의 `(`가 함수 호출로 읽힌다 (TS2349).
+- Windows에서 읽는 중인 파일 위로 rename하면 EPERM이 난다. 그래서 `renameRetrying`을 둔다.
+- 빠르게 잇따른 변경 두 개가 같은 옛 내용에서 출발하면 하나가 사라진다.
+  - 목차 변경: `manifestQueue`로 하나씩 처리한다.
+  - 다시 켜기 기억: main에서 하나씩 쓴다.
+- e2e의 Alt+↑: 목차를 다시 그리면 초점이 사라지므로, 초점을 확인한 뒤 누른다.
+- `settings:{lang}`로는 화면 언어가 바뀌지 않는다. `launchShell({ lang: 'ko' })`를 쓴다.
+- 큰 출력은 scratchpad 파일로 받아 필요한 줄만 읽는다.
+
+## 남은 것·확인 못 한 것
+
+- 사용자가 새 로고와 "바탕이 된 앱" 문구를 직접 보고 판단해야 한다.
+- 2a는 설치된 앱에 아직 없다 (다음 설치 때 들어간다).
+- 남긴 이음오피스 흔적(이유: 규칙·호환):
+  - LICENSE·NOTICE
+  - 내부 이름 `@genoffice/*`
+  - 파일 형식·프로토콜 id: `ieumoffice` CLI, 화이트보드 mime·UTI, 질문 카드 catalog id
+  - 무료 AI 서버 문장 비교 문자열, 주석
+- 전체 markdown 시험 중 원래부터 실패하던 것: `image-export`, `wiki-tags`. 여럿을 함께 돌릴 때만 실패하는 것도 몇 개 있다.

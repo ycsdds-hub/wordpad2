@@ -104,8 +104,16 @@ export function setManuscriptChapterHook(
 const cleanTitle = (title: unknown): string | null =>
   typeof title === 'string' && title.trim() ? title.trim().slice(0, 200) : null
 
+/** the manuscript folders open in some tab: their pictures (assets/) may be shown */
+let openRoots: () => string[] = () => []
+
+export function manuscriptImageRoots(): string[] {
+  return openRoots()
+}
+
 export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
   const granted = new Map<number, Granted>()
+  openRoots = () => [...new Set([...granted.values()].map((g) => g.root))]
   /** the chapter file each tab opened last */
   const chapterOf = new Map<number, string>()
 
@@ -212,14 +220,23 @@ export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
     },
   )
 
-  ipcMain.handle(MANUSCRIPT_CHANNELS.session, async (e, patch: unknown) => {
+  // calls are written one after another, in the order they came: each merges into what the one
+  // before wrote (two at once would both start from the same old file, and one would be lost)
+  let sessionTail: Promise<unknown> = Promise.resolve()
+  ipcMain.handle(MANUSCRIPT_CHANNELS.session, (e, patch: unknown) => {
+    const step = sessionTail.then(() => writeSession(e.sender.id, patch))
+    sessionTail = step.catch(() => {})
+    return step
+  })
+
+  const writeSession = async (senderId: number, patch: unknown): Promise<void> => {
     const file = deps.sessionFile()
     const store = folderStore(resolve(file, '..'))
     if (patch === null) {
       await store.remove(basename(file))
       return
     }
-    const own = granted.get(e.sender.id)
+    const own = granted.get(senderId)
     if (!own || !patch || typeof patch !== 'object') return
     const p = patch as Partial<ManuscriptSession>
     const before = manuscriptToResume(file)
@@ -232,7 +249,7 @@ export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
       root: own.root,
     })
     if (next) await store.write(basename(file), JSON.stringify(next, null, 2))
-  })
+  }
 
   ipcMain.handle(MANUSCRIPT_CHANNELS.resume, async (e): Promise<ManuscriptResume | null> => {
     const session = queuedResume.get(e.sender.id)

@@ -37,12 +37,37 @@ function isMissing(error: unknown): boolean {
 
 let tmpCounter = 0
 
+/** errors Windows gives while another program (a reader, antivirus, the search indexer) has the file open */
+const BUSY = new Set(['EPERM', 'EACCES', 'EBUSY'])
+
+/**
+ * rename, tried again for about a second while the target is busy: on Windows a
+ * file another program is reading cannot be replaced for that moment.
+ */
+export async function renameRetrying(
+  from: string,
+  to: string,
+  run: (from: string, to: string) => Promise<void> = rename,
+  stepMs = 25,
+): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await run(from, to)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (!code || !BUSY.has(code) || attempt >= 8) throw error
+      await new Promise((done) => setTimeout(done, stepMs * (attempt + 1)))
+    }
+  }
+}
+
 async function atomicWrite(full: string, data: string | Uint8Array): Promise<void> {
   await mkdir(dirname(full), { recursive: true })
   const tmp = `${full}.${process.pid}.${Date.now()}.${tmpCounter++}.tmp`
   try {
     await writeFile(tmp, data)
-    await rename(tmp, full)
+    await renameRetrying(tmp, full)
   } catch (error) {
     await rm(tmp, { force: true })
     throw error

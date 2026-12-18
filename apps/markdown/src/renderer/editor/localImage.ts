@@ -7,6 +7,7 @@ import { clipboardPictureIsRendering } from '@genoffice/ui/clipboard-picture'
 import { MAX_PASTED_IMAGE_BYTES } from '../../shared/ipc'
 import { t } from '../i18n/locale'
 import { showToast } from '../components/toast-bus'
+import { imageDisplay } from '@wordpad2/manuscript' // wordpad2 fork
 import { getImageHostConfig } from '../imageHostCache'
 
 /** Directory of the open .md file; relative image paths resolve against it for display */
@@ -15,6 +16,19 @@ let imageBaseDir: string | null = null
 export function setImageBaseDir(dir: string | null): void {
   imageBaseDir = dir
 }
+
+/**
+ * wordpad2 fork: a manuscript chapter lives in scenes/ but its pictures are
+ * written relative to the manuscript folder (assets/…); while one is open this
+ * folder wins over the file's own directory.
+ */
+let imageBaseOverride: string | null = null
+
+export function setImageBaseOverride(dir: string | null): void {
+  imageBaseOverride = dir
+}
+
+const baseDirNow = (): string | null => imageBaseOverride ?? imageBaseDir
 
 /**
  * Directory of a file path for resolving relative image sources. A file at
@@ -37,7 +51,7 @@ export function dirOf(path: string): string {
 /** renderer-local: double-click on a picture asks App to open the viewer */
 export const VIEW_IMAGE_EVENT = 'markdown-view-image'
 
-export function resolveImageSrc(src: string, baseDir: string | null = imageBaseDir): string {
+export function resolveImageSrc(src: string, baseDir: string | null = baseDirNow()): string {
   if (!src) return src
   // ':' is legal in URL path segments (RFC 3986) — restore it after encoding so
   // Windows drive prefixes stay `C:` instead of the `C%3A` Chromium rejects
@@ -66,7 +80,7 @@ function decodePath(path: string): string {
  * the authored path so DOM-parsed content (copy/paste inside the editor) never
  * bakes display URLs into the stored document / serialized markdown.
  */
-export function unresolveImageSrc(src: string, baseDir: string | null = imageBaseDir): string {
+export function unresolveImageSrc(src: string, baseDir: string | null = baseDirNow()): string {
   if (!src.startsWith('md-asset://')) return src
   // Reuse the guarded decoder: a lone `%` (e.g. in a file named `100%.png`)
   // throws a URIError from decodeURIComponent, and parseHTML calls this for
@@ -191,6 +205,20 @@ export const LocalImage = Image.extend({
         default: null,
         parseHTML: (element) => unresolveImageSrc(element.getAttribute('src') ?? ''),
         renderHTML: (attrs) => ({ src: resolveImageSrc(String(attrs.src ?? '')) }),
+      },
+      // wordpad2 fork: the wordpad name `name|width|wrap` sizes and places the picture
+      alt: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('alt'),
+        renderHTML: (attrs) => {
+          const alt = attrs.alt == null ? null : String(attrs.alt)
+          const shown = imageDisplay(alt)
+          return {
+            alt,
+            ...(shown.wrap ? { 'data-wrap': shown.wrap } : {}),
+            ...(shown.width ? { style: `width: ${shown.width}px` } : {}),
+          }
+        },
       },
     }
   },

@@ -3,7 +3,6 @@ import { AutoSaver, type SaveStatus } from '../src/autosave'
 import { MANIFEST_FILE, parseManifest, serializeManifest } from '../src/manifest'
 import { MemoryStore, openOrCreateProject } from '../src/store'
 
-
 describe('manifest', () => {
   const good = {
     format: 'wordpad/1',

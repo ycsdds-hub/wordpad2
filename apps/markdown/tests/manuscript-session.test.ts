@@ -22,6 +22,7 @@ import {
   removeItem,
   renameItem,
   stepTarget,
+  manifestQueue,
   storeFromBridge,
 } from '../src/renderer/manuscript/session'
 import type { ManuscriptBridge } from '../src/shared/manuscript-ipc'
@@ -196,5 +197,43 @@ describe('moving', () => {
     expect(stepTarget(manifest.tree, p1!.id, 'up')).toBeNull()
     expect(stepTarget(manifest.tree, p2!.id, 'up')).toEqual({ kind: 'before', id: p1!.id })
     expect(stepTarget(manifest.tree, 'nope' as NodeId, 'up')).toBeNull()
+  })
+})
+
+describe('manifest changes in a row', () => {
+  it('run one after another, each on the one before, so none is lost', async () => {
+    let m = { tree: [] as string[] } as unknown as Manifest
+    const errors: unknown[] = []
+    const change = manifestQueue(
+      () => m,
+      (next) => {
+        m = next
+      },
+      (e) => errors.push(e),
+    )
+    const add = (name: string, ms: number) => (cur: Manifest) =>
+      new Promise<Manifest>((done) =>
+        setTimeout(
+          () =>
+            done({
+              ...cur,
+              tree: [...(cur.tree as unknown as string[]), name],
+            } as unknown as Manifest),
+          ms,
+        ),
+      )
+    const a = change(add('chapter', 30))
+    const b = change(add('part', 0))
+    expect(await Promise.all([a, b])).toEqual([true, true])
+    expect(m.tree).toEqual(['chapter', 'part'])
+    // a failure is reported and the next change still runs
+    const bad = change(async () => {
+      throw new Error('disk full')
+    })
+    const after = change(add('later', 0))
+    expect(await bad).toBe(false)
+    expect(await after).toBe(true)
+    expect(errors).toHaveLength(1)
+    expect(m.tree).toEqual(['chapter', 'part', 'later'])
   })
 })

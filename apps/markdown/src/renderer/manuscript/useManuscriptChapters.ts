@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { Editor } from '@tiptap/core'
 import type { Transaction } from '@tiptap/pm/state'
+import { setImageBaseOverride } from '../editor/localImage'
 import type { ManuscriptBridge, ManuscriptResume } from '../../shared/manuscript-ipc'
 
 /** the old wordpad app's save delay after the last keystroke */
@@ -58,6 +59,8 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
       try {
         if (dirtyRef.current && !(await save(false))) return false
         const opened = await bridge.openChapter(rel, title)
+        // the chapter's pictures (assets/…) are relative to the manuscript folder
+        setImageBaseOverride(manuscriptRootOf(opened.path, rel))
         load(opened.path, opened.text)
         chapterRef.current = opened.path
         setTitle(title)
@@ -88,6 +91,11 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
   }, [bridge, load, markClean])
 
   const onChapter = filePath !== null && filePath === chapterRef.current
+
+  // another document in this tab: its pictures resolve beside it again
+  useEffect(() => {
+    if (!onChapter) setImageBaseOverride(null)
+  }, [onChapter])
 
   // "saved and quit" (the old wordpad app): a Ctrl+S on a chapter with no edit after it
   // means the next launch starts with a blank document instead of this chapter
@@ -202,3 +210,11 @@ export function useManuscriptPaneState(bridge: ManuscriptBridge | undefined): {
 
 const PANE_OPEN_KEY = 'wordpad2.showManuscript'
 const PANE_WIDTH_KEY = 'wordpad2.manuscriptWidth'
+
+/** the manuscript folder of a chapter file: its path without the chapter's own path inside the folder */
+export function manuscriptRootOf(path: string, rel: string): string | null {
+  const p = path.replace(/\\/g, '/')
+  const r = rel.replace(/\\/g, '/').replace(/^\.\//, '')
+  if (!p.endsWith('/' + r)) return null
+  return path.slice(0, path.length - r.length - 1)
+}

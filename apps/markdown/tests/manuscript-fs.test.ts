@@ -15,7 +15,7 @@ import {
   serializeManifest,
   type Manifest,
 } from '@wordpad2/manuscript'
-import { folderStore, resolveInside } from '../src/main/manuscript-fs'
+import { folderStore, renameRetrying, resolveInside } from '../src/main/manuscript-fs'
 
 const roots: string[] = []
 function tempRoot(): string {
@@ -154,5 +154,52 @@ describe('a manuscript folder', () => {
     expect(await store.read('scenes/1장-s1.md')).toBe('옛 글')
     // opening does not rewrite the file
     expect(readFileSync(join(root, MANIFEST_FILE), 'utf8')).toBe(text)
+  })
+})
+
+describe('renameRetrying (Windows: the target open in another program for a moment)', () => {
+  const fail = (code: string) => Object.assign(new Error(code), { code })
+
+  it('tries again while the file is busy, then succeeds', async () => {
+    let calls = 0
+    await renameRetrying(
+      'a.tmp',
+      'a',
+      async () => {
+        calls++
+        if (calls < 3) throw fail(calls === 1 ? 'EPERM' : 'EBUSY')
+      },
+      1,
+    )
+    expect(calls).toBe(3)
+  })
+
+  it('gives up after a while, and does not retry other errors', async () => {
+    let calls = 0
+    await expect(
+      renameRetrying(
+        'a.tmp',
+        'a',
+        async () => {
+          calls++
+          throw fail('EACCES')
+        },
+        1,
+      ),
+    ).rejects.toThrow('EACCES')
+    expect(calls).toBeGreaterThan(3)
+    calls = 0
+    await expect(
+      renameRetrying(
+        'a.tmp',
+        'a',
+        async () => {
+          calls++
+          throw fail('ENOENT')
+        },
+        1,
+      ),
+    ).rejects.toThrow('ENOENT')
+    expect(calls).toBe(1)
   })
 })

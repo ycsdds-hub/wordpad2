@@ -32,6 +32,7 @@ import {
 import {
   addChapter,
   addPart,
+  manifestQueue,
   chaptersUnder,
   moveItem,
   openManuscript,
@@ -181,25 +182,35 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
     })
 
   /** run an outline change, keeping the last good outline on failure */
-  const change = async (run: (m: Manifest) => Promise<Manifest>): Promise<void> => {
-    const current = manifestRef.current
-    if (!current) return
-    try {
-      setManifest(await run(current))
-      setNotice(null)
-    } catch (error) {
-      setNotice(tx('manuscriptSaveFailed', { error: String(error) }))
-    }
-  }
+  // one change at a time, each on the result of the one before (two quick clicks both land)
+  const txRef = useRef(tx)
+  txRef.current = tx
+  const [change] = useState(() =>
+    manifestQueue(
+      () => manifestRef.current,
+      (next) => {
+        manifestRef.current = next
+        setManifest(next)
+        setNotice(null)
+      },
+      (error) => setNotice(txRef.current('manuscriptSaveFailed', { error: String(error) })),
+    ),
+  )
 
-  const newChapter = () =>
+  const newChapter = () => {
+    let made: SceneNode | null = null
     void change(async (m) => {
       if (!store) return m
       const { manifest: next, scene } = await addChapter(store, m, selected)
+      made = scene
       setSelected(scene.id)
-      await onOpenChapter(scene.file, scene.title)
       return next
+    }).then(() => {
+      // opened once its outline is saved, outside the queue (opening may save the chapter left)
+      const scene = made as SceneNode | null
+      if (scene) void onOpenChapter(scene.file, scene.title)
     })
+  }
   const newPart = () => void change(async (m) => (store ? addPart(store, m) : m))
   const rename = (id: NodeId, title: string) => {
     setRenaming(null)
@@ -218,16 +229,18 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
         ? tx('manuscriptRemovePart', { title: node.title, n: chapters.length })
         : tx('manuscriptRemoveChapter', { title: node.title })
     if (!window.confirm(question)) return
+    let failed: string[] = []
     void change(async (m) => {
       if (chapters.some((c) => samePath(filePath, chapterPath(folder.root, c.file)))) {
         await onReleaseChapter()
       }
       const result = await removeItem(store, m, id)
-      if (result.failed.length) {
-        setNotice(tx('manuscriptRemoveFailed', { files: result.failed.join(', ') }))
-      }
+      failed = result.failed
       setSelected(null)
       return result.manifest
+    }).then(() => {
+      // after the change, which clears the notice
+      if (failed.length) setNotice(tx('manuscriptRemoveFailed', { files: failed.join(', ') }))
     })
   }
 

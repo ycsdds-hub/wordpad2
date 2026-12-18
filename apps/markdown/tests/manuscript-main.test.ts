@@ -27,6 +27,7 @@ vi.mock('electron', () => ({
 
 import { MANUSCRIPT_CHANNELS } from '../src/shared/manuscript-ipc'
 import {
+  manuscriptImageRoots,
   manuscriptToResume,
   queueManuscriptResume,
   registerManuscriptIpc,
@@ -313,5 +314,38 @@ describe('reopening the manuscript at launch', () => {
     expect(await call(launched, MANUSCRIPT_CHANNELS.resume)).toBeNull()
     await call(launched, MANUSCRIPT_CHANNELS.write, 'x.md', 'ok')
     expect(readFileSync(join(root, 'x.md'), 'utf8')).toBe('ok')
+  })
+})
+
+describe('pictures of an open manuscript', () => {
+  it('names the folders open in a tab, so their assets may be shown', async () => {
+    const root = tempDir()
+    dialogAnswer.paths = [root]
+    dialogAnswer.canceled = false
+    expect(manuscriptImageRoots()).not.toContain(root)
+    await call(new FakeContents(31), MANUSCRIPT_CHANNELS.pick)
+    expect(manuscriptImageRoots()).toContain(root)
+  })
+})
+
+describe('remembering the session from two quick calls', () => {
+  it('keeps both: the calls are written one after another', async () => {
+    const root = tempDir()
+    dialogAnswer.paths = [root]
+    dialogAnswer.canceled = false
+    const tab = new FakeContents(41)
+    await call(tab, MANUSCRIPT_CHANNELS.pick)
+    // the pane sends these together when it opens a manuscript
+    await Promise.all([
+      call(tab, MANUSCRIPT_CHANNELS.session, {}),
+      call(tab, MANUSCRIPT_CHANNELS.session, { chapter: 'scenes/a.md', title: '1장' }),
+      call(tab, MANUSCRIPT_CHANNELS.session, { startNew: false }),
+    ])
+    expect(manuscriptToResume(join(userData, 'session.json'))).toEqual({
+      root,
+      chapter: 'scenes/a.md',
+      title: '1장',
+      startNew: false,
+    })
   })
 })

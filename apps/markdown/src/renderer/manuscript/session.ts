@@ -170,3 +170,31 @@ export function stepTarget(
   }
   return walk(tree, null) ?? null
 }
+
+/**
+ * Runs manifest changes one after another, each on the result of the one
+ * before: two quick changes (a new chapter, then a new part) both land instead
+ * of the later one writing over the earlier from the same old manifest.
+ */
+export function manifestQueue(
+  get: () => Manifest | null,
+  set: (m: Manifest) => void,
+  onError: (error: unknown) => void,
+): (run: (m: Manifest) => Promise<Manifest>) => Promise<boolean> {
+  let tail: Promise<unknown> = Promise.resolve()
+  return (run) => {
+    const step = tail.then(async () => {
+      const current = get()
+      if (!current) return false
+      try {
+        set(await run(current))
+        return true
+      } catch (error) {
+        onError(error)
+        return false
+      }
+    })
+    tail = step
+    return step
+  }
+}
