@@ -24,7 +24,7 @@
 | `feat/brand-wordpad2` | wordpad2 로고·아이콘, 화면에서 이음오피스 이름 정리, 처음 켤 때 "바탕이 된 앱" 소개, AI 연결 도움말을 이 저장소 `ai-connect.md`로, ODT 만든 프로그램 = wordpad2     |
 | `feat/paint`          | 2단계 시작(2a): 원고 장의 그림 `![이름\|폭\|배치](assets/…)` 표시(폭·배치), 목차 변경을 하나씩 처리, 저장 이름 바꾸기 재시도(Windows), 다시 켜기 기억을 하나씩 쓰기 |
 
-- 설치된 앱은 `feat/paint`(0a09f3bbc, 2b와 한글 글꼴 메뉴·크기 칸까지)로 만든 것이다 (12-19 다시 설치).
+- 설치된 앱은 `feat/paint`(5d112a693, 2c 그림판까지)로 만든 것이다 (12-19 다시 설치).
 - 사용자가 "합쳐"라고 하면 `feat/paint`를 main에 합친다 (앞의 브랜치가 다 들어 있다).
   - 합친 뒤 앱을 다시 빌드해 설치한다 (아래 "앱 다시 설치").
   - AI 도움말 링크(`…/blob/main/docs/wordpad2/ai-connect.md`)는 main에 합쳐야 열린다.
@@ -32,7 +32,8 @@
 ## 다음에 바로 할 일 (12-18 밤 멈춘 곳)
 
 1. ~~한글 글꼴 메뉴와 크기 칸~~ 12-19 끝 (커밋 0a09f3bbc, 다시 설치함).
-2. **2c 그림판.**
+2. ~~2c 그림판~~ 12-19 끝 (커밋 5d112a693).
+3. **2d 그림 붙여넣기** (원고 장에 붙인 그림 → assets/ + assets.json. `drawings.ts`의 queued·saveDrawingFile 방식을 따른다). 2c에서 빠진 것: 그림판 안 붙여넣기·그림 목록(옛 DrawingChrome 오른쪽 목록, Thumb, stamp from asset), 그림 안 그림(layers), `assetUsage`.
 
 ## 단계 진행
 
@@ -42,7 +43,7 @@
 - [ ] **2단계 그림 (진행 중, 지금 `feat/paint`)**
   - [x] 2a: 장 안의 wordpad 그림이 제 폭·배치로 보이고, 저장해도 표기가 그대로 남는다
   - [x] 2b: 그림을 누르면 막대(폭 칸·원래 크기·배치 9가지)와 오른쪽 아래 끌기 손잡이. 값은 `이름|폭|배치`로 저장 (`ImageBar.tsx`, `imageTools.ts`, `changeImageAlt`). 원고 장에서만 나온다
-  - [ ] 2c: 장 안 그림판(옛 `src/paint/*`, `editor/paintPopup.ts`, `assetImage.ts` 노드 뷰 약 775줄). 떠 있는 창, □ 전체 화면, 크기, 글자, 영역 선택
+  - [x] 2c: 장 안 그림판 (`PaintWindow.tsx` 창·도구, `ManuscriptPaint.tsx` 불러오기·저장·본문 그림 고침, `drawings.ts` assets/·assets.json, `paint/*` 옛 코드 그대로). 열기: 그림 막대 "✎ 그림판", 원고 창 "✎ 그림판"(새 그림 600×320). 같은 파일 다시 그림 → `localImage.ts` `bumpImageVersion`·`shownImageSrc` (?v=N). md-asset 그림을 캔버스에 그리면 오염되므로 바이트는 store.readBytes로 읽는다. 도구 이름(TOOLS 제목)은 아직 한국어만
   - [ ] 2d: 원고 장에서 그림 붙여넣기 → 원고 `assets/`에 저장하고 `assets.json`(wordpad-assets/1) 갱신. 나란히 놓기, 넘치면 줄이기, 그림 안에 그림, 떼어 내기 (옛 `editor/pasteImages.ts`, `domain/imagePaste.ts`)
   - [ ] 2e: 그림 사이 빈 줄에서 Backspace·Delete 3단계 (`imageGapKey`)
 - [ ] 3단계 글쓰기 도구: 한글 IME 확인, Hunspell 맞춤법(GPL 확인), 상용구·자동 고침, 변경 추적, 원고지
