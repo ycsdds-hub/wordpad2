@@ -85,3 +85,26 @@ describe('the manuscript folder of a chapter', () => {
     expect(manuscriptRootOf('/other/a.md', 'scenes/a.md')).toBeNull()
   })
 })
+
+describe('changing a picture in a chapter', () => {
+  it('writes the new width and wrap into its name, and saves only that paragraph', async () => {
+    const { setImageLayout, imageAt } = await import('../src/renderer/manuscript/imageTools')
+    const source = '첫 문단\n\n가만히 ![그림판|446|with-text](assets/p.png) 가만히\n\n끝 문단\n'
+    const { editor, save } = open(source)
+    let pos = -1
+    editor.state.doc.descendants((node, at) => {
+      if (node.type.name === 'image') pos = at
+    })
+    expect(imageAt(editor.state, pos)?.alt).toBe('그림판|446|with-text')
+    expect(setImageLayout(editor, pos, { width: 200 })).toBe(true)
+    expect(setImageLayout(editor, pos, { wrap: 'square-right' })).toBe(true)
+    expect(save()).toBe(
+      '첫 문단\n\n가만히 ![그림판|200|square-right](assets/p.png) 가만히\n\n끝 문단\n',
+    )
+    const img = editor.view.dom.querySelector('img[src]') as HTMLImageElement
+    expect(img.style.width).toBe('200px')
+    expect(img.getAttribute('data-wrap')).toBe('square-right')
+    // not a picture there: nothing happens
+    expect(setImageLayout(editor, 1, { width: 10 })).toBe(false)
+  })
+})

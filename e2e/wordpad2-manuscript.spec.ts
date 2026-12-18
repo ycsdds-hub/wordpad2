@@ -401,6 +401,32 @@ test('a chapter shows its pictures from the manuscript assets/, at the width its
       .toBeGreaterThan(0)
     expect(Math.round((await img.boundingBox())!.width)).toBe(width)
     await page.screenshot({ path: screenshotPath('wordpad2-manuscript-image') })
+
+    // 2b: click the picture; its bar changes the width and the wrap, saved into its name
+    const chapterFile = join(root, target!.file!)
+    const altInFile = async () =>
+      /!\[([^\]]*)\]\(assets\//.exec(await readFile(chapterFile, 'utf8'))?.[1] ?? ''
+    const nameBefore = (await altInFile()).split('|')[0]
+    await img.click()
+    const bar = page.getByRole('toolbar', { name: '그림' })
+    await expect(bar).toBeVisible()
+    const widthBox = bar.getByRole('textbox', { name: '폭 (px)' })
+    await widthBox.fill('30')
+    await widthBox.press('Enter')
+    await expect.poll(altInFile, { timeout: 10_000 }).toMatch(/\|30(\||$)/)
+    expect(Math.round((await img.boundingBox())!.width)).toBe(30)
+    await bar.getByRole('combobox', { name: '배치' }).selectOption('square-right')
+    await expect.poll(altInFile, { timeout: 10_000 }).toBe(`${nameBefore}|30|square-right`)
+    // drag the corner handle 40px wider
+    const handle = page.getByRole('slider', { name: '끌어서 크기 바꾸기' })
+    const hb = (await handle.boundingBox())!
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(hb.x + hb.width / 2 + 20, hb.y + hb.height / 2, { steps: 4 })
+    await page.mouse.move(hb.x + hb.width / 2 + 40, hb.y + hb.height / 2, { steps: 4 })
+    await page.mouse.up()
+    await expect.poll(altInFile, { timeout: 10_000 }).toBe(`${nameBefore}|70|square-right`)
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-image-bar') })
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript-image')
   }

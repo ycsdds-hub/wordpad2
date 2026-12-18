@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { imageAlt, imageDisplay, parseImageAlt } from '../src/imageAlt'
+import {
+  changeImageAlt,
+  imageAlt,
+  imageDisplay,
+  MAX_IMAGE_WIDTH,
+  MIN_IMAGE_WIDTH,
+  parseImageAlt,
+} from '../src/imageAlt'
 
 describe('the wordpad picture name: `name|width|wrap`', () => {
   it('reads the name, the width and the wrap', () => {
@@ -41,5 +48,23 @@ describe('the wordpad picture name: `name|width|wrap`', () => {
     expect(imageDisplay('고양이|320')).toEqual({ width: 320, wrap: null })
     expect(imageDisplay('고양이')).toEqual({ width: null, wrap: null })
     expect(imageDisplay('')).toEqual({ width: null, wrap: null })
+  })
+})
+
+describe('changing a picture: a new name with the new width or wrap', () => {
+  it('keeps what is not changed', () => {
+    expect(changeImageAlt('그림판|446|with-text', { width: 300 })).toBe('그림판|300|with-text')
+    expect(changeImageAlt('그림판|446|with-text', { wrap: 'square-left' })).toBe(
+      '그림판|446|square-left',
+    )
+    expect(changeImageAlt('고양이', { width: 120 })).toBe('고양이|120')
+    expect(changeImageAlt('고양이|120', { wrap: 'inline' })).toBe('고양이|120')
+    expect(changeImageAlt('', { width: 50 })).toBe('그림|50')
+  })
+
+  it('clamps the width to a usable size, and clears it with null', () => {
+    expect(changeImageAlt('a|100', { width: 3 })).toBe(`a|${MIN_IMAGE_WIDTH}`)
+    expect(changeImageAlt('a|100', { width: 99999 })).toBe(`a|${MAX_IMAGE_WIDTH}`)
+    expect(changeImageAlt('a|100|front', { width: null })).toBe('a|front')
   })
 })

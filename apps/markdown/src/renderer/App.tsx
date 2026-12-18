@@ -74,6 +74,7 @@ import { RedactMenu } from './components/RedactMenu'
 import { OutlinePane } from './components/OutlinePane'
 // wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
 import { ManuscriptPane } from './manuscript/ManuscriptPane'
+import { ImageBar } from './manuscript/ImageBar' // wordpad2 fork
 import { useManuscriptChapters, useManuscriptPaneState } from './manuscript/useManuscriptChapters'
 import { SourcePane, type SourcePaneHandle } from './components/SourcePane'
 import { SlashMenu, type SlashMenuHandle } from './components/SlashMenu'
@@ -1750,6 +1751,8 @@ export default function App() {
             )}
           </div>
         )}
+        {/* wordpad2 fork: width and wrap of a selected chapter picture */}
+        <ImageBar editor={editor} enabled={manuscriptChapters.title !== null} />
         {window.wordpad2Manuscript && (
           <ManuscriptPane
             hidden={!manuscriptPane.open}

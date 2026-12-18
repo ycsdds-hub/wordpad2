@@ -60,3 +60,21 @@ export function imageDisplay(alt: string | null | undefined): {
   const p = parseImageAlt(alt)
   return { width: p.width, wrap: p.wrap === 'inline' ? null : p.wrap }
 }
+
+export const MIN_IMAGE_WIDTH = 24
+export const MAX_IMAGE_WIDTH = 4000
+
+/** The name after changing a picture's width (null = its own size) or wrap; the rest stays */
+export function changeImageAlt(
+  alt: string | null | undefined,
+  change: { width?: number | null; wrap?: ImageWrap },
+): string {
+  const p = parseImageAlt(alt)
+  const width =
+    change.width === undefined
+      ? p.width
+      : change.width === null
+        ? null
+        : Math.min(MAX_IMAGE_WIDTH, Math.max(MIN_IMAGE_WIDTH, Math.round(change.width)))
+  return imageAlt(p.name || '그림', width, change.wrap ?? p.wrap)
+}
