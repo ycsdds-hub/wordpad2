@@ -8501,6 +8501,7 @@ function registerHomeIpc(): void {
   })
 
   ipcMain.handle(HOME_CHANNELS.openRightsContact, () => {
+    if (!PRODUCT_CONTACT_EMAIL) return // wordpad2 fork: no contact address
     const url = safeExternalUrl(`mailto:${PRODUCT_CONTACT_EMAIL}`, {
       allowedProtocols: ['mailto:'],
     })

@@ -2587,21 +2587,26 @@ export function SettingsModal({
                     {t('setLicensesOpen')}
                   </button>
                 </div>
-                <div className="set-field">
-                  <div className="set-field-text">
-                    <div className="set-field-stack">
-                      <div className="set-field-label">{t('setRightsContact')}</div>
-                      <div className="set-field-desc">{t('setRightsContactDesc')}</div>
-                      <div className="set-field-desc set-field-email">{PRODUCT_CONTACT_EMAIL}</div>
+                {/* wordpad2 fork: shown only when the product has a contact address */}
+                {PRODUCT_CONTACT_EMAIL && (
+                  <div className="set-field">
+                    <div className="set-field-text">
+                      <div className="set-field-stack">
+                        <div className="set-field-label">{t('setRightsContact')}</div>
+                        <div className="set-field-desc">{t('setRightsContactDesc')}</div>
+                        <div className="set-field-desc set-field-email">
+                          {PRODUCT_CONTACT_EMAIL}
+                        </div>
+                      </div>
                     </div>
+                    <button
+                      className="set-btn"
+                      onClick={() => void window.aiOffice.openRightsContact?.()}
+                    >
+                      {t('setRightsContactSend')}
+                    </button>
                   </div>
-                  <button
-                    className="set-btn"
-                    onClick={() => void window.aiOffice.openRightsContact?.()}
-                  >
-                    {t('setRightsContactSend')}
-                  </button>
-                </div>
+                )}
                 <div className="set-field">
                   <div className="set-field-text">
                     <div className="set-field-stack set-legal">

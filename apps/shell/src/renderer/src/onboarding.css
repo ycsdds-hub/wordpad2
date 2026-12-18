@@ -396,3 +396,37 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* wordpad2 fork: the note on the app wordpad2 is built from (welcome step) */
+.onb-credit {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--onb-border-default);
+  border-radius: 8px;
+  background: var(--onb-bg-subtle);
+}
+.onb-credit-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--onb-text-primary);
+}
+.onb-credit-body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--onb-text-secondary);
+}
+.onb-credit-link {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--onb-text-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}

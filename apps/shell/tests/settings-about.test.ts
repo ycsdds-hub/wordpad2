@@ -104,16 +104,17 @@ describe('Settings → About', () => {
     expect(text.match(/GenOffice/g)).toHaveLength(1)
   })
 
-  it('opens the bundled license notices and starts a mail to the rights contact', async () => {
+  // wordpad2 fork: no rights contact address, so its row is not shown
+  it('opens the bundled license notices and shows no rights contact', async () => {
     await openAbout()
-    expect(host.textContent).toContain(PRODUCT_CONTACT_EMAIL)
+    expect(PRODUCT_CONTACT_EMAIL).toBe('')
+    expect(host.textContent).not.toContain(strings.en.setRightsContact)
     await act(async () => {
       buttonLabeled(strings.en.setLicensesOpen).click()
-      buttonLabeled(strings.en.setRightsContactSend).click()
       await Promise.resolve()
     })
     expect(openLicenseNotices).toHaveBeenCalledTimes(1)
-    expect(openRightsContact).toHaveBeenCalledTimes(1)
+    expect(openRightsContact).not.toHaveBeenCalled()
   })
 
   it('shows the trademark, HWP and no-warranty notices under the product name', async () => {

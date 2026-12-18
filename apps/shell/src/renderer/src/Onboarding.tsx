@@ -32,6 +32,7 @@ import { EditorChoiceList } from './editor-choice/EditorChoiceList'
 import { pickPatch } from './editor-choice/one-time-pick'
 import './editor-choice/globals'
 import { editorPickText } from './i18n/strings-editor-pick'
+import { creditText } from './i18n/strings-wordpad2-credit' // wordpad2 fork
 import type { SubscriptionConnection } from './subscription-client'
 import { usableSubscriptionProviders } from './subscription-status'
 import './onboarding.css'
@@ -203,6 +204,18 @@ export function Onboarding({
         <>
           <p className="onb-subtitle">{t('onbWelcomeSubtitle')}</p>
           <p className="onb-body">{t('onbWelcomeBody')}</p>
+          {/* wordpad2 fork: the app this one is built from, shown at first launch */}
+          <section className="onb-credit" aria-label={creditText(lang).title}>
+            <p className="onb-credit-title">{creditText(lang).title}</p>
+            <p className="onb-credit-body">{creditText(lang).body}</p>
+            <button
+              type="button"
+              className="onb-credit-link"
+              onClick={() => void window.aiOffice.openLicenseNotices?.()}
+            >
+              {creditText(lang).licenses}
+            </button>
+          </section>
         </>
       )
     }

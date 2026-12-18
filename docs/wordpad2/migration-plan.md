@@ -86,3 +86,10 @@
 1. 앱 이름·데이터 폴더를 **`wordpad2`로 바꾼다** (화면 이름·데이터 폴더·설치 이름만. 코드 내부 이름 `@genoffice/*`는 그대로). 진짜 이음오피스와 같은 PC에 따로 깔 수 있게.
 2. 편집기는 **모두 켜 둔다** (기본 끄기 없음).
 3. 인터넷 기능(업데이트 확인·Google 드라이브)은 **남긴다**. AI만 기본 꺼짐. 그래서 표의 "인터넷 연결 없음" 줄은 하지 않는다.
+
+## 이름·로고 정리 (2026-12-18, 브랜치 `feat/brand-wordpad2`)
+
+- 새 로고: 접힌 모서리가 있는 종이 + 글줄(파란 바탕, 흰 선, 노란 글줄). 원본은 `apps/shell/build/brand/` 의 SVG 3개, `node tools/gen-brand-assets.mjs` 로 앱·설치 아이콘(png·ico·icns·리눅스 크기)과 왼쪽 위 로고를 만든다. 글자는 Pretendard Bold(OFL)를 윤곽선으로 바꿔 넣음.
+- 화면에 보이던 이음오피스 이름 정리: 업데이트 창 그림 설명, 가독성 규칙 이름, GitHub 요청 User-Agent. 설정의 "상표·저작권 연락처"(이음오피스 관리자 메일)는 주소가 없으면 숨김.
+- 처음 켤 때 안내 첫 화면에 "바탕이 된 앱" 상자: 이음오피스(GenOffice에서 갈라져 나옴), Apache License 2.0, 별개의 앱이라는 말, 라이선스 고지 보기 단추. 설정 › 정보의 "GenOffice 기반" 문구는 그대로.
+- 남긴 것(이유): LICENSE·NOTICE(Apache 2.0 의무, NOTICE에 wordpad2 로고 절 추가), 내부 코드 이름 `@genoffice/*`·`GENOFFICE_*`(저장소 규칙), 파일 형식·프로토콜 이름(`ieumoffice` CLI, 화이트보드 mime·UTI, 질문 카드 catalog id, odt `meta:generator` — 문서 엔진이라 사람 확인 필요), 무료 AI 서버가 보내는 문장과 맞추는 비교 문자열, 주석. AI 연결 도움말 링크는 아직 ieumoffice.com/connect (AI는 기본으로 꺼져 있음). MS Store 그림·모바일 앱 아이콘은 쓰지 않아 그대로.

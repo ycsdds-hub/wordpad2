@@ -48,6 +48,16 @@ packages/agent-core/tests/fixtures/a2ui-v1_0 holds copies of the A2UI v1.0
 JSON schemas from the same commit; they are used only by tests and are not
 shipped in the application.
 
+wordpad2 brand artwork
+
+wordpad2 (a fork of IeumOffice) replaces the IeumOffice app icon and logo lockup
+with its own: the sources in apps/shell/build/brand (app-icon.svg,
+app-icon-small.svg, logo-lockup.svg) and the files tools/gen-brand-assets.mjs
+derives from them. The wordmark in logo-lockup.svg is "wordpad2" set in
+Pretendard Bold (SIL Open Font License 1.1, Copyright Kil Hyung-jin) and
+converted to outlines. The IeumOffice name and logo are not used. The section
+below describes the upstream artwork the AI button mark still comes from.
+
 IeumOffice brand artwork
 
 The IeumOffice app icon, logo lockup and AI button mark are original

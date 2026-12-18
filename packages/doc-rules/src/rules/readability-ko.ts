@@ -11,7 +11,7 @@ export const READABILITY_RULES: RuleSet = {
   id: 'readability-ko',
   version: 1,
   title: '한글 문서 가독성 점검',
-  source: '이음오피스 문서 가독성 기준 (레이아웃·표·참조)',
+  source: '문서 가독성 기준 (레이아웃·표·참조)',
   limits: {
     mergedShare: 1 / 3,
     mergedRowSpan: 2,
