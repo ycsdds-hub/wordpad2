@@ -72,6 +72,9 @@ import { applyEditorFont, rememberEditorFont, storedEditorFont } from './editor-
 import { ImageHostDialog } from './components/ImageHostDialog'
 import { RedactMenu } from './components/RedactMenu'
 import { OutlinePane } from './components/OutlinePane'
+// wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
+import { ManuscriptPane } from './manuscript/ManuscriptPane'
+import { useManuscriptChapters, useManuscriptPaneState } from './manuscript/useManuscriptChapters'
 import { SourcePane, type SourcePaneHandle } from './components/SourcePane'
 import { SlashMenu, type SlashMenuHandle } from './components/SlashMenu'
 import { WikiSuggestMenu, type WikiSuggestMenuHandle } from './components/WikiSuggestMenu'
@@ -252,6 +255,7 @@ export default function App() {
   const [outlineWidth, setOutlineWidth] = useState(
     () => Number(localStorage.getItem('mdapp.outlineWidth')) || undefined,
   )
+  const manuscriptPane = useManuscriptPaneState() // wordpad2 fork
   const [backlinksOpen, setBacklinksOpen] = useState(false)
   const [tagsOpen, setTagsOpen] = useState(false)
   const [graphOpen, setGraphOpen] = useState(false)
@@ -1446,6 +1450,24 @@ export default function App() {
     }
   }, [autoSave, filePath, doSave])
 
+  // wordpad2 fork: a manuscript chapter opens in this tab through the normal load and save
+  const markChapterClean = useCallback(() => {
+    dirtyRef.current = false
+    setDirty(false)
+    setSaveState('idle')
+    window.markdownApi.setDirty(false)
+  }, [])
+  const saveChapter = useCallback((auto: boolean) => doSave('save', undefined, auto), [doSave])
+  const manuscriptChapters = useManuscriptChapters({
+    bridge: window.wordpad2Manuscript,
+    editor,
+    filePath,
+    dirtyRef,
+    save: saveChapter,
+    load: loadFromPath,
+    markClean: markChapterClean,
+  })
+
   // crash-recovery copies: independent of AutoSave, the text a save would write
   // now goes to the app data folder while there are unsaved changes
   const sourceModeRef = useRef(sourceMode)
@@ -1656,6 +1678,8 @@ export default function App() {
         onToggleSplit={() => setSplitOrientation((on) => (on ? null : 'side'))}
         outlineOpen={outlineOpen}
         onToggleOutline={() => setOutlineOpen((v) => !v)}
+        manuscriptOpen={manuscriptPane.open}
+        onToggleManuscript={() => manuscriptPane.setOpen((v) => !v)}
         backlinksOpen={backlinksOpen}
         tagsOpen={tagsOpen}
         onToggleBacklinks={() => setBacklinksOpen((v) => !v)}
@@ -1720,6 +1744,17 @@ export default function App() {
               />
             )}
           </div>
+        )}
+        {manuscriptPane.open && window.wordpad2Manuscript && (
+          <ManuscriptPane
+            bridge={window.wordpad2Manuscript}
+            filePath={filePath}
+            onOpenChapter={manuscriptChapters.openChapter}
+            onReleaseChapter={manuscriptChapters.releaseChapter}
+            onClose={() => manuscriptPane.setOpen(() => false)}
+            width={manuscriptPane.width}
+            onResize={manuscriptPane.setWidth}
+          />
         )}
         {outlineOpen && !sourceMode && (
           <OutlinePane

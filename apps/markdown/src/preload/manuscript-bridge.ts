@@ -16,5 +16,7 @@ export function manuscriptBridge(ipc: Pick<IpcRenderer, 'invoke'>): ManuscriptBr
     remove: (path) => ipc.invoke(MANUSCRIPT_CHANNELS.remove, path),
     readBytes: (path) => ipc.invoke(MANUSCRIPT_CHANNELS.readBytes, path),
     writeBytes: (path, bytes) => ipc.invoke(MANUSCRIPT_CHANNELS.writeBytes, path, bytes),
+    openChapter: (path) => ipc.invoke(MANUSCRIPT_CHANNELS.openChapter, path),
+    releaseChapter: () => ipc.invoke(MANUSCRIPT_CHANNELS.releaseChapter),
   }
 }

@@ -1218,6 +1218,19 @@ function registerMarkdownIpc(): void {
   // wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
   registerManuscriptIpc({
     recentFile: () => join(app.getPath('userData'), 'wordpad2-manuscripts.json'),
+    // a chapter becomes the tab's file, as the recovery copy's adoptFile does
+    adoptFile: async ({ id }, filePath) => {
+      openPathByWc.set(id, filePath)
+      savePathByWc.set(id, filePath)
+      const allowed = allowedByWc.get(id) ?? new Set<string>()
+      allowed.add(filePath)
+      allowedByWc.set(id, allowed)
+      await rememberDiskState(id, filePath)
+    },
+    releaseFile: ({ id }, filePath) => {
+      if (openPathByWc.get(id) === filePath) openPathByWc.delete(id)
+      if (savePathByWc.get(id) === filePath) savePathByWc.delete(id)
+    },
   })
 
   // ---- headless export mode (--headless-export) ----

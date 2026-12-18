@@ -17,6 +17,8 @@ import {
   type QuickPrintPrefStore,
 } from '@genoffice/ui'
 import { useI18n } from '../i18n/locale'
+import { manuscriptText } from '../manuscript/strings' // wordpad2 fork
+import { IconBook } from '../../../../docs/src/renderer/components/icons' // wordpad2 fork
 import { SOURCE_VIEW_SHORTCUT } from '../source-view-key'
 import { editorFontChoices, useSystemFonts } from '../editor-font'
 import { useRibbonFold } from './ribbon-overflow'
@@ -82,6 +84,9 @@ interface Props {
   onToggleSplit: () => void
   outlineOpen: boolean
   onToggleOutline: () => void
+  /** wordpad2 fork: the manuscript pane */
+  manuscriptOpen?: boolean
+  onToggleManuscript?: () => void
   backlinksOpen: boolean
   tagsOpen: boolean
   onToggleTags: () => void
@@ -372,6 +377,8 @@ export function Ribbon({
   onToggleSplit,
   outlineOpen,
   onToggleOutline,
+  manuscriptOpen,
+  onToggleManuscript,
   backlinksOpen,
   tagsOpen,
   onToggleTags,
@@ -549,6 +556,22 @@ export function Ribbon({
         ),
       },
     )
+  }
+  // wordpad2 fork: the manuscript pane (parts and chapters of a manuscript folder)
+  if (onToggleManuscript) {
+    viewTools.push({
+      key: 'manuscript',
+      node: (
+        <IconBtn
+          title={manuscriptText(lang, 'manuscript')}
+          active={manuscriptOpen === true}
+          disabled={disabled}
+          onClick={onToggleManuscript}
+        >
+          <IconBook size={ICON} />
+        </IconBtn>
+      ),
+    })
   }
   viewTools.push({
     key: 'theme',

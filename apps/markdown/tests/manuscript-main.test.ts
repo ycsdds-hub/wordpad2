@@ -50,6 +50,8 @@ function tempDir(): string {
 }
 
 let userData = ''
+const adopted: Array<{ id: number; path: string }> = []
+const released: Array<{ id: number; path: string }> = []
 const call = (sender: FakeContents, channel: string, ...args: unknown[]) =>
   handlers.get(channel)!({ sender }, ...args)
 
@@ -58,7 +60,17 @@ beforeEach(() => {
   userData = tempDir()
   dialogAnswer.paths = []
   dialogAnswer.canceled = true
-  registerManuscriptIpc({ recentFile: () => join(userData, 'manuscripts.json') })
+  adopted.length = 0
+  released.length = 0
+  registerManuscriptIpc({
+    recentFile: () => join(userData, 'manuscripts.json'),
+    adoptFile: async (sender, path) => {
+      adopted.push({ id: sender.id, path })
+    },
+    releaseFile: (sender, path) => {
+      released.push({ id: sender.id, path })
+    },
+  })
 })
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
@@ -154,5 +166,59 @@ describe('reopening a recent manuscript', () => {
     expect(recent[1]).toBe(picked[11])
     expect(new Set(recent).size).toBe(10)
     expect(existsSync(join(userData, 'manuscripts.json'))).toBe(true)
+  })
+})
+
+describe('opening a chapter in the tab', () => {
+  async function pickedTab(): Promise<{ tab: FakeContents; root: string }> {
+    const root = tempDir()
+    dialogAnswer.paths = [root]
+    dialogAnswer.canceled = false
+    const tab = new FakeContents(1)
+    await call(tab, MANUSCRIPT_CHANNELS.pick)
+    return { tab, root }
+  }
+
+  it('points the tab at the chapter file and hands back its text', async () => {
+    const { tab, root } = await pickedTab()
+    await call(tab, MANUSCRIPT_CHANNELS.write, 'scenes/1장-a.md', '첫 장')
+    expect(await call(tab, MANUSCRIPT_CHANNELS.openChapter, 'scenes/1장-a.md')).toEqual({
+      path: join(root, 'scenes', '1장-a.md'),
+      text: '첫 장',
+    })
+    expect(adopted).toEqual([{ id: 1, path: join(root, 'scenes', '1장-a.md') }])
+  })
+
+  it('creates a missing chapter file empty, so the editor can save it', async () => {
+    const { tab, root } = await pickedTab()
+    const opened = (await call(tab, MANUSCRIPT_CHANNELS.openChapter, 'scenes/새-b.md')) as {
+      text: string
+    }
+    expect(opened.text).toBe('')
+    expect(existsSync(join(root, 'scenes', '새-b.md'))).toBe(true)
+  })
+
+  it('opens only .md files inside the manuscript folder', async () => {
+    const { tab } = await pickedTab()
+    await expect(call(tab, MANUSCRIPT_CHANNELS.openChapter, '../x.md')).rejects.toThrow(/outside/)
+    await expect(call(tab, MANUSCRIPT_CHANNELS.openChapter, 'wordpad.json')).rejects.toThrow(/\.md/)
+    await expect(
+      call(new FakeContents(5), MANUSCRIPT_CHANNELS.openChapter, 'scenes/a.md'),
+    ).rejects.toThrow(/no manuscript/)
+    expect(adopted).toEqual([])
+  })
+})
+
+describe('letting go of a chapter', () => {
+  it('releases the chapter the tab opened last, once', async () => {
+    const root = tempDir()
+    dialogAnswer.paths = [root]
+    dialogAnswer.canceled = false
+    const tab = new FakeContents(1)
+    await call(tab, MANUSCRIPT_CHANNELS.pick)
+    await call(tab, MANUSCRIPT_CHANNELS.openChapter, 'scenes/a.md')
+    await call(tab, MANUSCRIPT_CHANNELS.releaseChapter)
+    await call(tab, MANUSCRIPT_CHANNELS.releaseChapter)
+    expect(released).toEqual([{ id: 1, path: join(root, 'scenes', 'a.md') }])
   })
 })

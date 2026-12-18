@@ -20,7 +20,20 @@ export const MANUSCRIPT_CHANNELS = {
   readBytes: 'wordpad2:manuscript-read-bytes',
   /** invoke(path, Uint8Array) */
   writeBytes: 'wordpad2:manuscript-write-bytes',
+  /**
+   * invoke(path) → point this tab's open and save path at a chapter's .md file
+   * (created empty when missing) and hand back { path, text }
+   */
+  openChapter: 'wordpad2:manuscript-open-chapter',
+  /** invoke → the tab lets go of its chapter file (it is about to be deleted) */
+  releaseChapter: 'wordpad2:manuscript-release-chapter',
 } as const
+
+export interface OpenedChapter {
+  /** absolute path of the chapter file, the tab's save target from now on */
+  path: string
+  text: string
+}
 
 /** the window property the preload exposes the bridge under */
 export const MANUSCRIPT_BRIDGE_KEY = 'wordpad2Manuscript'
@@ -41,6 +54,8 @@ export interface ManuscriptBridge {
   remove(path: string): Promise<void>
   readBytes(path: string): Promise<Uint8Array | null>
   writeBytes(path: string, bytes: Uint8Array): Promise<void>
+  openChapter(path: string): Promise<OpenedChapter>
+  releaseChapter(): Promise<void>
 }
 
 /** how many folders the recent list keeps */

@@ -1,6 +1,6 @@
 # wordpad2 — wordpad 기능을 이음오피스 위로 옮기는 계획
 
-상태: **승인됨** (2026-12-18, 사용자). 0단계 끝, 다음은 앱 이름 바꾸기 → 1단계 원고
+상태: **승인됨** (2026-12-18, 사용자). 0단계·이름 바꾸기 끝. 1단계 원고 진행 중 (브랜치 `feat/manuscript`): 1a 모델 패키지·1b 뒷단·1c 목차 창 끝, 다음 1d 코르크보드·스냅샷·목표
 
 - 저장소: https://github.com/ycsdds-hub/wordpad2 (이음오피스 `pblsketch/ieumoffice`의 포크, 원본은 `upstream` 원격)
 - 옛 앱: https://github.com/ycsdds-hub/wordpad (main `9ee4f6a`, 그대로 두고 계속 씀)
@@ -68,6 +68,16 @@
 - **4단계 내보내기**: 원고 → Word·PDF·HWP.
 - **5단계 WordPerfect 기능**.
 - **6단계 바꾸기**: 이름·아이콘·설치 파일·바탕화면 바로가기. 사용자가 옛 wordpad 대신 쓸지 정함.
+
+## 1단계 진행 (2026-12-18)
+
+- **1a** `packages/manuscript` (`@wordpad2/manuscript`): 옛 wordpad의 원고 모델(목차 트리·원고 상태·글자 수·스냅샷·낱말 비교·찾기·자동 저장 타이머·쪽 설정)을 그대로 옮김. 시험 62개.
+- **1b** 마크다운 편집기 뒷단 `apps/markdown/src/main/manuscript-*.ts`: 폴더 고르기 창에서 사람이 고른 폴더(또는 최근 목록)만 탭에 열어 줌, 폴더 밖 경로 거절, 임시 파일 뒤 이름 바꾸기로 저장.
+- **1c** 목차 창 `apps/markdown/src/renderer/manuscript/`: 리본 보기 묶음의 [원고] 단추. 부·장 트리, 장을 누르면 그 `.md`를 이 탭의 파일로 열어 편집기의 원래 저장·저장 지킴이·복구 사본을 그대로 씀. 장을 여는 동안 0.8초 자동 저장. 새 장·새 부·이름 바꾸기(F2·두 번 누르기)·지우기(목차 먼저 저장 뒤 파일 지움).
+  - 원본 파일은 연결 줄만 고침: `markdown-main.ts`, `preload/index.ts`, `App.tsx`, `Ribbon.tsx`, `env.d.ts`, `package.json`.
+  - 글은 `manuscript/strings.ts`에 따로 둠(한국어·영어, 나머지 언어는 영어). 원본 `strings.ts`를 건드리지 않아 이음오피스 갱신을 합치기 쉬움.
+  - 확인: e2e `e2e/wordpad2-manuscript.spec.ts` (만든 원고, 실제 원고 사본 둘 다 통과). 저장 뒤 장 파일은 고친 줄만 바뀜.
+- 남은 것: 1d 코르크보드·스냅샷·목표, 끌어서 옮기기, 탭 이름·상태 줄에 장 제목, 앱을 다시 켤 때 마지막 원고·장 되살리기, wordpad 그림 문법(`![이름|폭|배치](assets/…)`)은 2단계.
 
 ## 정한 것 (사용자, 2026-12-18)
 

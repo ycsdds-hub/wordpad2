@@ -14,15 +14,29 @@ import {
   MANUSCRIPT_CHANNELS,
   RECENT_MANUSCRIPTS_MAX,
   type ManuscriptFolder,
+  type OpenedChapter,
 } from '../shared/manuscript-ipc'
-import { folderStore } from './manuscript-fs'
+import { folderStore, resolveInside } from './manuscript-fs'
+
+type Sender = Pick<WebContents, 'id' | 'once'>
 
 export interface ManuscriptMainDeps {
   /** the JSON file that keeps the recent folders (under userData) */
   recentFile: () => string
+  /**
+   * make `path` this tab's open and save target, the way a file opened from
+   * the disk is (the editor's normal save, save guard and recovery copy then
+   * work on the chapter file)
+   */
+  adoptFile: (sender: Sender, path: string) => Promise<void>
+  /** stop treating the path as the tab's open and save target, if it still is */
+  releaseFile: (sender: Sender, path: string) => void
 }
 
-type Sender = Pick<WebContents, 'id' | 'once'>
+interface Granted {
+  root: string
+  store: ProjectStore
+}
 
 function isFolder(path: string): boolean {
   try {
@@ -39,7 +53,9 @@ function sameFolder(a: string, b: string): boolean {
 }
 
 export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
-  const stores = new Map<number, ProjectStore>()
+  const granted = new Map<number, Granted>()
+  /** the chapter file each tab opened last */
+  const chapterOf = new Map<number, string>()
 
   async function readRecent(): Promise<string[]> {
     try {
@@ -57,31 +73,39 @@ export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
     )
     const file = deps.recentFile()
     // the list lives in userData, outside any manuscript: write it the same atomic way
-    const dir = resolve(file, '..')
-    await folderStore(dir).write(basename(file), JSON.stringify(list, null, 2))
+    await folderStore(resolve(file, '..')).write(basename(file), JSON.stringify(list, null, 2))
   }
 
   function grant(sender: Sender, root: string): ManuscriptFolder {
     const store = folderStore(root)
-    const first = !stores.has(sender.id)
-    stores.set(sender.id, store)
-    if (first) sender.once('destroyed', () => stores.delete(sender.id))
+    const first = !granted.has(sender.id)
+    granted.set(sender.id, { root, store })
+    if (first) {
+      sender.once('destroyed', () => {
+        granted.delete(sender.id)
+        chapterOf.delete(sender.id)
+      })
+    }
     return { root, label: store.label }
   }
 
-  function storeOf(sender: Sender): ProjectStore {
-    const store = stores.get(sender.id)
-    if (!store) throw new Error('manuscript: no manuscript folder open in this tab')
-    return store
+  function grantedTo(sender: Sender): Granted {
+    const entry = granted.get(sender.id)
+    if (!entry) throw new Error('manuscript: no manuscript folder open in this tab')
+    return entry
   }
+  const storeOf = (sender: Sender): ProjectStore => grantedTo(sender).store
 
   ipcMain.handle(MANUSCRIPT_CHANNELS.pick, async (e) => {
     const sender = e.sender as WebContents
     const owner = BrowserWindow.fromWebContents(sender)
-    const options = { properties: ['openDirectory', 'createDirectory'] as const }
+    const properties: Array<'openDirectory' | 'createDirectory'> = [
+      'openDirectory',
+      'createDirectory',
+    ]
     const answer = owner
-      ? await dialog.showOpenDialog(owner, { properties: [...options.properties] })
-      : await dialog.showOpenDialog({ properties: [...options.properties] })
+      ? await dialog.showOpenDialog(owner, { properties })
+      : await dialog.showOpenDialog({ properties })
     const root = answer.canceled ? undefined : answer.filePaths[0]
     if (!root) return null
     await remember(root)
@@ -113,4 +137,31 @@ export function registerManuscriptIpc(deps: ManuscriptMainDeps): void {
   ipcMain.handle(MANUSCRIPT_CHANNELS.writeBytes, async (e, path: unknown, bytes: unknown) =>
     storeOf(e.sender).writeBytes(path as string, bytes as Uint8Array),
   )
+
+  ipcMain.handle(
+    MANUSCRIPT_CHANNELS.openChapter,
+    async (e, rel: unknown): Promise<OpenedChapter> => {
+      const sender = e.sender as WebContents
+      const { root, store } = grantedTo(sender)
+      const full = resolveInside(root, rel)
+      if (!full) throw new Error('manuscript: path outside the manuscript folder')
+      if (!/\.md$/i.test(full)) throw new Error('manuscript: a chapter is a .md file')
+      const path = rel as string
+      let text = await store.read(path)
+      if (text === null) {
+        text = ''
+        await store.write(path, text)
+      }
+      await deps.adoptFile(sender, full)
+      chapterOf.set(sender.id, full)
+      return { path: full, text }
+    },
+  )
+
+  ipcMain.handle(MANUSCRIPT_CHANNELS.releaseChapter, async (e) => {
+    const sender = e.sender as WebContents
+    const path = chapterOf.get(sender.id)
+    chapterOf.delete(sender.id)
+    if (path) deps.releaseFile(sender, path)
+  })
 }

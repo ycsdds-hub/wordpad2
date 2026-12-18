@@ -4,6 +4,7 @@ import type { ProjectApi, ProjectFolderApi } from '@genoffice/project-store'
 import type { SplitPaneBridge } from '@genoffice/electron-utils/split-pane-bridge'
 import type { AppChoiceSource } from '@genoffice/ui'
 import type { MarkdownApi } from '../shared/ipc'
+import type { ManuscriptBridge } from '../shared/manuscript-ipc'
 
 declare global {
   interface Window {
@@ -15,6 +16,8 @@ declare global {
     aiOfficeSplit?: SplitPaneBridge
     /** the editor choice and AI-off switch, read and hear only; absent outside the shell */
     aiOfficeEditorChoice?: AppChoiceSource
+    /** wordpad2 fork: manuscript folders; absent with an older preload */
+    wordpad2Manuscript?: ManuscriptBridge
   }
 }
 
