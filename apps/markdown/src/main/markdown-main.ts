@@ -78,6 +78,7 @@ import { normalizeMarkdownTheme, type MarkdownTheme } from '../shared/markdown-t
 import { confirmOdtReport, exportOdt, odtFilterName } from './odt-export'
 import { registerMarkdownSeedIpc } from './seed-main'
 import { registerMarkdownNoteAppendIpc } from './note-append'
+import { registerManuscriptIpc } from './manuscript-main' // wordpad2 fork
 import { createTextRecovery } from './recovery'
 import { MARKDOWN_CHANNELS, MAX_PASTED_IMAGE_BYTES } from '../shared/ipc'
 import type {
@@ -1214,6 +1215,10 @@ function registerMarkdownIpc(): void {
   })
   registerMarkdownSeedIpc({ opensFile: (wcId) => openPathByWc.has(wcId) })
   registerMarkdownNoteAppendIpc({ documentPath: (wcId) => savePathByWc.get(wcId) ?? null })
+  // wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
+  registerManuscriptIpc({
+    recentFile: () => join(app.getPath('userData'), 'wordpad2-manuscripts.json'),
+  })
 
   // ---- headless export mode (--headless-export) ----
 

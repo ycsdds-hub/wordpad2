@@ -24,6 +24,8 @@ import { createPrintLayoutBridge } from '@genoffice/electron-utils/print-layout-
 import { APP_CHOICE_BRIDGE_KEY, appChoiceBridge } from '@genoffice/electron-utils/app-choice-bridge'
 import { FREE_SOLAR_BRIDGE_KEY, freeSolarBridge } from '@genoffice/electron-utils/free-solar-bridge'
 import { AI_CHANNELS, AI_TOOL_CAPABILITIES_CHANNEL, MARKDOWN_CHANNELS } from '../shared/ipc'
+import { MANUSCRIPT_BRIDGE_KEY } from '../shared/manuscript-ipc' // wordpad2 fork
+import { manuscriptBridge } from './manuscript-bridge' // wordpad2 fork
 import { normalizeMarkdownTheme, type MarkdownTheme } from '../shared/markdown-theme'
 import type {
   AutoSaveDefault,
@@ -289,6 +291,7 @@ const projectApi: Pick<ProjectApi, 'resolveChat' | 'appendChat' | 'loadChat' | '
 
 contextBridge.exposeInMainWorld(DOC_ATTACH_BRIDGE_KEY, documentReaderBridge())
 contextBridge.exposeInMainWorld('markdownApi', api)
+contextBridge.exposeInMainWorld(MANUSCRIPT_BRIDGE_KEY, manuscriptBridge(ipcRenderer)) // wordpad2 fork
 // The split-pane role and focus calls the shell drives this pane with
 contextBridge.exposeInMainWorld('aiOfficeSplit', splitPaneBridge(ipcRenderer))
 // Settings › Editors and AI: the screen reads and hears the choice (hides its AI parts

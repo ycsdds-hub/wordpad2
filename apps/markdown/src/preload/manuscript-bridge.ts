@@ -1,0 +1,20 @@
+/**
+ * wordpad2: the manuscript folder bridge the preload exposes to the markdown
+ * editor's screen (`window.wordpad2Manuscript`). Only invokes; the back end
+ * (src/main/manuscript-main.ts) decides which folder this tab may reach.
+ */
+import type { IpcRenderer } from 'electron'
+import { MANUSCRIPT_CHANNELS, type ManuscriptBridge } from '../shared/manuscript-ipc'
+
+export function manuscriptBridge(ipc: Pick<IpcRenderer, 'invoke'>): ManuscriptBridge {
+  return {
+    pick: () => ipc.invoke(MANUSCRIPT_CHANNELS.pick),
+    openRecent: (root) => ipc.invoke(MANUSCRIPT_CHANNELS.openRecent, root),
+    recent: () => ipc.invoke(MANUSCRIPT_CHANNELS.recent),
+    read: (path) => ipc.invoke(MANUSCRIPT_CHANNELS.read, path),
+    write: (path, text) => ipc.invoke(MANUSCRIPT_CHANNELS.write, path, text),
+    remove: (path) => ipc.invoke(MANUSCRIPT_CHANNELS.remove, path),
+    readBytes: (path) => ipc.invoke(MANUSCRIPT_CHANNELS.readBytes, path),
+    writeBytes: (path, bytes) => ipc.invoke(MANUSCRIPT_CHANNELS.writeBytes, path, bytes),
+  }
+}
