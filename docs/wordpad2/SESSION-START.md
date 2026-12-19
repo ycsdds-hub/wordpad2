@@ -73,13 +73,17 @@
 - 같은 이름의 그림 파일을 다시 쓰면 화면이 바뀌지 않는다 (캐시). `localImage.ts`의 `bumpImageVersion`으로 주소에 `?v=N`을 붙인다.
 - Windows에서 `wordpad.json`을 바꿔 쓸 때 EPERM이 난다. `renameRetrying`을 쓴다.
 - 원고 목록(manifest)은 `manifestQueue`로, 세션 쓰기는 main에서 차례로 처리한다 (동시에 바꾸면 사라진다).
+- 반복 e2e에는 `timeout 240`을 붙인다. 12-19에 한 번 출력 없이 2시간 넘게 멈췄다.
+- 한글 studio 패치 시험(`rhwp-patches.test.ts`)은 패치마다 **원본에 따로** 적용한다. 그래서 다른 패치가 넣은 줄을 기준으로 삼으면 안 된다. 새 대상 파일은 시험의 `files` 목록에 더한다.
+- 글꼴 허용 판정은 `packages/font-metrics/src/font-license.ts`(라이선스 문장, 윈도우 목록, 나눔·구글 이름)에 있다. 화면은 `familyInfo.blocked`로, 한글은 `hwp:allowed-fonts`로, draw.io는 `/__ieum/fonts.js`로 받는다. e2e 개발판은 PC 글꼴 열거가 11개뿐이라, 실제 목록은 설치본에서 확인한다(scratchpad의 probe-installed.mjs 방식).
+- draw.io 앱판은 `Menus`의 기본 메뉴를 자기 것으로 덮어쓴다. 메뉴를 바꾸려면 `ui.menus.get(이름).funct`를 감싼다.
 - e2e의 편집기 요소는 `.doc-editor`다. `.doc-editor .ProseMirror`는 없다. 커서를 옮길 때는 그림을 클릭한 뒤 키를 누른다.
 
 ## 6. 지금 단계 (자세한 것은 HANDOFF)
 
-- 끝남: 0단계, 1단계 원고, 이름·로고, 2a 그림 보이기, 2b 폭·배치 막대, 2c 장 안 그림판, 한글 글꼴 메뉴·크기 칸, 2d-1 장에 그림 붙여넣기, 2d-2 앞 그림 안에 넣기·떼어 내기(12-19).
+- 끝남: 0단계, 1단계 원고, 이름·로고, 2a 그림 보이기, 2b 폭·배치 막대, 2c 장 안 그림판, 한글 글꼴 메뉴·크기 칸, 2d-1 장에 그림 붙여넣기, 2d-2 앞 그림 안에 넣기·떼어 내기(12-19), 글꼴 제한(윈도우 기본·무료 글꼴만, ◆ 대표 글꼴·문서 글꼴 빼기, 모든 편집기와 draw.io, 12-19~20).
 - 다음:
-  1. 사용자가 써 보고 말한 문제를 먼저 고친다.
+  1. 사용자가 써 보고 말한 문제를 먼저 고친다 (12-20 사용자 계획: 써 보고 보완·새 기능·업데이트).
   2. **2d-3 그림판 안 그림 목록·assetUsage** (2d-1·2d-2 끝). 옛 DrawingChrome 오른쪽 목록, Thumb, 목록에서 고른 그림을 조각으로 얹기(`PaintWindow`의 `stamp`를 씀), `assetUsage`와 안전한 지우기.
   3. 2e 그림 사이 빈 줄 키.
   4. 3단계 글쓰기 도구 → 4 내보내기 → 5 WordPerfect → 6 바꾸기.
