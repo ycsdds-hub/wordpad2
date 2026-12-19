@@ -4,13 +4,17 @@ import type { Editor } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
 import {
+  MIN_IMAGE_WIDTH,
   PASTE_KEY,
   changeImageAlt,
   fitRow,
+  formatLayers,
   imageAlt,
   parseImageAlt,
+  parseLayers,
   parsePastePrefs,
   type ImageWrap,
+  type Layers,
   type PastePrefs,
 } from '@wordpad2/manuscript'
 
@@ -234,4 +238,69 @@ export function rowWidth(editor: Editor, pos: number): number {
   if ($p.depth < 1) return 0
   const para = editor.view.nodeDOM($p.before()) as HTMLElement | null
   return para?.clientWidth ?? 0
+}
+
+// ── a picture put into the picture before it (the old wordpad's pasteIntoPrevious and separate)
+
+/** the record of a merged picture's originals, kept in its title; null when it has none */
+export const layersOf = (node: PMNode): Layers | null =>
+  parseLayers(typeof node.attrs.title === 'string' ? node.attrs.title : null)
+
+/** writes the record of the merged picture with this file; false when it is not in the chapter */
+export function setLayers(editor: Editor, src: string, layers: Layers): boolean {
+  const hit = findImage(editor.state.doc, src)
+  if (!hit) return false
+  editor.view.dispatch(
+    editor.state.tr.setNodeMarkup(hit.pos, undefined, { ...hit.node.attrs, title: formatLayers(layers) }),
+  )
+  return true
+}
+
+/**
+ * 앞 그림 안에 넣기, first half: takes the picture with this file out of the chapter (with its
+ * paragraph when it is alone there) and returns the picture before it, which the paint window then
+ * opens with this one on top. Null, and nothing changes, when no picture is before it.
+ */
+export function takeOutForInto(editor: Editor, src: string): Hit & { src: string } | null {
+  const hit = findImage(editor.state.doc, src)
+  const prev = hit && imageBefore(editor.state.doc, hit.pos)
+  if (!hit || !prev) return null
+  const tr = editor.state.tr
+  const $p = tr.doc.resolve(hit.pos)
+  if ($p.parent.childCount === 1 && $p.depth >= 1) tr.delete($p.before(), $p.after())
+  else tr.delete(hit.pos, hit.pos + hit.node.nodeSize)
+  editor.view.dispatch(tr)
+  // the picture before is ahead of what went, so its place is the same
+  const node = editor.state.doc.nodeAt(prev.pos)
+  return node ? { pos: prev.pos, node, src: String(node.attrs.src) } : null
+}
+
+/**
+ * 떼어 내기: the merged picture at `pos` becomes its base and the pictures put in, side by side, at the
+ * scale it is shown (`natural` = the merged picture's own width). Null when it has no record.
+ */
+export function separateTr(state: EditorState, pos: number, natural: number): Transaction | null {
+  const node = state.doc.nodeAt(pos)
+  if (!isImage(node)) return null
+  const l = layersOf(node)
+  if (!l) return null
+  const shown = widthOf(node)
+  const k = natural > 0 ? (shown ?? natural) / natural : 1
+  const type = node.type
+  const alt = String(node.attrs.alt ?? '')
+  const nodes = [
+    type.create({
+      ...node.attrs,
+      src: l.base,
+      title: null,
+      alt: wrapOf(node) === 'inline' ? changeImageAlt(alt, { wrap: 'with-text' }) : alt,
+    }),
+    ...l.items.map((i) =>
+      type.create({
+        src: i.file,
+        alt: imageAlt('그림', Math.max(MIN_IMAGE_WIDTH, Math.round(i.w * k)), 'with-text'),
+      }),
+    ),
+  ]
+  return state.tr.replaceWith(pos, pos + node.nodeSize, nodes)
 }

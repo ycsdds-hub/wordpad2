@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/core'
 import {
   findImage,
+  imageBefore,
   makeBeside,
   makeOwnLine,
   pastePrefs,
@@ -24,8 +25,14 @@ function rectOf(editor: Editor, src: string): DOMRect | null {
   return img ? img.getBoundingClientRect() : null
 }
 
-export function PasteOptions(props: { editor: Editor; src: string; onClose: () => void }) {
-  const { editor, src, onClose } = props
+export function PasteOptions(props: {
+  editor: Editor
+  src: string
+  onClose: () => void
+  /** 앞 그림 안에 넣기 (shown only when a picture is before it) */
+  onInto?: () => void
+}) {
+  const { editor, src, onClose, onInto } = props
   const tx = useManuscriptText()
   const barRef = useRef<HTMLDivElement | null>(null)
   const [rect, setRect] = useState<DOMRect | null>(() => rectOf(editor, src))
@@ -84,6 +91,8 @@ export function PasteOptions(props: { editor: Editor; src: string; onClose: () =
       {label}
     </button>
   )
+  const hit = findImage(editor.state.doc, src)
+  const canInto = Boolean(onInto && hit && imageBefore(editor.state.doc, hit.pos))
   const left = Math.max(4, Math.min(rect.left, window.innerWidth - size.w - 4))
   const top = Math.max(4, Math.min(rect.bottom + 4, window.innerHeight - size.h - 4))
 
@@ -118,6 +127,12 @@ export function PasteOptions(props: { editor: Editor; src: string; onClose: () =
       {button(tx('pasteShrink'), tx('pasteShrinkHint'), prefs.overflow === 'shrink', () =>
         choose({ overflow: 'shrink' }, shrinkHere),
       )}
+      {canInto
+        ? button(tx('pasteInto'), tx('pasteIntoHint'), null, () => {
+            onClose()
+            onInto!()
+          })
+        : null}
       <button
         type="button"
         className="wp-img-bar-btn"

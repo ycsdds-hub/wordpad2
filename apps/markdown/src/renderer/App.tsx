@@ -1775,12 +1775,14 @@ export default function App() {
           editor={editor}
           enabled={inChapter && !paintTarget}
           onPaint={(pos, src) => setPaintTarget({ pos, src })}
+          onPaintInto={setPaintTarget}
         />
         {/* wordpad2 fork: pictures pasted into a chapter go to the manuscript's assets/ */}
         <ChapterPaste
           editor={editor}
           bridge={window.wordpad2Manuscript}
           enabled={inChapter && !paintTarget}
+          onPaintInto={setPaintTarget}
         />
         {editor && paintTarget && window.wordpad2Manuscript ? (
           <ManuscriptPaint

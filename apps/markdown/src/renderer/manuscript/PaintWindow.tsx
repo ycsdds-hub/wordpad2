@@ -20,6 +20,7 @@ import {
 } from './paint/paintWindow'
 import { FONT_SIZES, LINE_HEIGHT, TEXT_FONT, ZOOMS, rectFrom, type Rect } from './paint/region'
 import { PALETTE, PaintSurface, SIZES, TOOLS, type Point } from './paint/surface'
+import type { Layer } from '@wordpad2/manuscript'
 import { useManuscriptText } from './strings'
 
 /** how long after the last stroke the picture is written (old wordpad SAVE_DELAY_MS) */
@@ -32,6 +33,10 @@ export interface PaintWindowProps {
   /** writes the picture; a message when it could not */
   save: (png: Blob, size: { width: number; height: number }) => Promise<string | null>
   onClose: () => void
+  /** a picture file laid on top at the start, to move and size, then place (앞 그림 안에 넣기) */
+  stamp?: { file: string; load: () => Promise<Blob | null> }
+  /** a laid-on picture was placed: the canvas before it, and where it went (to take it apart later) */
+  onLayer?: (before: Blob, layer: Layer) => void
 }
 
 /** a piece lifted off the canvas (a moved selection), placed by Enter or a click outside it */
@@ -39,6 +44,8 @@ interface Piece {
   img: HTMLCanvasElement
   r: Rect
   from: Rect
+  /** the picture file it came from (a laid-on picture, not a piece of this canvas) */
+  file?: string
 }
 
 export function PaintWindow(props: PaintWindowProps) {
@@ -113,6 +120,13 @@ export function PaintWindow(props: PaintWindowProps) {
         s.blank(propsRef.current.blank.width, propsRef.current.blank.height)
         setMessage(tx('paintLoadFailed'))
       }
+      const stamp = propsRef.current.stamp
+      if (stamp) {
+        const laid = await layOn(stamp).catch(() => null)
+        if (!live) return
+        if (laid) setPiece(laid)
+        else setMessage(tx('paintLoadFailed'))
+      }
       setLoaded(true)
       redraw()
     })()
@@ -120,6 +134,24 @@ export function PaintWindow(props: PaintWindowProps) {
       live = false
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** a picture file as a piece over the middle of the canvas, at most 80% of it (old placeFile) */
+  async function layOn(stamp: NonNullable<PaintWindowProps['stamp']>): Promise<Piece | null> {
+    const blob = await stamp.load()
+    if (!blob) return null
+    const bitmap = await createImageBitmap(blob)
+    const img = Object.assign(document.createElement('canvas'), {
+      width: bitmap.width,
+      height: bitmap.height,
+    })
+    img.getContext('2d')?.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    const fit = Math.min(1, (canvas.width * 0.8) / img.width, (canvas.height * 0.8) / img.height)
+    const w = Math.max(1, Math.round(img.width * fit))
+    const h = Math.max(1, Math.round(img.height * fit))
+    const r = { x: Math.round((canvas.width - w) / 2), y: Math.round((canvas.height - h) / 2), w, h }
+    return { img, r, from: r, file: stamp.file }
+  }
 
   // the canvas lives in the stage; its shown size follows the zoom
   useLayoutEffect(() => {
@@ -173,12 +205,22 @@ export function PaintWindow(props: PaintWindowProps) {
   const placePiece = () => {
     if (!piece) return
     setPiece(null)
+    // a laid-on picture: the canvas before it is kept, so the merged picture can be taken apart
+    const before = piece.file && props.onLayer ? s.region({ x: 0, y: 0, w: canvas.width, h: canvas.height }) : null
     s.stamp(piece.img, piece.r.x, piece.r.y, piece.r.w, piece.r.h)
+    if (before && piece.file) {
+      const layer = { file: piece.file, ...piece.r }
+      saving.current = saving.current.then(async () => {
+        const blob = await new Promise<Blob | null>((r) => before.toBlob(r, 'image/png'))
+        if (blob) propsRef.current.onLayer?.(blob, layer)
+      })
+    }
   }
   const putBack = () => {
     if (!piece) return
     setPiece(null)
-    s.stamp(piece.img, piece.from.x, piece.from.y, piece.from.w, piece.from.h)
+    // a laid-on picture was never on this canvas: it is only left out
+    if (!piece.file) s.stamp(piece.img, piece.from.x, piece.from.y, piece.from.w, piece.from.h)
   }
   const liftSelection = (ev: React.PointerEvent) => {
     if (!sel || ev.button !== 0) return
@@ -515,7 +557,7 @@ export function PaintWindow(props: PaintWindowProps) {
               {tx('paintPlace')}
             </button>
             <button type="button" onClick={putBack}>
-              {tx('paintPutBack')}
+              {tx(piece.file ? 'paintLeaveOut' : 'paintPutBack')}
             </button>
           </>
         ) : null}

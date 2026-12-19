@@ -10,6 +10,8 @@ import { showToast } from '../components/toast-bus'
 import { t } from '../i18n/locale'
 import { pasteChapterPictures } from './pastePictures'
 import { PasteOptions } from './PasteOptions'
+import type { PaintTarget } from './ManuscriptPaint'
+import { takeOutForInto } from './pasteImages'
 import { storeFromBridge } from './session'
 import { useManuscriptText } from './strings'
 
@@ -17,8 +19,10 @@ export function ChapterPaste(props: {
   editor: Editor | null
   bridge: ManuscriptBridge | undefined
   enabled: boolean
+  /** open the paint window on the picture before, with this one laid on top */
+  onPaintInto: (target: PaintTarget) => void
 }) {
-  const { editor, bridge, enabled } = props
+  const { editor, bridge, enabled, onPaintInto } = props
   const tx = useManuscriptText()
   const txRef = useRef(tx)
   txRef.current = tx
@@ -59,5 +63,16 @@ export function ChapterPaste(props: {
   }, [editor, bridge, enabled])
 
   if (!editor || !enabled || !shown) return null
-  return <PasteOptions key={shown} editor={editor} src={shown} onClose={() => setShown(null)} />
+  return (
+    <PasteOptions
+      key={shown}
+      editor={editor}
+      src={shown}
+      onClose={() => setShown(null)}
+      onInto={() => {
+        const prev = takeOutForInto(editor, shown)
+        if (prev) onPaintInto({ src: prev.src, pos: prev.pos, stamp: shown })
+      }}
+    />
+  )
 }

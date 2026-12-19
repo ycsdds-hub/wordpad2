@@ -580,6 +580,36 @@ test('a chapter shows its pictures from the manuscript assets/, at the width its
       .toContain(`![그림판](${second})`)
     await options.getByRole('button', { name: '나란히' }).click()
     await expect.poll(async () => (await pastedRow())?.[2], { timeout: 10_000 }).toBe(second)
+
+    // 2d-2: put the second into the first; the paint window opens with it laid on top, placed by
+    // 붙이기 확정. The first keeps a record (base drawing + the second), and 떼어 내기 undoes it.
+    await options.getByRole('button', { name: '앞 그림 안에 넣기' }).click()
+    await expect(paint).toBeVisible()
+    await expect(paint.getByLabel('옮기는 조각')).toBeVisible()
+    await paint.getByRole('button', { name: '붙이기 확정' }).click()
+    await paint.getByRole('button', { name: '완료' }).click()
+    await expect(paint).toBeHidden()
+    const merged = async () => {
+      const text = await readFile(chapterFile, 'utf8')
+      return new RegExp(
+        `!\\[그림판\\|with-text\\]\\(${first!.replace(/[.]/g, '\\.')} "wp-layers (\\S+)@base (\\S+)@\\d+,\\d+,\\d+,\\d+"\\)`,
+      ).exec(text)
+    }
+    await expect.poll(async () => Boolean(await merged()), { timeout: 10_000 }).toBe(true)
+    const [, base, item] = (await merged())!
+    expect(item).toBe(second)
+    expect((await readFile(chapterFile, 'utf8')).includes(`](${second})`)).toBe(false)
+    expect((await listed()).find((a) => a.file === base)?.kind).toBe('drawing')
+    expect(pngWidth(await readFile(join(root, base!)))).toBe(50)
+    await page.locator(`.doc-editor img[src*="${first}"]`).click()
+    await bar.getByRole('button', { name: '떼어 내기' }).click()
+    await expect
+      .poll(async () => readFile(chapterFile, 'utf8'), { timeout: 10_000 })
+      .toMatch(
+        new RegExp(
+          `!\\[그림판\\|with-text\\]\\(${base!.replace(/[.]/g, '\\.')}\\)!\\[그림\\|\\d+\\|with-text\\]\\(${second!.replace(/[.]/g, '\\.')}\\)`,
+        ),
+      )
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript-image')
   }

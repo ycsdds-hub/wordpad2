@@ -10,6 +10,8 @@ import {
   type ImageWrap,
 } from '@wordpad2/manuscript'
 import { imageAt, setImageLayout } from './imageTools'
+import type { PaintTarget } from './ManuscriptPaint'
+import { imageBefore, layersOf, separateTr, takeOutForInto } from './pasteImages'
 import { useManuscriptText, type ManuscriptStringKey } from './strings'
 
 interface Picked {
@@ -35,6 +37,8 @@ export function ImageBar(props: {
   enabled: boolean
   /** open the paint window on this picture */
   onPaint?: (pos: number, src: string) => void
+  /** open the paint window on the picture before, with this one laid on top */
+  onPaintInto?: (target: PaintTarget) => void
 }) {
   const { editor, enabled } = props
   const tx = useManuscriptText()
@@ -67,6 +71,8 @@ export function ImageBar(props: {
   }, [editor, enabled])
 
   const parsed = picked ? parseImageAlt(picked.alt) : null
+  const pickedNode = picked && editor ? editor.state.doc.nodeAt(picked.pos) : null
+  const pickedLayers = pickedNode?.type.name === 'image' ? layersOf(pickedNode) : null
   useLayoutEffect(() => {
     setWidthText(
       parsed?.width ? String(parsed.width) : picked ? String(Math.round(picked.rect.width)) : '',
@@ -169,6 +175,38 @@ export function ImageBar(props: {
             }}
           >
             ✎ {tx('manuscriptImagePaint')}
+          </button>
+        ) : null}
+        {props.onPaintInto && imageBefore(editor.state.doc, picked.pos) ? (
+          <button
+            type="button"
+            className="wp-img-bar-btn"
+            title={tx('pasteIntoHint')}
+            onClick={() => {
+              const src = imageAt(editor.state, picked.pos)?.src
+              const prev = src ? takeOutForInto(editor, src) : null
+              if (src && prev) props.onPaintInto!({ src: prev.src, pos: prev.pos, stamp: src })
+            }}
+          >
+            ⇠ {tx('pasteInto')}
+          </button>
+        ) : null}
+        {pickedLayers ? (
+          <button
+            type="button"
+            className="wp-img-bar-btn"
+            title={tx('imageSeparateHint')}
+            onClick={() => {
+              const dom = editor.view.nodeDOM(picked.pos)
+              const img =
+                dom instanceof HTMLImageElement
+                  ? dom
+                  : (dom as HTMLElement | null)?.querySelector?.('img')
+              const tr = separateTr(editor.state, picked.pos, img?.naturalWidth ?? 0)
+              if (tr) editor.view.dispatch(tr.scrollIntoView())
+            }}
+          >
+            {tx('imageSeparate')}
           </button>
         ) : null}
         <label className="wp-img-bar-field">

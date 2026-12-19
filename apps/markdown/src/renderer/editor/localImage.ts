@@ -7,7 +7,7 @@ import { clipboardPictureIsRendering } from '@genoffice/ui/clipboard-picture'
 import { MAX_PASTED_IMAGE_BYTES } from '../../shared/ipc'
 import { t } from '../i18n/locale'
 import { showToast } from '../components/toast-bus'
-import { imageDisplay } from '@wordpad2/manuscript' // wordpad2 fork
+import { imageDisplay, parseLayers } from '@wordpad2/manuscript' // wordpad2 fork
 import { getImageHostConfig } from '../imageHostCache'
 
 /** Directory of the open .md file; relative image paths resolve against it for display */
@@ -247,6 +247,13 @@ export const LocalImage = Image.extend({
             ...(shown.width ? { style: `width: ${shown.width}px` } : {}),
           }
         },
+      },
+      // wordpad2 fork: a merged picture's record of its originals (`wp-layers …`) is no tooltip
+      title: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('title'),
+        renderHTML: (attrs) =>
+          attrs.title == null || parseLayers(String(attrs.title)) ? {} : { title: String(attrs.title) },
       },
     }
   },

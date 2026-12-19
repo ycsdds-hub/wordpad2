@@ -3,9 +3,10 @@
 import { useMemo, useRef } from 'react'
 import type { Editor } from '@tiptap/core'
 import type { ManuscriptBridge } from '../../shared/manuscript-ipc'
-import { changeImageAlt, parseImageAlt, type ProjectStore } from '@wordpad2/manuscript'
+import { changeImageAlt, parseImageAlt, type Layer, type ProjectStore } from '@wordpad2/manuscript'
 import { bumpImageVersion, shownImageSrc } from '../editor/localImage'
 import { NEW_DRAWING, saveDrawingFile } from './drawings'
+import { layersOf, setLayers } from './pasteImages'
 import { PaintWindow } from './PaintWindow'
 import { storeFromBridge } from './session'
 import { useManuscriptText } from './strings'
@@ -14,6 +15,8 @@ import { useManuscriptText } from './strings'
 export interface PaintTarget {
   src: string
   pos: number
+  /** a picture file laid on top to place (앞 그림 안에 넣기) */
+  stamp?: string
 }
 
 /** the position of the picture with this file, the one nearest `near` */
@@ -136,11 +139,52 @@ export function ManuscriptPaint(props: {
     }
   }
 
+  // a laid-on picture placed: the first time, the picture before it is kept as the base drawing;
+  // the record of the originals goes in the picture's title (one change after another)
+  const layering = useRef<Promise<void>>(Promise.resolve())
+  const onLayer = (before: Blob, layer: Layer) => {
+    layering.current = layering.current.then(async () => {
+      try {
+        const pos = findImagePos(editor, current.current, target.pos)
+        const node = pos === null ? null : editor.state.doc.nodeAt(pos)
+        if (!node || editor.isDestroyed) return
+        const cur = layersOf(node)
+        let base = cur?.base ?? null
+        if (!base) {
+          const bitmap = await createImageBitmap(before)
+          const size = { width: bitmap.width, height: bitmap.height }
+          bitmap.close()
+          base = await saveDrawingFile(store, null, new Uint8Array(await before.arrayBuffer()), size)
+        }
+        if (editor.isDestroyed) return
+        // read again: the picture may have been saved meanwhile
+        const now = findImagePos(editor, current.current, target.pos)
+        const nowNode = now === null ? null : editor.state.doc.nodeAt(now)
+        const items = [...(nowNode ? (layersOf(nowNode)?.items ?? []) : (cur?.items ?? [])), layer]
+        setLayers(editor, current.current, { base, items })
+      } catch (err) {
+        console.warn('[wordpad2] merged picture record not saved:', err)
+      }
+    })
+  }
+  const stamp = target.stamp
+  const stampProp = stamp
+    ? {
+        file: stamp,
+        load: async () => {
+          const bytes = await store.readBytes(stamp)
+          return bytes ? new Blob([bytes as BlobPart]) : null
+        },
+      }
+    : undefined
+
   return (
     <PaintWindow
       load={load}
       blank={NEW_DRAWING}
       save={save}
+      stamp={stampProp}
+      onLayer={onLayer}
       onClose={() => {
         props.onClose()
         editor.view.focus()
