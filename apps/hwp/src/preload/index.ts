@@ -123,6 +123,7 @@ const api: HwpApi = {
   consumePending: () => ipcRenderer.invoke(HWP_CHANNELS.consumePending),
   fontFileReads: () => ipcRenderer.invoke(HWP_CHANNELS.fontFileReads),
   readFontNames: (faces) => ipcRenderer.invoke(HWP_CHANNELS.fontNames, faces),
+  allowedFontNames: () => ipcRenderer.invoke(HWP_CHANNELS.allowedFonts), // wordpad2 fork
   isHeadlessExport: () => ipcRenderer.invoke(HWP_CHANNELS.isHeadlessExport),
   untitledCopy: () => ipcRenderer.invoke(HWP_CHANNELS.untitledCopy),
   readFile: (path) => ipcRenderer.invoke(HWP_CHANNELS.readFile, path),

@@ -460,3 +460,61 @@ export function isEngineFontAlias(name) {
 export function engineAliasTarget(name) {
   return isEngineFontAlias(name) ? name.replace(ENGINE_FONT_ALIAS, '') : null
 }
+
+// wordpad2 fork: the font lists offer only the PC's OS fonts and free fonts (SIL OFL,
+// Apache, Nanum, Google Fonts), as the main process reads them from the font files
+// (@genoffice/font-metrics allowedFontNames). A document that names another font still
+// shows; the lists only stop offering it.
+
+/** @type {Set<string> | null} normalized names; null while the host has not answered */
+let offered = null
+/** @type {Promise<void> | null} */
+let offeredLoad = null
+
+/** Like font-metrics' norm: NFKC, lower case, no spaces, hyphens or underscores. */
+export function fontKey(name) {
+  return String(name ?? '').normalize('NFKC').toLowerCase().replace(/[\s\-_]/g, '')
+}
+
+function defaultAllowedReader() {
+  try {
+    const fn = globalThis.parent?.hwpApi?.allowedFontNames
+    return typeof fn === 'function' ? () => fn() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Asks the host once which fonts may be offered. Without a host (the studio on its own in
+ * a browser) every font is offered.
+ * @param {null | (() => Promise<unknown>)} [reader]
+ */
+export function loadOfferedFonts(reader = defaultAllowedReader()) {
+  if (!reader) {
+    offered = null
+    return Promise.resolve()
+  }
+  offeredLoad ??= Promise.resolve()
+    .then(() => reader())
+    .then((names) => {
+      offered = new Set(Array.isArray(names) ? names.filter((n) => typeof n === 'string').map(fontKey) : [])
+    })
+    .catch((error) => {
+      console.warn('[pc-fonts] Offered font list not read; no PC font is offered:', error)
+      offered = new Set()
+    })
+  return offeredLoad
+}
+
+/** Whether a font list may offer this font. */
+export function fontOffered(name) {
+  if (offered === null) return !defaultAllowedReader()
+  return offered.has(fontKey(name))
+}
+
+/** Test hook: forget the host's answer. */
+export function resetOfferedFonts() {
+  offered = null
+  offeredLoad = null
+}

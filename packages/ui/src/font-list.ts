@@ -19,7 +19,7 @@ import {
  * lives in the i18n locale dictionary (packages/i18n/src/font-names.ts).
  */
 const LATIN = [
-  'Aptos',
+  // 'Aptos', 'Garamond': Office fonts, not Windows' (wordpad2 fork: only OS and free fonts)
   'Calibri',
   'Calibri Light',
   'Arial',
@@ -28,7 +28,6 @@ const LATIN = [
   'Verdana',
   'Tahoma',
   'Cambria',
-  'Garamond',
   'Trebuchet MS',
   'Segoe UI',
   'Courier New',
@@ -184,6 +183,8 @@ export interface FontFamilyInfo {
   readonly ko?: string
   /** the font covers Hangul */
   readonly hangul: boolean
+  /** wordpad2 fork: neither an OS font nor under a free licence: never offered */
+  readonly blocked?: true
 }
 
 /** Keyed by the enumerated family name; families that are not Korean have no entry. */

@@ -630,6 +630,8 @@ export interface MarkdownApi {
   ): Promise<{ ok: boolean; error?: string }>
   finishImageExport(id: string, success: boolean): Promise<ExportResult>
   getLanguage(): Promise<Lang>
+  /** wordpad2 fork: Korean names and which PC fonts may be offered (registered by the docs module) */
+  fontFamilyInfo(families: readonly string[]): Promise<ReadonlyArray<readonly [string, { ko?: string; hangul: boolean; blocked?: true }]>>
   onLanguageChanged(handler: (lang: Lang) => void): () => void
   getTheme(): Promise<UiTheme>
   onThemeChanged(handler: (theme: UiTheme) => void): () => void

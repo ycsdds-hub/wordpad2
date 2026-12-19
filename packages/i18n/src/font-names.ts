@@ -22,9 +22,7 @@ export const SIMPLIFIED_CJK_FAMILIES: readonly string[] = [
   'PingFang SC',
   'Songti SC',
   'Kaiti SC',
-  '仿宋_GB2312',
-  '楷体_GB2312',
-  '方正小标宋简体',
+  // '仿宋_GB2312', '楷体_GB2312', '方正小标宋简体': neither Windows' nor free (wordpad2 fork)
   'Noto Sans SC',
   'Noto Serif SC',
 ]

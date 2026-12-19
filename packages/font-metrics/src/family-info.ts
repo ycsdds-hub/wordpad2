@@ -14,12 +14,22 @@ import {
   readTableDir,
   scannedFontFiles,
 } from './sfnt'
+import {
+  familyAllowed,
+  isFreeLicense,
+  isKnownFreeFamily,
+  isOsFontPath,
+  isWindowsFamily,
+  parseLicenseText,
+} from './font-license' // wordpad2 fork
 
 export interface FamilyInfo {
   /** Korean family name (name table, Windows langID 0x0412) when the font carries one */
   ko?: string
   /** the font declares Hangul coverage, or carries a Korean name */
   hangul: boolean
+  /** wordpad2 fork: neither an OS font nor under a free licence, so the pickers leave it out */
+  blocked?: true
 }
 
 const KOREAN_LANG_ID = 0x0412
@@ -150,7 +160,14 @@ export function resolveFamilyInfo(
   return out
 }
 
-function scanFile(path: string, faces: FaceFamily[], seen: Set<string>): void {
+// wordpad2 fork: normalized family spellings of the free and OS fonts, filled by the scan
+interface Scan {
+  faces: FaceFamily[]
+  allowed: Set<string>
+  allowedNames: Set<string>
+}
+
+function scanFile(path: string, faces: FaceFamily[], seen: Set<string>, scan?: Scan): void {
   let fd: number
   try {
     fd = openSync(path, 'r')
@@ -164,6 +181,17 @@ function scanFile(path: string, faces: FaceFamily[], seen: Set<string>): void {
       const name = readTable(fd, tables, 'name', 1 << 20)
       if (!name) continue
       const hangul = declaresHangul(readTable(fd, tables, 'OS/2', 512))
+      if (scan) {
+        // wordpad2 fork
+        const records = parseFamilyNames(name)
+        const free = isOsFontPath(path) || isFreeLicense(parseLicenseText(name))
+        if (free || records.some((r) => isWindowsFamily(r.name) || isKnownFreeFamily(r.name))) {
+          for (const r of records) {
+            scan.allowed.add(norm(r.name))
+            scan.allowedNames.add(r.name)
+          }
+        }
+      }
       for (const f of faceFamilies(parseFamilyNames(name), hangul)) {
         // the faces of one family repeat the same spellings
         const key = `${f.name}\0${f.ko ?? ''}\0${f.hangul}`
@@ -179,26 +207,27 @@ function scanFile(path: string, faces: FaceFamily[], seen: Set<string>): void {
   }
 }
 
-let scan: Promise<FaceFamily[]> | null = null
+let scan: Promise<Scan> | null = null // wordpad2 fork: with the allowed names
 let scanGeneration = -1
 
 /** Scanned once per process (fonts installed later show up after a restart), yielding
  * between batches: the whole scan is ~0.5s of small reads, too long for one main-process turn.
  * Naming the app's own font folders (configureExtraFontDirs) starts it over. */
-function installedFaces(): Promise<FaceFamily[]> {
+function installedScan(): Promise<Scan> {
   if (scanGeneration !== fontDirsGeneration()) {
     scan = null
     scanGeneration = fontDirsGeneration()
   }
   scan ??= (async () => {
-    const faces: FaceFamily[] = []
+    const result: Scan = { faces: [], allowed: new Set(), allowedNames: new Set() }
+    const faces = result.faces
     const seen = new Set<string>()
     let n = 0
     for (const path of scannedFontFiles()) {
-      scanFile(path, faces, seen)
+      scanFile(path, faces, seen, result)
       if (++n % 16 === 0) await new Promise<void>((r) => setImmediate(r))
     }
-    return faces
+    return result
   })()
   return scan
 }
@@ -212,5 +241,20 @@ export async function familyInfoFor(families: unknown): Promise<Array<[string, F
   const names = families
     .filter((f): f is string => typeof f === 'string' && f.length <= MAX_FAMILY_CHARS)
     .slice(0, MAX_FAMILIES)
-  return resolveFamilyInfo(names, await installedFaces())
+  const { faces, allowed } = await installedScan()
+  // wordpad2 fork: mark the families the pickers must not offer
+  const out = resolveFamilyInfo(names, faces)
+  const byName = new Map(out)
+  for (const family of names) {
+    if (familyAllowed(family, allowed)) continue
+    const info = byName.get(family)
+    if (info) info.blocked = true
+    else out.push([family, { hangul: false, blocked: true }])
+  }
+  return out
+}
+
+/** wordpad2 fork: every spelling of the PC's free and OS fonts, for pickers that list names (HWP). */
+export async function allowedFontNames(): Promise<string[]> {
+  return [...(await installedScan()).allowedNames]
 }

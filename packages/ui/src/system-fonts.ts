@@ -87,16 +87,19 @@ export function createSystemFontSource(
   }
 
   async function run(): Promise<boolean> {
+    // wordpad2 fork: the PC's fonts are listed only once the main process has said which
+    // of them are OS or free fonts (FontFamilyInfo.blocked); the others are never offered
     const families = await queryFamilies()
-    if (families.length > 0) publish({ families, info: fonts.info })
     let info: FontFamilyInfoMap = fonts.info
     try {
       info = new Map(await familyInfo(families))
     } catch {
-      // without the Korean names the list still works
+      // without the main process's answer no PC font is offered
+      return false
     }
-    publish({ families: families.length > 0 ? families : fonts.families, info })
-    return families.length > 0
+    const offered = families.filter((family) => !info.get(family)?.blocked)
+    publish({ families: offered.length > 0 ? offered : fonts.families, info })
+    return offered.length > 0
   }
 
   const load = () => {

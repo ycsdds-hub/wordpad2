@@ -27,7 +27,7 @@ import {
   imageSaveDialogSpec,
 } from '@genoffice/electron-utils/print-arranged'
 import { hwpToText } from '@genoffice/file-parse'
-import { localFontNamesFor } from '@genoffice/font-metrics'
+import { allowedFontNames, localFontNamesFor } from '@genoffice/font-metrics' // wordpad2 fork: allowedFontNames
 import { getUiLang } from '@genoffice/i18n'
 import { registerHwpAttachmentIpc } from './attachments-ipc'
 import { registerHwpImageIpc } from './ai-image'
@@ -908,6 +908,7 @@ function registerHwpIpc(): void {
   // per-face SFNT metadata read from disk in main so the renderer does not call FontData.blob()
   // across every installed font (#488, #591)
   ipcMain.handle(HWP_CHANNELS.fontNames, (_e, faces: unknown) => localFontNamesFor(faces))
+  ipcMain.handle(HWP_CHANNELS.allowedFonts, () => allowedFontNames()) // wordpad2 fork
   ipcMain.handle(HWP_CHANNELS.consumePending, (e) => {
     noteHwpPathConsumed(e.sender.id)
     return openPathByWc.get(e.sender.id) ?? null

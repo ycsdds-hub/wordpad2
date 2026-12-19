@@ -45,7 +45,8 @@ describe('createSystemFontSource', () => {
     expect(source.get().families).toEqual(['Arial', 'Malgun Gothic'])
   })
 
-  it('lists the families before the main process answers with the Korean names', async () => {
+  // wordpad2 fork: the PC's fonts wait for the main process, which says which may be offered
+  it('lists the families once the main process has answered', async () => {
     const info = deferred<Array<[string, { ko: string; hangul: boolean }]>>()
     const source = createSystemFontSource(() => info.promise, {
       queryLocalFonts: async () => [{ family: 'NanumGothic' }],
@@ -54,12 +55,21 @@ describe('createSystemFontSource', () => {
     source.subscribe(() => seen.push([...source.get().families]))
     source.load()
     await settle()
-    expect(source.get().families).toEqual(['NanumGothic'])
-    expect(source.get().info.size).toBe(0)
+    expect(source.get().families).toEqual([])
     info.resolve([['NanumGothic', { ko: '나눔고딕', hangul: true }]])
     await settle()
     expect(source.get().info.get('NanumGothic')?.ko).toBe('나눔고딕')
-    expect(seen).toEqual([['NanumGothic'], ['NanumGothic']])
+    expect(seen).toEqual([['NanumGothic']])
+  })
+
+  it('leaves out the families the main process blocks (wordpad2 fork)', async () => {
+    const source = createSystemFontSource(
+      async () => [['Yes Gothic', { hangul: true, blocked: true }]] as Array<[string, { hangul: boolean; blocked?: true }]>,
+      { queryLocalFonts: async () => [{ family: 'Arial' }, { family: 'Yes Gothic' }] },
+    )
+    source.load()
+    await settle()
+    expect(source.get().families).toEqual(['Arial'])
   })
 
   it('waits for a hidden page to be shown, since the enumeration refuses a hidden page', async () => {
@@ -129,7 +139,8 @@ describe('createSystemFontSource', () => {
     })
     failing.load()
     await settle()
-    expect(failing.get().families).toEqual(['Arial'])
+    // wordpad2 fork: without the main process's answer no PC font is offered
+    expect(failing.get().families).toEqual([])
   })
 
   it('runs the start-up load when the page is idle', async () => {

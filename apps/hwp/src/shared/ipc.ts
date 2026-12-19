@@ -34,6 +34,7 @@ export const HWP_CHANNELS = {
   fontFileReads: 'hwp:font-file-reads',
   /** invoke(faces) → Array<HwpFontNames | null>: per-face SFNT metadata read in main */
   fontNames: 'hwp:font-names',
+  allowedFonts: 'hwp:allowed-fonts', // wordpad2 fork
   /** invoke → boolean: whether this view is a hidden `--headless-export` window */
   isHeadlessExport: 'hwp:is-headless-export',
   /** invoke → `{ name, format } | null`: the pending path is an untitled copy (spec 5.7) */
@@ -930,6 +931,8 @@ export interface HwpApi {
   fontFileReads?(): Promise<number | null>
   /** Per-face SFNT name/style metadata read from disk in main (avoids renderer FontData.blob()). */
   readFontNames?(faces: readonly HwpFontFaceQuery[]): Promise<Array<HwpFontNames | null>>
+  /** wordpad2 fork: every spelling of the PC's OS and free fonts, the only ones the font lists offer */
+  allowedFontNames?(): Promise<string[]>
   /** Whether this view is a hidden `--headless-export` window (does not consume the export path). */
   isHeadlessExport?(): Promise<boolean>
   /** the pending path is an untitled copy (a skill template's): its name and format; null otherwise */

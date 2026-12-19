@@ -1025,6 +1025,9 @@ describe('the studio source the build fetched', () => {
     'src/view/ruler.ts',
     'src/view/ruler-pin-geometry.ts',
     'src/plugin/host.ts',
+    // wordpad2 fork: the free-font patches
+    'src/ui/char-shape-dialog.ts',
+    'src/ui/options-dialog.ts',
   ].map((file) => join(studio, file))
 
   // only where a build has fetched it; a fresh checkout has nothing to look at

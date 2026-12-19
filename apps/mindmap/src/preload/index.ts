@@ -85,6 +85,7 @@ const core: MindmapCoreApi = {
   readLinkPreview: (url) => ipcRenderer.invoke(MINDMAP_CHANNELS.readLinkPreview, url),
   onMenuCommand: (handler) => listen<[MindmapMenuCommand]>(MINDMAP_CHANNELS.menuCommand, handler),
   getLanguage: () => ipcRenderer.invoke(APP_CHANNELS.getLanguage),
+  fontFamilyInfo: (families) => ipcRenderer.invoke('app:font-family-info', families), // wordpad2 fork
   onLanguageChanged: (handler) => listen<[Lang]>(APP_CHANNELS.languageChanged, handler),
   getTheme: () => ipcRenderer.invoke(APP_CHANNELS.getTheme),
   onThemeChanged: (handler) => listen<[UiTheme]>(APP_CHANNELS.themeChanged, handler),

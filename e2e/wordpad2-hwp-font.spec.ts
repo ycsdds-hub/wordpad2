@@ -59,6 +59,10 @@ test('HWP font menu and size box work by mouse', async () => {
     await fontName.click()
     const menu = frame.locator('.font-picker-menu')
     await expect(menu.locator('.font-picker-category.active')).toHaveText('모든 글꼴')
+    // only OS and free fonts: no ◆ font sets, no 함초롬, no document-font or font-set tab
+    await expect(menu.locator('.font-picker-category')).toHaveText(['모든 글꼴', '현재 글꼴', '시스템 글꼴'])
+    const offered = await menu.locator('.font-picker-option').allTextContents()
+    expect(offered.filter((name) => name.includes('◆') || name.includes('함초롬'))).toEqual([])
     await menu.locator('.font-picker-option', { hasText: /^맑은 고딕$/ }).first().click()
     await caretInText()
     await expect(fontName).toHaveValue('맑은 고딕')

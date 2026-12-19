@@ -17,7 +17,8 @@ import {
 } from '@genoffice/ui'
 import { safeFontFamily } from './map/style-values'
 
-const source = createSystemFontSource(async () => [])
+// wordpad2 fork: the main process says which PC fonts may be offered
+const source = createSystemFontSource((families) => window.mindmapApi.fontFamilyInfo(families))
 
 /** Starts reading the PC's fonts when the first list mounts; every list of the page shares them. */
 export function useSystemFonts(): SystemFonts & { readonly load: () => void } {

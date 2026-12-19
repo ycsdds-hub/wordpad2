@@ -210,6 +210,7 @@ const api: MarkdownApi = {
   finishImageExport: (id, success) =>
     ipcRenderer.invoke(MARKDOWN_CHANNELS.finishImageExport, id, success),
   getLanguage: () => ipcRenderer.invoke(MARKDOWN_CHANNELS.getLanguage),
+  fontFamilyInfo: (families) => ipcRenderer.invoke('app:font-family-info', families), // wordpad2 fork
   onLanguageChanged: (handler) => {
     const listener = (_e: Electron.IpcRendererEvent, lang: Lang) => handler(lang)
     ipcRenderer.on(MARKDOWN_CHANNELS.languageChanged, listener)

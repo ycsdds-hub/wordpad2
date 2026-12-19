@@ -191,6 +191,11 @@
  *   underlines such a name, with a tooltip saying the file keeps the font's name
  *   (studio-plugin/pc-fonts.mjs, in the words the app gives).
  *
+ * studio-wordpad2-free-fonts, -local, -dialog, -options, -load (wordpad2 fork)
+ *   The font lists offer only the PC's OS fonts and free fonts (SIL OFL, Apache, Nanum,
+ *   Google Fonts), which the main process reads from the font files; the document's other
+ *   fonts, 함초롬 and the ◆ font sets (대표 글꼴) are no longer offered.
+ *
  * studio-equation-fonts, studio-equation-fonts-subst
  *   Hancom's equation fonts are written in private code points, which mean nothing in the
  *   font the substitution would put in their place while the PC's fonts are not known yet
@@ -2518,6 +2523,117 @@ const PATCHES = {
       },
     ],
   },
+  // wordpad2 fork: the font lists offer only the PC's OS fonts and free fonts (decided by the
+  // main process from the font files, studio-plugin/pc-fonts.mjs fontOffered); the document's
+  // other fonts and the ◆ font sets (대표 글꼴) are no longer offered, and 함초롬 (a Hancom
+  // font, neither) leaves the base list. A document that names such a font still shows.
+  'studio-wordpad2-free-fonts': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/,
+    edits: [
+      {
+        find: "import { getLocalFonts } from '@/core/local-fonts';",
+        replace: [
+          "import { getLocalFonts } from '@/core/local-fonts';",
+          `import { fontOffered } from '${PC_FONTS_MODULE}'; // wordpad2 fork`,
+        ].join('\n'),
+      },
+      {
+        find: "const BASE_FONTS = ['함초롬바탕', '함초롬돋움', '맑은 고딕', '나눔고딕', '바탕', '돋움', '궁서'];",
+        replace: "const BASE_FONTS = ['맑은 고딕', '나눔고딕', '바탕', '돋움', '궁서']; // wordpad2 fork: no 함초롬",
+      },
+      {
+        find: [
+          "  { id: 'document', label: t('dialog.toolbar.label.x59330b') },",
+          "  { id: 'fontSets', label: t('dialog.toolbar.label.xfef286') },",
+        ].join('\n'),
+        replace: '  // wordpad2 fork: no document-font or font-set (◆) tabs',
+      },
+      {
+        find: [
+          "    const current = this.fontName.value && !this.fontName.value.startsWith('__fontset__')",
+          '      ? [{ value: this.fontName.value, label: this.fontName.value }]',
+          '      : [];',
+          '    const documentFonts = this.fontMenuDocumentFonts.map(name => ({ value: name, label: name }));',
+          '    const baseFonts = BASE_FONTS.map(name => ({ value: name, label: name }));',
+          '    const fontSets = userSettings.getAllFontSets().map(fontSet => ({',
+          '      value: `__fontset__${fontSet.name}`,',
+          '      label: `◆ ${fontSet.name}`,',
+          '    }));',
+        ].join('\n'),
+        replace: [
+          '    // wordpad2 fork: only offered fonts, no document fonts, no ◆ font sets',
+          "    const current = this.fontName.value && !this.fontName.value.startsWith('__fontset__') && fontOffered(this.fontName.value)",
+          '      ? [{ value: this.fontName.value, label: this.fontName.value }]',
+          '      : [];',
+          '    const documentFonts: FontMenuEntry[] = [];',
+          '    const baseFonts = BASE_FONTS.filter(name => fontOffered(name)).map(name => ({ value: name, label: name }));',
+          '    const fontSets: FontMenuEntry[] = [];',
+        ].join('\n'),
+      },
+      {
+        find: '    const fontSets = userSettings.getAllFontSets().sort((left, right) => compareFontNames(left.name, right.name));',
+        replace: '    const fontSets: FontSet[] = []; // wordpad2 fork: no ◆ font sets',
+      },
+    ],
+  },
+  'studio-wordpad2-free-fonts-local': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]core[\\/]local-fonts\.ts$/,
+    edits: [
+      {
+        find: "import { setRawCanvasFont } from './canvas-font-raw.ts';",
+        replace: [
+          "import { setRawCanvasFont } from './canvas-font-raw.ts';",
+          `import { fontOffered as ieumFontOffered } from '${PC_FONTS_MODULE}'; // wordpad2 fork`,
+        ].join('\n'),
+      },
+      {
+        find: '  return normalizeFamilies(getLocalFontRecords(options).map(record => record.displayName));',
+        replace:
+          '  return normalizeFamilies(getLocalFontRecords(options).map(record => record.displayName)).filter(name => ieumFontOffered(name)); // wordpad2 fork',
+      },
+    ],
+  },
+  'studio-wordpad2-free-fonts-dialog': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]char-shape-dialog\.ts$/,
+    edits: [
+      {
+        find: "import { getLocalFonts } from '@/core/local-fonts';",
+        replace: [
+          "import { getLocalFonts } from '@/core/local-fonts';",
+          `import { fontOffered } from '${PC_FONTS_MODULE}'; // wordpad2 fork`,
+        ].join('\n'),
+      },
+      {
+        find: '  const fonts = Array.from(REGISTERED_FONTS).sort(compareFontNames);',
+        replace: '  const fonts = Array.from(REGISTERED_FONTS).filter(name => fontOffered(name)).sort(compareFontNames); // wordpad2 fork',
+      },
+    ],
+  },
+  'studio-wordpad2-free-fonts-options': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]options-dialog\.ts$/,
+    edits: [
+      {
+        find: '    panel.appendChild(fontSetSection);',
+        replace: '    // wordpad2 fork: no ◆ font sets, so no place to edit them',
+      },
+    ],
+  },
+  'studio-wordpad2-free-fonts-load': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]main\.ts$/,
+    edits: [
+      {
+        find: "import { setLinkHostHandler } from './core/link-navigation';",
+        replace: [
+          "import { setLinkHostHandler } from './core/link-navigation';",
+          `import { loadOfferedFonts } from '${PC_FONTS_MODULE}'; // wordpad2 fork`,
+        ].join('\n'),
+      },
+      {
+        find: '    setupEventListeners();',
+        replace: ['    setupEventListeners();', '    void loadOfferedFonts(); // wordpad2 fork'].join('\n'),
+      },
+    ],
+  },
   // wordpad2 fork: the font menu opens on all fonts (its document tab showed only the
   // document's two 함초롬 fonts, which read as "the font cannot be changed"), and a typed size
   // applies when the box is left by a click in the text or Tab, not only on Enter
@@ -4763,6 +4879,11 @@ export const STUDIO_PATCHES = /** @type {const} */ ([
   'studio-font-alias-cache',
   'studio-missing-font-marks',
   'studio-wordpad2-font-ui', // wordpad2 fork
+  'studio-wordpad2-free-fonts', // wordpad2 fork
+  'studio-wordpad2-free-fonts-local', // wordpad2 fork
+  'studio-wordpad2-free-fonts-dialog', // wordpad2 fork
+  'studio-wordpad2-free-fonts-options', // wordpad2 fork
+  'studio-wordpad2-free-fonts-load', // wordpad2 fork
   'studio-equation-fonts',
   'studio-equation-fonts-subst',
   'studio-hancom-object-drag',

@@ -461,6 +461,8 @@ export interface MindmapCoreApi {
   /** Commands from the menu (undo, redo, zoom, …) */
   onMenuCommand(handler: (command: MindmapMenuCommand) => void): () => void
   getLanguage(): Promise<Lang>
+  /** wordpad2 fork: Korean names and which PC fonts may be offered (registered by the docs module) */
+  fontFamilyInfo(families: readonly string[]): Promise<ReadonlyArray<readonly [string, { ko?: string; hangul: boolean; blocked?: true }]>>
   onLanguageChanged(handler: (lang: Lang) => void): () => void
   getTheme(): Promise<UiTheme>
   onThemeChanged(handler: (theme: UiTheme) => void): () => void

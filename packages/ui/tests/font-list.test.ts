@@ -57,13 +57,14 @@ describe('partitionFontFamilies', () => {
   it('keeps a localized candidate the machine reports under its English name', () => {
     // a Windows outside the CJK locales: SimSun is enumerated, the localized name is not
     const songti = candidateFor('SimSun')
-    const fangsongGb = candidateFor('FangSong_GB2312')
+    // wordpad2 fork: the _GB2312 fonts are no candidates any more (neither Windows' nor free)
+    const kaiti = candidateFor('KaiTi')
     const { builtin } = partitionFontFamilies(
-      [songti, fangsongGb, 'PingFang SC'],
-      ['SimSun', 'FangSong_GB2312', 'Arial'],
+      [songti, kaiti, 'PingFang SC'],
+      ['SimSun', 'KaiTi', 'Arial'],
     )
     expect(builtin).toContain(songti)
-    expect(builtin).toContain(fangsongGb)
+    expect(builtin).toContain(kaiti)
     // …while a family the machine genuinely lacks still drops out
     expect(builtin).not.toContain('PingFang SC')
   })

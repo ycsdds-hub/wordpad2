@@ -54,7 +54,8 @@ export function applyEditorFont(
   }
 }
 
-const source = createSystemFontSource(async () => [])
+// wordpad2 fork: the main process says which PC fonts may be offered
+const source = createSystemFontSource((families) => window.markdownApi.fontFamilyInfo(families))
 
 /** Starts reading the PC's fonts when the picker mounts. */
 export function useSystemFonts(): SystemFonts & { readonly load: () => void } {
