@@ -690,3 +690,12 @@
   overflow: hidden;
   outline: none;
 }
+
+/* wordpad2 fork: the paste options bar under a picture just pasted */
+.wp-img-bar-label {
+  color: var(--text-muted);
+}
+.wp-img-bar-btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

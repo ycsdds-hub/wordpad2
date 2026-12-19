@@ -75,6 +75,7 @@ import { OutlinePane } from './components/OutlinePane'
 // wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
 import { ManuscriptPane } from './manuscript/ManuscriptPane'
 import { ImageBar } from './manuscript/ImageBar' // wordpad2 fork
+import { ChapterPaste } from './manuscript/ChapterPaste' // wordpad2 fork
 import { ManuscriptPaint, insertDrawing, type PaintTarget } from './manuscript/ManuscriptPaint' // wordpad2 fork
 import { storeFromBridge } from './manuscript/session' // wordpad2 fork
 import { useManuscriptChapters, useManuscriptPaneState } from './manuscript/useManuscriptChapters'
@@ -1774,6 +1775,12 @@ export default function App() {
           editor={editor}
           enabled={inChapter && !paintTarget}
           onPaint={(pos, src) => setPaintTarget({ pos, src })}
+        />
+        {/* wordpad2 fork: pictures pasted into a chapter go to the manuscript's assets/ */}
+        <ChapterPaste
+          editor={editor}
+          bridge={window.wordpad2Manuscript}
+          enabled={inChapter && !paintTarget}
         />
         {editor && paintTarget && window.wordpad2Manuscript ? (
           <ManuscriptPaint

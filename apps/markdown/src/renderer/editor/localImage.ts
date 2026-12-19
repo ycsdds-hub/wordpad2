@@ -117,6 +117,18 @@ const EXT_BY_MIME: Record<string, string> = {
   'image/gif': 'gif',
 }
 
+/**
+ * wordpad2 fork: while a manuscript chapter is open, its pasted and dropped pictures go to the
+ * manuscript's assets/ (and assets.json) instead; `pos` is where a drop landed.
+ */
+type ChapterPictures = (files: File[], pos?: number) => void
+let chapterPictures: ChapterPictures | null = null
+export function setChapterPictureHandler(handler: ChapterPictures | null): void {
+  chapterPictures = handler
+}
+const pictureFilesIn = (data: DataTransfer | null): File[] =>
+  Array.from(data?.files ?? []).filter((f) => f.type.startsWith('image/'))
+
 function imageFileIn(data: DataTransfer | null): File | null {
   for (const file of data?.files ?? []) {
     if (EXT_BY_MIME[file.type]) return file
@@ -271,6 +283,12 @@ export const LocalImage = Image.extend({
               clipboardPictureIsRendering(data.getData('text/html'), data.getData('text/plain'))
             )
               return false
+            // wordpad2 fork: a manuscript chapter keeps its pictures in the manuscript
+            const chapterFiles = chapterPictures ? pictureFilesIn(data) : []
+            if (chapterPictures && chapterFiles.length) {
+              chapterPictures(chapterFiles)
+              return true
+            }
             const file = imageFileIn(data)
             if (!file) return false
             void persistAndInsert(editor, file, view.state.selection.from)
@@ -278,6 +296,15 @@ export const LocalImage = Image.extend({
           },
           handleDrop(view, event, _slice, moved) {
             if (moved) return false
+            // wordpad2 fork: a manuscript chapter keeps its pictures in the manuscript
+            const chapterFiles = chapterPictures ? pictureFilesIn(event.dataTransfer) : []
+            if (chapterPictures && chapterFiles.length) {
+              chapterPictures(
+                chapterFiles,
+                view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos,
+              )
+              return true
+            }
             const file = imageFileIn(event.dataTransfer)
             if (!file) return false
             const pos =

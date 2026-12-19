@@ -13,3 +13,4 @@ export * from './store'
 export * from './project'
 export * from './imageAlt'
 export * from './assets' // wordpad2 fork
+export * from './imagePaste' // wordpad2 fork

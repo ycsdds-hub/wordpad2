@@ -8,6 +8,7 @@ import {
   parseAssets,
   serializeAssets,
   type Asset,
+  type AssetKind,
   type AssetList,
   type ProjectStore,
 } from '@wordpad2/manuscript'
@@ -49,17 +50,49 @@ export function saveDrawingFile(
       await store.write(ASSETS_FILE, serializeAssets({ assets }))
       return listed.file
     }
-    const id = newAssetId()
-    const asset: Asset = {
-      id,
-      name: nextAssetName(list, '그림판'),
-      file: assetFileFor(id, 'png'),
-      width: Math.max(1, Math.round(size.width)),
-      height: Math.max(1, Math.round(size.height)),
-      kind: 'drawing',
-    }
+    const asset = newAsset(list, 'png', size, true)
     await store.writeBytes(asset.file, png)
     await store.write(ASSETS_FILE, serializeAssets({ assets: [...list.assets, asset] }))
     return asset.file
+  })
+}
+
+/** a new entry: "그림판 N" (a drawing, always PNG) or "그림 N" (a pasted picture as it came) */
+function newAsset(
+  list: AssetList,
+  kind: AssetKind,
+  size: { width: number; height: number },
+  drawing: boolean,
+): Asset {
+  const id = newAssetId()
+  return {
+    id,
+    name: nextAssetName(list, drawing ? '그림판' : '그림'),
+    file: assetFileFor(id, kind),
+    width: Math.max(1, Math.round(size.width)),
+    height: Math.max(1, Math.round(size.height)),
+    ...(drawing ? { kind: 'drawing' as const } : {}),
+  }
+}
+
+/**
+ * Saves a picture pasted or dropped into a chapter the old wordpad way: the original as "그림 N"
+ * (shown in the picture list) and a PNG copy as the drawing "그림판 N", which the chapter shows and
+ * the paint window draws on. Returns the drawing's file.
+ */
+export function savePastedPicture(
+  store: ProjectStore,
+  original: { bytes: Uint8Array; kind: AssetKind },
+  png: Uint8Array,
+  size: { width: number; height: number },
+): Promise<string> {
+  return queued(store, async () => {
+    const list = await readList(store)
+    const kept = newAsset(list, original.kind, size, false)
+    const drawing = newAsset({ assets: [...list.assets, kept] }, 'png', size, true)
+    await store.writeBytes(kept.file, original.bytes)
+    await store.writeBytes(drawing.file, png)
+    await store.write(ASSETS_FILE, serializeAssets({ assets: [...list.assets, kept, drawing] }))
+    return drawing.file
   })
 }

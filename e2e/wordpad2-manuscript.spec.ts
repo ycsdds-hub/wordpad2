@@ -522,6 +522,64 @@ test('a chapter shows its pictures from the manuscript assets/, at the width its
     await expect
       .poll(async () => readFile(chapterFile, 'utf8'), { timeout: 10_000 })
       .toContain(`](${newest.file})`)
+
+    // 2d: paste two pictures at the end of the chapter; each is kept as "그림 N" with a PNG
+    // drawing copy "그림판 N", and the second goes beside the first
+    const before = await listed()
+    await page.locator(`.doc-editor img[src*="${newest.file}"]`).click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.press('Enter')
+    const paste = (w: number, h: number) =>
+      page.evaluate(
+        async ([pw, ph]) => {
+          const c = Object.assign(document.createElement('canvas'), { width: pw, height: ph })
+          const g = c.getContext('2d')!
+          g.fillStyle = '#3366cc'
+          g.fillRect(0, 0, pw, ph)
+          const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'))
+          const data = new DataTransfer()
+          data.items.add(new File([blob], 'pasted.png', { type: 'image/png' }))
+          const target = document.activeElement ?? document.querySelector('.doc-editor')!
+          target.dispatchEvent(
+            new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+          )
+        },
+        [w, h],
+      )
+    const pastedRow = async () => {
+      const text = await readFile(chapterFile, 'utf8')
+      return /!\[그림판\|with-text\]\((assets\/[^)]+\.png)\)!\[그림판\|with-text\]\((assets\/[^)]+\.png)\)/.exec(
+        text,
+      )
+    }
+    await paste(50, 40)
+    const options = page.getByRole('toolbar', { name: '붙여넣기 옵션' })
+    await expect(options).toBeVisible()
+    await paste(60, 30)
+    await expect.poll(async () => Boolean(await pastedRow()), { timeout: 10_000 }).toBe(true)
+    const [, first, second] = (await pastedRow())!
+    const added = (await listed()).slice(before.length)
+    expect(added.map((a) => a.name.replace(/\d+$/, 'N'))).toEqual([
+      '그림 N',
+      '그림판 N',
+      '그림 N',
+      '그림판 N',
+    ])
+    expect(added.filter((a) => a.kind === 'drawing').map((a) => a.file)).toEqual([first, second])
+    expect(pngWidth(await readFile(join(root, second!)))).toBe(60)
+    await expect(options).toBeVisible()
+    await expect(options.getByRole('button', { name: '나란히' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-paste') })
+    // 새 줄에: the last picture takes its own line again; 나란히 puts it back
+    await options.getByRole('button', { name: '새 줄에' }).click()
+    await expect
+      .poll(async () => readFile(chapterFile, 'utf8'), { timeout: 10_000 })
+      .toContain(`![그림판](${second})`)
+    await options.getByRole('button', { name: '나란히' }).click()
+    await expect.poll(async () => (await pastedRow())?.[2], { timeout: 10_000 }).toBe(second)
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript-image')
   }
