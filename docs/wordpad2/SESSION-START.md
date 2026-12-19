@@ -1,0 +1,86 @@
+# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-19)
+
+새 세션은 이 파일부터 읽는다. 그다음 `HANDOFF.md`에서 **"다음에 바로 할 일"** 절만 읽는다.
+나머지 문서(`migration-plan.md`, `DESIGN.md`, `docs/`)는 필요한 절만 `grep -n '^#'`으로 찾아 읽는다. 통째로 읽지 않는다.
+
+## 1. 맨 처음 할 일 (순서대로)
+
+1. 세션 제목을 `YYYY-MM-DD wordpad2 …`로 바꾼다 (`set_session_title`, 사용자 규칙).
+2. 메모리 `wordpad2-project`를 읽는다 (메모리 도구 `memory_read`). Obsidian 현황 노트 `C:\Users\Chan\Desktop\obvault\A folder\Claude\2026-12-18 wordpad2 현황 정리 (이어서 할 때).md`는 **끝 부분 "덧붙임"만** 읽는다.
+3. 저장소 상태를 확인한다: `git fetch -q && git status --short`, 그리고 브랜치마다 로컬과 원격이 같은지 본다.
+4. 할 일을 task list(`update_plan`)에 올리고 시작한다.
+
+## 2. 쓰는 스킬·도구
+
+| 무엇 | 언제 | 메모 |
+| --- | --- | --- |
+| `token-saver` 스킬 | 모든 작업 시작 때 (사용자 공통 규칙) | 화면 확인은 텍스트 우선, 스크린샷은 꼭 필요할 때만. 명령 출력은 필요한 줄만 (`grep`, `tail`, `head`). 답은 짧게 |
+| context-mode (`ctx_execute`, `ctx_search`) | 출력이 크거나 큰 파일을 볼 때 | 4KB가 넘는 Bash·Read 결과는 잘린다. **한 번에 50줄 안쪽**으로 `sed -n a,bp`, 아니면 `ctx_execute`로 답만 출력 |
+| `pstack:poteto-mode` | 여러 파일, 설계를 골라야 할 때, 원인 모를 버그 | `architect`, `tdd`, `why` |
+| `pstack:typescript-best-practices` | TS 코드 쓸 때 | |
+| `ui-ux-pro-max`, `design-system` | 화면 만들 때 | **먼저 저장소 `DESIGN.md`**. 색은 토큰만 쓴다 (`npm run check:theme-colors`) |
+| 메모리 도구 (`memory_*`) | 상태가 바뀔 때 | `memory_str_replace`는 schema 오류가 났다. `memory_append`(if_version 필요)는 됐다 |
+| Obsidian 기록 | 작업 단위마다 | `…\Claude\YYYY-MM-DD 제목.md` (frontmatter title/date/tags/aliases). 같은 날이면 덧붙인다. **지우거나 덮어쓰지 않는다** |
+| `/code-review`, `simplify` | main에 합치기 전 | |
+
+## 3. 꼭 지킬 규칙 (사용자·저장소)
+
+- **사용자의 실제 원고 `C:\Users\Chan\Documents\wordpad`는 절대 건드리지 않는다.** 시험은 사본으로만 한다.
+  - 사본 만들기 (매 세션 새로, scratchpad에):
+    ```bash
+    cp -r /c/Users/Chan/Documents/wordpad "<scratchpad>/ms-copy"
+    ```
+  - 끝나면 원본 `wordpad.json`의 md5가 `409827d350994f7aab793cb40f35dee2` 그대로인지 확인한다.
+- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 지금은 브랜치를 차례로 쌓는다: feat/manuscript → feat/brand-wordpad2 → **feat/paint (작업 브랜치)**.
+- 앱을 끌 때는 내가 띄운 pid만 끈다. 다시 설치하기 전에 사용자가 앱을 켜 두었는지 확인한다 (`Get-CimInstance Win32_Process -Filter "Name='wordpad2.exe'"`). 켜져 있으면 묻는다.
+- 역슬래시나 한글이 든 코드는 Write/Edit 도구로 쓴다. 바꿀 곳이 정확히 한 번 나올 때만 `node -e`의 `rep()`(한 번인지 검사)를 쓴다.
+- 커밋은 내가 바꾼 파일만 한다. stash·reset·남의 브랜치 바꾸기는 하지 않는다. 커밋 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`을 붙인다.
+- AI 기능은 넣지 않는다 (코드에는 있지만 기본으로 꺼 둔다). 유료 연결로 바꾸지 않는다. 구독 로그인 파일은 건드리지 않는다.
+- fork 규칙:
+  - 업스트림 파일은 조금만 고치고, 고친 줄에 `wordpad2 fork` 주석을 단다. 새 기능은 새 파일에 둔다.
+  - `@genoffice/*`와 `GENOFFICE_*` 이름은 바꾸지 않는다. LICENSE·NOTICE를 지킨다.
+  - **한글(HWP) 편집기를 바꿀 때는 `apps/hwp/scripts/rhwp-patches.mjs`의 studio patch로 한다** (예: `studio-wordpad2-font-ui`).
+- 사용자 개인 정보(이메일 등)를 앱이나 바깥 서비스에 넣지 않는다.
+- 두 가지로 읽히는 요청은 만들기 전에 묻는다. 답은 한국어로 짧게, 단계와 확인 결과(통과 수)를 적는다.
+
+## 4. 명령 (저장소 루트 `C:\Users\Chan\Desktop\claude작업문서\wordpad2`)
+
+- 빌드:
+  - markdown: `npm run build -w @genoffice/markdown`
+  - shell: `npm run build -w @genoffice/shell` (markdown main 코드를 바꾸면 꼭 다시)
+  - hwp + studio: `npm run build -w @genoffice/hwp`
+- 단위 시험:
+  - `cd apps/markdown && npx vitest run tests/manuscript-*.test.ts tests/paint-*.test.ts`
+  - `cd packages/manuscript && npx vitest run`
+  - `cd apps/hwp && npx vitest run tests/rhwp-patches.test.ts`
+- 형 검사: `npm run typecheck -w @genoffice/markdown --silent 2>&1 | grep "error TS"`. 린트: `npx eslint <폴더>`.
+- e2e (출력은 scratchpad 파일로 보내고 필요한 줄만 grep):
+  - 만든 원고: `E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts e2e/wordpad2-brand.spec.ts e2e/wordpad2-hwp-font.spec.ts`
+  - 실제 원고 사본 (3회 연속 통과가 기준): `WORDPAD2_MS_DIR="<scratchpad>/ms-copy" E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts`
+- 바탕화면 앱 다시 설치 (약 5분, 백그라운드로):
+  1. `export PATH="$HOME/.cargo/bin:$PATH"; npm run dist:win -- -- --publish never --dir`
+  2. 앱이 꺼져 있는지 확인한다.
+  3. `rm -rf /c/Users/Chan/Programs/wordpad2 && cp -r apps/shell/release/win-unpacked /c/Users/Chan/Programs/wordpad2`
+  4. 확인: `node tools/wordpad2/check-installed.mjs "$(pwd)" "<scratchpad>/installed.png"`. "name wordpad2 credit 1 title wordpad2"가 나오면 된다.
+  - 편집기 화면 코드는 app.asar가 아니라 `resources/modules/<앱>/`에 있다. 새 코드가 들어갔는지는 거기서 grep한다.
+- GitHub는 계정 ycsdds-hub를 쓴다 (`C:\Program Files\GitHub CLI\gh.exe`). 원격은 `origin` = ycsdds-hub/wordpad2, `upstream` = pblsketch/ieumoffice.
+
+## 5. 함정 (실제로 겪은 것)
+
+- Bash나 PowerShell 호출이 "Repeat the identical call"로 거절되면 **같은 호출을 한 번 더** 보낸다. commit과 push를 한 줄에 묶으면 계속 거절되었다. 따로 실행하면 된다.
+- e2e에서 `selectOption`을 쓰면 사람이 보는 메뉴를 건너뛴다. 한글 편집기 글꼴은 `#font-name`을 클릭하고 `.font-picker-menu` 안을 클릭해서 시험한다.
+- `md-asset://` 그림을 캔버스에 그리면 캔버스가 오염되어 저장할 수 없다. 바이트는 store.readBytes로 읽는다.
+- 같은 이름의 그림 파일을 다시 쓰면 화면이 바뀌지 않는다 (캐시). `localImage.ts`의 `bumpImageVersion`으로 주소에 `?v=N`을 붙인다.
+- Windows에서 `wordpad.json`을 바꿔 쓸 때 EPERM이 난다. `renameRetrying`을 쓴다.
+- 원고 목록(manifest)은 `manifestQueue`로, 세션 쓰기는 main에서 차례로 처리한다 (동시에 바꾸면 사라진다).
+- e2e의 편집기 요소는 `.doc-editor`다. `.doc-editor .ProseMirror`는 없다. 커서를 옮길 때는 그림을 클릭한 뒤 키를 누른다.
+
+## 6. 지금 단계 (자세한 것은 HANDOFF)
+
+- 끝남: 0단계, 1단계 원고, 이름·로고, 2a 그림 보이기, 2b 폭·배치 막대, 2c 장 안 그림판, 한글 글꼴 메뉴·크기 칸.
+- 다음:
+  1. 사용자가 써 보고 말한 문제를 먼저 고친다.
+  2. **2d 그림 붙여넣기.** 옛 `editor/pasteImages.ts`, `domain/imagePaste.ts`. 2c에서 빠진 것도 함께 한다: 그림판 안 붙여넣기, 그림 목록, 그림 안 그림(layers), `assetUsage`.
+  3. 2e 그림 사이 빈 줄 키.
+  4. 3단계 글쓰기 도구 → 4 내보내기 → 5 WordPerfect → 6 바꾸기.
+- 옛 wordpad 코드(옮길 원본)는 `C:\Users\Chan\Desktop\claude작업문서\wordpad\src`에 있다. 읽기만 한다.

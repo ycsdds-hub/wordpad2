@@ -1,5 +1,7 @@
 # wordpad2 — 이어서 할 때 먼저 읽기
 
+> 새 세션은 먼저 [SESSION-START.md](SESSION-START.md)를 읽는다 (스킬, 규칙, 명령, 함정).
+
 마지막 정리: 2026-12-18 (2b까지). 다음 작업은 이 파일 하나로 시작한다. 단계 계획 전체는 [migration-plan.md](migration-plan.md)에 있다.
 
 ## 한눈에
