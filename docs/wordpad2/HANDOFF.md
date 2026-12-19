@@ -37,7 +37,8 @@
 
 1. ~~한글 글꼴 메뉴와 크기 칸~~ 12-19 끝 (커밋 0a09f3bbc, 다시 설치함).
 2. ~~2c 그림판~~ 12-19 끝 (커밋 5d112a693).
-3. **2d 그림 붙여넣기** (원고 장에 붙인 그림 → assets/ + assets.json. `drawings.ts`의 queued·saveDrawingFile 방식을 따른다). 2c에서 빠진 것: 그림판 안 붙여넣기·그림 목록(옛 DrawingChrome 오른쪽 목록, Thumb, stamp from asset), 그림 안 그림(layers), `assetUsage`.
+3. ~~2d-1 장에 그림 붙여넣기~~ 12-19 끝 (커밋 679f8d93c). 사용자가 다시 설치한 앱으로 써 본다.
+4. **2d-2 그림 안에 그림·떼어 내기** (옛 `assetImage.ts` `pasteIntoPrevious`·`intoPrevious`, 제목 칸 `wp-layers …`; `formatLayers`·`parseLayers`·`usedAsLayer`는 이미 `packages/manuscript/src/imagePaste.ts`에 옮겨 둠). 붙여넣기 옵션 막대에 "앞 그림 안에 넣기" 단추를 더한다. 함께: 2c에서 빠진 것: 그림판 안 붙여넣기·그림 목록(옛 DrawingChrome 오른쪽 목록, Thumb, stamp from asset), 그림 안 그림(layers), `assetUsage`.
 
 ## 단계 진행
 
@@ -48,7 +49,9 @@
   - [x] 2a: 장 안의 wordpad 그림이 제 폭·배치로 보이고, 저장해도 표기가 그대로 남는다
   - [x] 2b: 그림을 누르면 막대(폭 칸·원래 크기·배치 9가지)와 오른쪽 아래 끌기 손잡이. 값은 `이름|폭|배치`로 저장 (`ImageBar.tsx`, `imageTools.ts`, `changeImageAlt`). 원고 장에서만 나온다
   - [x] 2c: 장 안 그림판 (`PaintWindow.tsx` 창·도구, `ManuscriptPaint.tsx` 불러오기·저장·본문 그림 고침, `drawings.ts` assets/·assets.json, `paint/*` 옛 코드 그대로). 열기: 그림 막대 "✎ 그림판", 원고 창 "✎ 그림판"(새 그림 600×320). 같은 파일 다시 그림 → `localImage.ts` `bumpImageVersion`·`shownImageSrc` (?v=N). md-asset 그림을 캔버스에 그리면 오염되므로 바이트는 store.readBytes로 읽는다. 도구 이름(TOOLS 제목)은 아직 한국어만
-  - [ ] 2d: 원고 장에서 그림 붙여넣기 → 원고 `assets/`에 저장하고 `assets.json`(wordpad-assets/1) 갱신. 나란히 놓기, 넘치면 줄이기, 그림 안에 그림, 떼어 내기 (옛 `editor/pasteImages.ts`, `domain/imagePaste.ts`)
+  - [x] 2d-1 (12-19, 679f8d93c): 장에 붙여넣기·끌어 놓기 → 원본 "그림 N" + PNG 사본 "그림판 N"(장에 보이는 것), assets.json 갱신. 나란히/새 줄에, 넘치면 다음 줄로/줄여서 한 줄에, 붙여넣기 옵션 막대(고른 것이 다음 기본, localStorage `wordpad.imagePaste`). 코드: `pasteImages.ts`(배치 로직), `pastePictures.ts`(저장·놓기), `PasteOptions.tsx`, `ChapterPaste.tsx`(App에 연결), `localImage.ts`의 `setChapterPictureHandler`(fork 훅), `drawings.ts` `savePastedPicture`
+  - [ ] 2d-2: 그림 안에 그림, 떼어 내기, 그림 목록, assetUsage
+  - [ ] (원래 2d 설명) 원고 장에서 그림 붙여넣기 → 원고 `assets/`에 저장하고 `assets.json`(wordpad-assets/1) 갱신. 나란히 놓기, 넘치면 줄이기, 그림 안에 그림, 떼어 내기 (옛 `editor/pasteImages.ts`, `domain/imagePaste.ts`)
   - [ ] 2e: 그림 사이 빈 줄에서 Backspace·Delete 3단계 (`imageGapKey`)
 - [ ] 3단계 글쓰기 도구: 한글 IME 확인, Hunspell 맞춤법(GPL 확인), 상용구·자동 고침, 변경 추적, 원고지
 - [ ] 4단계 내보내기: 원고 → Word·PDF·HWP
