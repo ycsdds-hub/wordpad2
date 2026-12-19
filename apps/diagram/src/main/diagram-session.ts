@@ -16,10 +16,12 @@ import { RENDERER_SCHEME, resolveRendererFile } from '@genoffice/electron-utils/
 import { uiFontResponse } from '@genoffice/electron-utils/ui-font-response'
 import { uiFontsDir } from '@genoffice/electron-utils/ui-fonts-dir'
 import { DRAWIO_SCHEME } from '../shared/bridge-protocol'
+import { allowedFontFamilies } from '@genoffice/font-metrics' // wordpad2 fork
 import {
   PRINT_PAGE_CSP,
   contentTypeOf,
   drawioCsp,
+  fontsScript, // wordpad2 fork
   injectBridge,
   resolveDrawioRequest,
   responseHeaders,
@@ -87,6 +89,19 @@ async function serveDrawio(request: Request, paths: DiagramSessionPaths): Promis
       return notFound(target.status)
     case 'bridge':
       return fileResponse(paths.bridgeFile, csp, request.method)
+    case 'fonts': {
+      // wordpad2 fork: only the PC's OS and free fonts are offered in draw.io's font menu
+      let families: string[] = []
+      try {
+        families = await allowedFontFamilies()
+      } catch {
+        // the bridge keeps its own short list
+      }
+      return new Response(request.method === 'HEAD' ? null : fontsScript(families), {
+        status: 200,
+        headers: responseHeaders('text/javascript; charset=utf-8', csp),
+      })
+    }
     case 'print': {
       const html = takePrintDocument(target.token)
       if (html === null) return notFound()

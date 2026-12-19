@@ -128,11 +128,13 @@ export const DRAWIO_CONFIG = {
   compressXml: false,
   enableExportUrl: false,
   enableCustomLibraries: true,
+  // wordpad2 fork: OS fonts only (no Helvetica, no Office's Garamond); the bridge puts the
+  // PC's OS and free fonts in their place when the host gives them
   defaultFonts: [
-    'Helvetica',
+    'Arial',
+    'Malgun Gothic',
     'Verdana',
     'Times New Roman',
-    'Garamond',
     'Comic Sans MS',
     'Courier New',
     'Georgia',

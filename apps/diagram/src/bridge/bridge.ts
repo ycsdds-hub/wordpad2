@@ -78,6 +78,13 @@ function handOverLink(url: string): void {
 // draw.io's PreConfig.js assigns `window.DRAWIO_CONFIG = null`; the property
 // keeps ours (an assignment to a getter-only property is ignored outside strict mode)
 const config = JSON.parse(JSON.stringify(DRAWIO_CONFIG)) as Record<string, unknown>
+// wordpad2 fork: the font menu offers only the PC's OS and free fonts, which the host
+// reads from the font files (/__ieum/fonts.js); the short list stays without them
+const offeredFonts: unknown = w.__ieumAllowedFonts
+if (Array.isArray(offeredFonts)) {
+  const names = offeredFonts.filter((f): f is string => typeof f === 'string' && f.length > 0)
+  if (names.length > 0) config.defaultFonts = names
+}
 Object.defineProperty(w, 'DRAWIO_CONFIG', {
   configurable: false,
   enumerable: true,
@@ -210,6 +217,7 @@ function attach(made: DrawioUi): void {
     action.isEnabled = () => true
   }
   showHelpInHelpMenu(ui)
+  limitFontMenu(ui) // wordpad2 fork
   const manager = ui.editor.undoManager
   for (const name of [mxEvent.ADD, mxEvent.UNDO, mxEvent.REDO, mxEvent.CLEAR]) {
     manager.addListener(name, reportChange)
@@ -226,6 +234,41 @@ function attach(made: DrawioUi): void {
   // a marked cell deleted and brought back (undo, redo) is marked again
   ui.editor.graph.getModel().addListener(mxEvent.CHANGE, () => cellMarks.redrawSoon())
   emit({ name: 'ready' })
+}
+
+/**
+ * wordpad2 fork: draw.io's font menu lists the offered fonts only. The fonts a person typed
+ * once (draw.io keeps them as custom fonts) and its "Custom..." entry, which takes any name,
+ * are left out. A drawing that already names another font still shows it.
+ */
+function limitFontMenu(made: DrawioUi): void {
+  const menus = (made as any).menus
+  if (!menus) return
+  Object.defineProperty(menus, 'customFonts', {
+    configurable: true,
+    get: () => [],
+    set: () => {},
+  })
+  const menu = menus.get?.('fontFamily')
+  if (!menu || typeof menu.funct !== 'function') return
+  const build = menu.funct
+  // draw.io's menu ends with "Reset" (the custom fonts) and "Custom..." (any typed name)
+  menu.funct = (popup: any, parent: unknown) => {
+    const leaveOut = new Set([
+      String(mxResources.get('reset')),
+      `${String(mxResources.get('custom'))}...`,
+    ])
+    const addItem = popup.addItem
+    popup.addItem = function (this: unknown, title: unknown, ...rest: unknown[]) {
+      if (typeof title === 'string' && leaveOut.has(title)) return null
+      return addItem.call(this, title, ...rest)
+    }
+    try {
+      build(popup, parent)
+    } finally {
+      popup.addItem = addItem
+    }
+  }
 }
 
 /**

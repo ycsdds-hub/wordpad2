@@ -80,7 +80,8 @@ describe('injectBridge', () => {
       '<!DOCTYPE html>\n<html>\n<head>\n<title>x</title><script src="js/bootstrap.js"></script></head><body></body></html>'
     const out = injectBridge(page)
     expect(out.indexOf('__ieum/bridge.js')).toBeLessThan(out.indexOf('js/bootstrap.js'))
-    expect(out.replace('\n<script src="/__ieum/bridge.js"></script>', '')).toBe(page)
+    // wordpad2 fork: the font list script comes just before the bridge
+    expect(out.replace('\n<script src="/__ieum/fonts.js"></script><script src="/__ieum/bridge.js"></script>', '')).toBe(page)
   })
 
   it('fails loudly on a page without <head>', () => {

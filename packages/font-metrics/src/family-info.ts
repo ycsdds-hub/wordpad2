@@ -165,6 +165,8 @@ interface Scan {
   faces: FaceFamily[]
   allowed: Set<string>
   allowedNames: Set<string>
+  /** one display name per allowed face family: its Korean name when it has one */
+  allowedFamilies: Set<string>
 }
 
 function scanFile(path: string, faces: FaceFamily[], seen: Set<string>, scan?: Scan): void {
@@ -191,6 +193,12 @@ function scanFile(path: string, faces: FaceFamily[], seen: Set<string>, scan?: S
           (r) => (r.id === 1 && isWindowsFamily(r.name)) || isKnownFreeFamily(r.name),
         )
         if (free || named) {
+          const own = (id: 1 | 16) => records.filter((r) => r.id === id)
+          const pick = own(16).length > 0 ? own(16) : own(1)
+          const shown = pick.find((r) => r.korean && HANGUL.test(r.name)) ??
+            pick.find((r) => !r.korean && /^[\x20-\x7e]+$/.test(r.name)) ??
+            pick.find((r) => !r.korean)
+          if (shown) scan.allowedFamilies.add(shown.name)
           for (const r of records) {
             scan.allowed.add(norm(r.name))
             scan.allowedNames.add(r.name)
@@ -224,7 +232,12 @@ function installedScan(): Promise<Scan> {
     scanGeneration = fontDirsGeneration()
   }
   scan ??= (async () => {
-    const result: Scan = { faces: [], allowed: new Set(), allowedNames: new Set() }
+    const result: Scan = {
+      faces: [],
+      allowed: new Set(),
+      allowedNames: new Set(),
+      allowedFamilies: new Set(),
+    }
     const faces = result.faces
     const seen = new Set<string>()
     let n = 0
@@ -262,4 +275,9 @@ export async function familyInfoFor(families: unknown): Promise<Array<[string, F
 /** wordpad2 fork: every spelling of the PC's free and OS fonts, for pickers that list names (HWP). */
 export async function allowedFontNames(): Promise<string[]> {
   return [...(await installedScan()).allowedNames]
+}
+
+/** wordpad2 fork: one name per OS or free font family, Korean first, for a plain font list (draw.io). */
+export async function allowedFontFamilies(): Promise<string[]> {
+  return [...(await installedScan()).allowedFamilies].sort((a, b) => a.localeCompare(b, 'ko'))
 }

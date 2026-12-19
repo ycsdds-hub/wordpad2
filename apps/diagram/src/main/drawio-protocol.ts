@@ -19,6 +19,7 @@ import { join, resolve, sep } from 'node:path'
 import {
   BRIDGE_PREFIX,
   BRIDGE_SCRIPT_PATH,
+  FONTS_SCRIPT_PATH, // wordpad2 fork
   DRAWIO_HOST,
   DRAWIO_SCHEME,
 } from '../shared/bridge-protocol'
@@ -135,6 +136,7 @@ export function contentTypeOf(path: string): string {
 export type DrawioTarget =
   | { kind: 'file'; path: string; relative: string }
   | { kind: 'bridge' }
+  | { kind: 'fonts' } // wordpad2 fork
   | { kind: 'print'; token: string }
   | { kind: 'refused'; status: 400 | 403 | 404 }
 
@@ -166,6 +168,7 @@ export function resolveDrawioRequest(root: string, requestUrl: string): DrawioTa
     return { kind: 'refused', status: 400 }
   }
   if (pathname === BRIDGE_SCRIPT_PATH) return { kind: 'bridge' }
+  if (pathname === FONTS_SCRIPT_PATH) return { kind: 'fonts' } // wordpad2 fork
   if (pathname.startsWith(`${BRIDGE_PREFIX}print/`)) {
     const token = pathname.slice(`${BRIDGE_PREFIX}print/`.length)
     return /^[0-9a-f]{32}$/.test(token)
@@ -181,9 +184,15 @@ export function resolveDrawioRequest(root: string, requestUrl: string): DrawioTa
   return { kind: 'file', path: file, relative: relative.split(sep).join('/') }
 }
 
+/** wordpad2 fork: the page script that hands the bridge the PC's OS and free fonts. */
+export function fontsScript(families: readonly string[]): string {
+  return `window.__ieumAllowedFonts = ${JSON.stringify(families).replace(/</g, '\\u003c')};\n`
+}
+
 /** draw.io's start page with our bridge loaded before anything of draw.io's. */
 export function injectBridge(indexHtml: string): string {
-  const tag = `<script src="${BRIDGE_SCRIPT_PATH}"></script>`
+  // wordpad2 fork: the allowed font list first, for the bridge to give draw.io
+  const tag = `<script src="${FONTS_SCRIPT_PATH}"></script><script src="${BRIDGE_SCRIPT_PATH}"></script>`
   const head = /<head(\s[^>]*)?>/i.exec(indexHtml)
   if (!head) throw new Error('draw.io index.html has no <head>')
   const at = head.index + head[0].length

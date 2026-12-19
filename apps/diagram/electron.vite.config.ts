@@ -6,6 +6,7 @@ const bundled = [
   '@genoffice/electron-utils',
   '@genoffice/drawio-model',
   '@genoffice/print-layout',
+  '@genoffice/font-metrics', // wordpad2 fork
 ]
 
 export default defineConfig({
