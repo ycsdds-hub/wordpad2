@@ -185,7 +185,12 @@ function scanFile(path: string, faces: FaceFamily[], seen: Set<string>, scan?: S
         // wordpad2 fork
         const records = parseFamilyNames(name)
         const free = isOsFontPath(path) || isFreeLicense(parseLicenseText(name))
-        if (free || records.some((r) => isWindowsFamily(r.name) || isKnownFreeFamily(r.name))) {
+        // a Windows font by name: only when its own family (1) is one, so an Office face whose
+        // typographic family is a Windows one (Arial Narrow under Arial) stays out
+        const named = records.some(
+          (r) => (r.id === 1 && isWindowsFamily(r.name)) || isKnownFreeFamily(r.name),
+        )
+        if (free || named) {
           for (const r of records) {
             scan.allowed.add(norm(r.name))
             scan.allowedNames.add(r.name)
