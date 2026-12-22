@@ -422,6 +422,8 @@ test('the count in the status bar shows 200-letter manuscript sheets', async () 
     await page.keyboard.press('Escape')
     await expect(counts).toHaveCount(0)
     await expect(editor).toBeFocused()
+    // ProseMirror puts its selection back 20 ms after a focus: no person types sooner
+    await page.waitForTimeout(150)
     await page.keyboard.press('Control+End')
     await page.keyboard.press('Shift+ArrowLeft')
     await page.keyboard.press('Shift+ArrowLeft')
