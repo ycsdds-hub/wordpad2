@@ -191,15 +191,35 @@ describe('lowering rules', () => {
     const parsed = await withBlocks([
       { runs: [run('AAA'), run('1', { noteRef: { kind: 'footnote', id: 'n1' } }), run('\fBBB')] },
     ])
-    parsed.footnotes = [
-      { id: 'n1', text: '1 note', richParas: [[{ text: '1' }, { text: ' note' }]] },
-    ]
+    parsed.footnotes = [{ id: 'n1', text: 'note', richParas: [[{ text: 'note' }]] }]
     const { plan } = lower(parsed)
     const [before, after] = plan.body as Para[]
     expect(before.inlines.map((i) => i.kind)).toEqual(['text', 'note'])
+    expect(before.inlines[1]).toMatchObject({ paras: ['note'] })
     expect(before.shape.pageBreakBefore).toBe(false)
     expect(textOf(after)).toBe('BBB')
     expect(after.shape.pageBreakBefore).toBe(true)
+  })
+
+  // wordpad2 fork
+  it("keeps all of a note Word numbers itself, and reports its first run's look", async () => {
+    const parsed = await withBlocks([
+      {
+        runs: [
+          run('A'),
+          run('1', { noteRef: { kind: 'footnote', id: 'n1' } }),
+          run('2', { noteRef: { kind: 'endnote', id: 'n2' } }),
+        ],
+      },
+    ])
+    parsed.footnotes = [
+      { id: 'n1', text: '', richParas: [[{ text: 'bold', bold: true }, { text: ' rest' }]] },
+    ]
+    parsed.endnotes = [{ id: 'n2', text: 'two words\nmore' }]
+    const { plan, losses } = lower(parsed)
+    const notes = (plan.body[0] as Para).inlines.filter((i) => i.kind === 'note')
+    expect(notes).toMatchObject([{ paras: ['bold rest'] }, { paras: ['two words', 'more'] }])
+    expect(losses).toEqual([{ feature: 'note_format', kind: 'changed', count: 1 }])
   })
 
   it('shows tracked changes accepted and reports the marks', async () => {

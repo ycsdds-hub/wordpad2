@@ -568,27 +568,18 @@ function noteInlines(
 }
 
 /**
- * The note's paragraphs without Word's reference mark: Hangul numbers the note
- * itself. A note typed without the mark field but starting with the citing
+ * The note's paragraphs. Hangul numbers the note itself, and docx-engine already
+ * leaves Word's reference mark out (wordpad2 fork: the first run used to be cut
+ * here as the mark, which emptied one-run notes). A note typed without the mark field but starting with the citing
  * number would show that number twice, so it goes too.
  */
 function noteParas(note: NoteInfo, mark: string): string[] {
   const texts = note.richParas
-    ? note.richParas.map((runs, i) =>
-        (i === 0 && !note.noRefMark ? runs.slice(1) : runs)
-          .map((r) => (r.del ? '' : r.text))
-          .join(''),
-      )
+    ? note.richParas.map((runs) => runs.map((r) => (r.del ? '' : r.text)).join(''))
     : note.text.split('\n')
   if (texts.length === 0) return texts
   const first = texts[0]
-  if (!note.richParas && !note.noRefMark) texts[0] = first.replace(/^\s*\S+/, '')
-  else if (
-    note.noRefMark &&
-    mark &&
-    first.startsWith(mark) &&
-    /^\s/.test(first.slice(mark.length))
-  ) {
+  if (note.noRefMark && mark && first.startsWith(mark) && /^\s/.test(first.slice(mark.length))) {
     texts[0] = first.slice(mark.length)
   }
   texts[0] = texts[0].replace(/^\s+/, '')
@@ -597,11 +588,9 @@ function noteParas(note: NoteInfo, mark: string): string[] {
 
 const noteHasFormatting = (note: NoteInfo): boolean =>
   (note.richParas ?? []).some((runs) =>
-    runs
-      .slice(note.noRefMark ? 0 : 1)
-      .some(
-        (r) => r.bold || r.italic || r.underline || r.strike || (r.color && r.color !== 'auto'),
-      ),
+    runs.some(
+      (r) => r.bold || r.italic || r.underline || r.strike || (r.color && r.color !== 'auto'),
+    ),
   )
 
 // ---------------------------------------------------------------- pictures

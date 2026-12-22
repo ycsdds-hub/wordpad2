@@ -230,8 +230,6 @@ export async function manuscriptDocx(
       notes.push({
         id: String(notes.length + 1),
         text,
-        // the Hangul converter takes a note's first run for its number and drops it (bold: not joined to the text)
-        ...(forHangul ? { richParas: [[{ text: '\u200b', bold: true }, { text }]] } : {}),
       })
       return { type: 'text', text: `\ue011${notes.length}` }
     }
