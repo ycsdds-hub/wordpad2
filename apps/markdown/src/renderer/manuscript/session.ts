@@ -85,6 +85,30 @@ export async function addPart(store: ProjectStore, manifest: Manifest): Promise<
   return saveManifest(store, projectReducer(manifest, { kind: 'add', node: part }))
 }
 
+/** a part made of whole chapters (a Word file), at the end of the outline */
+export async function addPartWith(
+  store: ProjectStore,
+  manifest: Manifest,
+  title: string,
+  chapters: readonly { title: string; markdown: string }[],
+): Promise<{ manifest: Manifest; first: SceneNode | undefined }> {
+  const scenes: SceneNode[] = []
+  try {
+    // the files first: the outline never names a chapter whose file was not made
+    for (const chapter of chapters) {
+      const scene = newSceneNode(chapter.title)
+      scenes.push(scene)
+      await store.write(scene.file, chapter.markdown)
+    }
+    const part: FolderNode = { kind: 'folder', id: newNodeId(), title, children: scenes }
+    const next = projectReducer(manifest, { kind: 'add', node: part })
+    return { manifest: await saveManifest(store, next), first: scenes[0] }
+  } catch (error) {
+    await Promise.allSettled(scenes.map((scene) => store.remove(scene.file)))
+    throw error
+  }
+}
+
 export async function renameItem(
   store: ProjectStore,
   manifest: Manifest,

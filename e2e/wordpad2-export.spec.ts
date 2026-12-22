@@ -156,6 +156,38 @@ test('the manuscript is exported as Word, PDF and Hangul files', async () => {
       for (const path of Object.values(files))
         await cp(path, join(process.env.WORDPAD2_EXPORT_DIR, path.split(/[\\/]/).pop()!))
 
+    // the Word file comes back as a new part, a chapter for each part's heading, and the first opens
+    await dialog.getByRole('button', { name: '닫기' }).click()
+    const tree = pane.getByRole('tree')
+    const before = await tree.getByRole('treeitem').count()
+    await pane.locator('input[type="file"]').setInputFiles(files.docx!)
+    await expect(pane.getByRole('status')).toContainText('장 3개를 가져왔습니다', {
+      timeout: 30_000,
+    })
+    await expect(tree.getByRole('treeitem')).toHaveCount(before + 4)
+    await expect(editor).toContainText('시험 원고')
+    await tree.getByRole('treeitem', { name: '첫째 부' }).last().click()
+    await expect(editor).toContainText('NEW 첫 문장')
+    await expect
+      .poll(() =>
+        editor
+          .locator('img[src]')
+          .evaluateAll((all) => all.map((i) => (i as HTMLImageElement).naturalWidth)),
+      )
+      .toEqual([2])
+    await page.screenshot({ path: screenshotPath('wordpad2-import') })
+    const outline = JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8')).tree
+    expect(outline).toHaveLength(3)
+    const texts = await Promise.all(
+      outline[2].children.map((c: { file: string }) => readFile(join(root, c.file), 'utf8')),
+    )
+    expect(texts[1]).toContain('| 칸1[^1] | 칸2')
+    expect(texts[1]).toMatch(/!\[그림\|40\|square-left\]\(assets\/\w+\.png\)/)
+    expect(texts[2]).toContain('[^1]: 각주 글')
+    // what is not a Word file changes nothing and is told
+    await pane.locator('input[type="file"]').setInputFiles(start)
+    await expect(pane.getByRole('status')).toContainText('가져오지 못했습니다')
+
     // the page setup is kept with the manuscript
     const saved = JSON.parse(await readFile(join(root, 'wordpad.json'), 'utf8'))
     expect(saved.pageSetup).toMatchObject({ paper: 'A5', newPageFor: 'part', titlePage: true })

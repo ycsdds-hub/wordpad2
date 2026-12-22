@@ -228,6 +228,14 @@ const en = {
   manuscriptExportMissing: 'Exported, but {n} picture(s) were not found: {files}',
   manuscriptExportNoChapter: 'Not exported: the file of the chapter “{title}” cannot be read.',
   manuscriptExportFailed: 'Could not export: {error}',
+  manuscriptImport: 'Import a Word file',
+  manuscriptImporting: 'Importing…',
+  manuscriptImported: '“{title}” was added with {n} chapter(s).',
+  manuscriptImportLostPictures: '{n} picture(s) could not be read.',
+  manuscriptImportLostObjects: '{n} chart(s), shape(s) or equation(s) were left out.',
+  manuscriptImportLostComments: '{n} comment(s) were left out.',
+  manuscriptImportRevisions: 'Tracked changes were accepted.',
+  manuscriptImportFailed: 'Could not import the Word file: {error}',
 } as const
 
 export type ManuscriptStringKey = keyof typeof en
@@ -451,6 +459,14 @@ const ko: Record<ManuscriptStringKey, string> = {
   manuscriptExportMissing: '내보냈지만 그림 {n}개를 찾지 못했습니다: {files}',
   manuscriptExportNoChapter: '내보내지 않았습니다. “{title}” 장의 파일을 읽을 수 없습니다.',
   manuscriptExportFailed: '내보내지 못했습니다: {error}',
+  manuscriptImport: 'Word 파일 가져오기',
+  manuscriptImporting: '가져오는 중…',
+  manuscriptImported: '“{title}” 부에 장 {n}개를 가져왔습니다.',
+  manuscriptImportLostPictures: '그림 {n}개는 읽지 못했습니다.',
+  manuscriptImportLostObjects: '차트·도형·수식 {n}개는 옮기지 못했습니다.',
+  manuscriptImportLostComments: '메모 {n}개는 옮기지 않았습니다.',
+  manuscriptImportRevisions: '변경 추적은 받아들인 글로 가져왔습니다.',
+  manuscriptImportFailed: 'Word 파일을 가져오지 못했습니다: {error}',
 }
 
 export function manuscriptText(

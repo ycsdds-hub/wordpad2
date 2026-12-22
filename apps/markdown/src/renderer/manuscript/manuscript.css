@@ -1185,3 +1185,10 @@
 .wp-ex-note {
   margin: 8px 20px 0;
 }
+
+/* what an import did: told, not an error */
+.wp-ms-notice.told {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}

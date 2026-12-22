@@ -13,7 +13,7 @@ export function pictureFiles(data: DataTransfer | null | undefined): File[] {
 }
 
 /** the picture as a PNG, with its size (drawn from its bytes, so the canvas is never tainted) */
-async function asPng(blob: Blob): Promise<{ png: Uint8Array; width: number; height: number }> {
+export async function asPng(blob: Blob): Promise<{ png: Uint8Array; width: number; height: number }> {
   const bitmap = await createImageBitmap(blob)
   try {
     const { width, height } = bitmap

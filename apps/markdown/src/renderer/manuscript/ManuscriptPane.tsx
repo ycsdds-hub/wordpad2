@@ -36,6 +36,7 @@ import {
 import {
   addChapter,
   addPart,
+  addPartWith,
   manifestQueue,
   chaptersUnder,
   moveItem,
@@ -49,6 +50,7 @@ import { useManuscriptText } from './strings'
 import { useI18n } from '../i18n/locale'
 import { Corkboard } from './Corkboard'
 import { ExportDialog } from './ExportDialog'
+import { readDocx, writeChapters } from './importDocx'
 import { SnapshotView } from './SnapshotView'
 import {
   chapterCounts,
@@ -109,6 +111,23 @@ export interface ManuscriptPaneProps {
   onResize: (width: number) => void
 }
 
+/** a page's way into the tray, drawn like the docs icons beside it */
+const IconImport = () => (
+  <svg
+    width={16}
+    height={16}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <path d="M8 2.5v7M5.2 6.9 8 9.7l2.8-2.8M2.8 9.5v3.2h10.4V9.5" />
+  </svg>
+)
+
 export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const { bridge, filePath, onOpenChapter, onReleaseChapter, onClose, onResize } = props
   const tx = useManuscriptText()
@@ -126,6 +145,8 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const [collapsed, setCollapsed] = useState<ReadonlySet<NodeId>>(new Set())
   const [renaming, setRenaming] = useState<NodeId | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  /** what an import is doing or did: no error, and gone at the next outline change */
+  const [told, setTold] = useState<string | null>(null)
   const manifestRef = useRef<Manifest | null>(null)
   manifestRef.current = manifest
   // one store per open folder: views that load from it key their effects on it
@@ -180,6 +201,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
         return
       }
       setNotice(null)
+      setTold(null)
       setFolder(picked)
       setManifest(opened.manifest)
       setCollapsed(new Set())
@@ -225,6 +247,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
         manifestRef.current = next
         setManifest(next)
         setNotice(null)
+        setTold(null)
       },
       (error) => setNotice(txRef.current('manuscriptSaveFailed', { error: String(error) })),
     ),
@@ -243,6 +266,50 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
       const scene = made as SceneNode | null
       if (scene) void onOpenChapter(scene.file, scene.title)
     })
+  }
+  // a Word file becomes a new part at the end; its first chapter opens
+  const wordInput = useRef<HTMLInputElement>(null)
+  const [importing, setImporting] = useState(false)
+  const importWord = async (file: File) => {
+    if (!store) return
+    setImporting(true)
+    setNotice(null)
+    setTold(tx('manuscriptImporting'))
+    try {
+      const title = file.name.replace(/\.docx$/i, '').trim() || file.name
+      const read = await readDocx(new Uint8Array(await file.arrayBuffer()), title)
+      const chapters = await writeChapters(store, read)
+      let first: SceneNode | undefined
+      let saved = false
+      await change(async (m) => {
+        const added = await addPartWith(store, m, title, chapters)
+        first = added.first
+        saved = true
+        return added.manifest
+      })
+      if (!saved) return setTold(null) // the queue has told why
+      if (first) {
+        setSelected(first.id)
+        await onOpenChapter(first.file, first.title)
+      }
+      const { pictures, objects, comments } = read.lost
+      setTold(
+        [
+          tx('manuscriptImported', { title, n: chapters.length }),
+          pictures && tx('manuscriptImportLostPictures', { n: pictures }),
+          objects && tx('manuscriptImportLostObjects', { n: objects }),
+          comments && tx('manuscriptImportLostComments', { n: comments }),
+          read.revisions && tx('manuscriptImportRevisions'),
+        ]
+          .filter(Boolean)
+          .join(' '),
+      )
+    } catch (error) {
+      setTold(null)
+      setNotice(tx('manuscriptImportFailed', { error: String(error).slice(0, 200) }))
+    } finally {
+      setImporting(false)
+    }
   }
   const newPart = () => void change(async (m) => (store ? addPart(store, m) : m))
   const rename = (id: NodeId, title: string) => {
@@ -453,6 +520,31 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
             </button>
           )}
           {store && manifest && (
+            <>
+              <button
+                type="button"
+                className="wp-ms-icon"
+                title={tx('manuscriptImport')}
+                aria-label={tx('manuscriptImport')}
+                disabled={importing}
+                onClick={() => wordInput.current?.click()}
+              >
+                <IconImport />
+              </button>
+              <input
+                ref={wordInput}
+                type="file"
+                accept=".docx"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = '' // the same file can be picked again
+                  if (file) void importWord(file)
+                }}
+              />
+            </>
+          )}
+          {store && manifest && (
             <button
               type="button"
               className="wp-ms-icon"
@@ -501,6 +593,11 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
         {notice && (
           <div className="wp-ms-notice" role="status">
             {notice}
+          </div>
+        )}
+        {told && folder && !notice && (
+          <div className="wp-ms-notice told" role="status">
+            {told}
           </div>
         )}
         {!folder || !manifest ? (
