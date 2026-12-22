@@ -2,7 +2,13 @@
 // a picture's width and wrap in node attributes, wordpad2 keeps them in its name `name|width|wrap`.
 import type { Editor } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
+import {
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from '@tiptap/pm/state'
 import {
   MIN_IMAGE_WIDTH,
   PASTE_KEY,
@@ -118,6 +124,83 @@ export function placePasted(editor: Editor, file: string, prefs: PastePrefs, at?
   }
   return true
 }
+
+const isEmptyParagraph = (n: PMNode): boolean =>
+  n.type.name === 'paragraph' && n.content.size === 0
+
+/**
+ * Backspace or Delete next to a picture (old wordpad imageGapKey). Pressed again and again:
+ * 1. the empty lines between two pictures all go, the cursor where the next press joins the two;
+ * 2. the two pictures go side by side in one paragraph, the cursor between them;
+ * 3. Backspace deletes the picture before the cursor, Delete the one after it.
+ * Null anywhere else (the editor's own key).
+ */
+export function imageGapKey(state: EditorState, key: 'Backspace' | 'Delete'): Transaction | null {
+  const sel = state.selection
+  if (!(sel instanceof TextSelection) || !sel.$cursor) return null
+  const $c = sel.$cursor
+  const back = key === 'Backspace'
+  const touching = back ? $c.nodeBefore : $c.nodeAfter
+  if (isImage(touching)) {
+    const from = back ? $c.pos - touching.nodeSize : $c.pos
+    return state.tr.delete(from, from + touching.nodeSize).scrollIntoView()
+  }
+  const d = $c.depth - 1
+  if (d < 0 || $c.parent.type.name !== 'paragraph') return null
+  const box = $c.node(d)
+  const idx = $c.index(d)
+  const paragraph = (i: number): PMNode | null => {
+    const n = box.maybeChild(i)
+    return n?.type.name === 'paragraph' ? n : null
+  }
+  const endsWithImage = (i: number) => isImage(paragraph(i)?.lastChild)
+  const startsWithImage = (i: number) => isImage(paragraph(i)?.firstChild)
+
+  if (isEmptyParagraph($c.parent)) {
+    let cut = $c.before()
+    let end = $c.after()
+    let a = idx - 1
+    for (; a >= 0 && isEmptyParagraph(box.child(a)); a--) cut -= box.child(a).nodeSize
+    let b = idx + 1
+    for (; b < box.childCount && isEmptyParagraph(box.child(b)); b++) end += box.child(b).nodeSize
+    if (!endsWithImage(a) || !startsWithImage(b)) return null
+    const tr = state.tr.delete(cut, end)
+    return tr
+      .setSelection(TextSelection.create(tr.doc, back ? cut + 1 : cut - 1))
+      .scrollIntoView()
+  }
+
+  const atEdge = back ? $c.parentOffset === 0 : $c.parentOffset === $c.parent.content.size
+  const joins = back
+    ? endsWithImage(idx - 1) && startsWithImage(idx)
+    : endsWithImage(idx) && startsWithImage(idx + 1)
+  if (!atEdge || !joins) return null
+  const at = back ? $c.before() : $c.after()
+  const tr = state.tr.join(at)
+  const mid = at - 1 // between the two pictures of the joined paragraph
+  const $m = tr.doc.resolve(mid)
+  withText(tr, mid - $m.nodeBefore!.nodeSize, $m.nodeBefore!)
+  withText(tr, mid, $m.nodeAfter!)
+  return tr.setSelection(TextSelection.create(tr.doc, mid)).scrollIntoView()
+}
+
+export const imageGapPluginKey = new PluginKey('wordpad2ImageGap')
+
+/** imageGapKey on the plain Backspace and Delete keys */
+export const imageGapPlugin = (): Plugin =>
+  new Plugin({
+    key: imageGapPluginKey,
+    props: {
+      handleKeyDown(view, event) {
+        if (event.key !== 'Backspace' && event.key !== 'Delete') return false
+        if (!view.editable || view.composing) return false
+        if (event.ctrlKey || event.altKey || event.metaKey) return false
+        const tr = imageGapKey(view.state, event.key)
+        if (tr) view.dispatch(tr)
+        return tr !== null
+      },
+    },
+  })
 
 /**
  * The picture at `pos` beside the picture before it: alone in its paragraph, it moves to the end of

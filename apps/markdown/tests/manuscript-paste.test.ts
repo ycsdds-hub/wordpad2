@@ -9,6 +9,7 @@ import { savePastedPicture } from '../src/renderer/manuscript/drawings'
 import {
   besideTr,
   findImage,
+  imageGapKey,
   makeOwnLine,
   placePasted,
   shrinkRow,
@@ -174,5 +175,60 @@ describe('a row too wide', () => {
       'assets/a.png 가|100|with-text',
       'assets/b.png 나|100|with-text',
     ])
+  })
+})
+
+describe('Backspace and Delete between two pictures', () => {
+  const A = 'assets/a.png'
+  const B = 'assets/b.png'
+  /** two pictures with two empty lines between them, the cursor in the first empty line */
+  function gap() {
+    const editor = open(`![a](${A})\n\n![b](${B})\n`)
+    const a = findImage(editor.state.doc, A)!
+    const after = a.pos + a.node.nodeSize + 1
+    const empty = () => editor.schema.nodes.paragraph!.create()
+    const tr = editor.state.tr.insert(after, [empty(), empty()])
+    editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after + 1)))
+    expect(shape(editor)).toEqual([[`${A} a`], [], [], [`${B} b`]])
+    return editor
+  }
+  const press = (editor: Editor, key: 'Backspace' | 'Delete') => {
+    const tr = imageGapKey(editor.state, key)
+    expect(tr).not.toBeNull()
+    editor.view.dispatch(tr!)
+  }
+
+  it.each([
+    ['Backspace', B],
+    ['Delete', A],
+  ] as const)('%s: empty lines go, then side by side, then one picture goes', (key, left) => {
+    const editor = gap()
+    press(editor, key)
+    expect(shape(editor)).toEqual([[`${A} a`], [`${B} b`]])
+    press(editor, key)
+    expect(shape(editor)).toEqual([[`${A} a|with-text`, `${B} b|with-text`]])
+    const { $from } = editor.state.selection
+    expect([$from.nodeBefore?.attrs.src, $from.nodeAfter?.attrs.src]).toEqual([A, B])
+    press(editor, key)
+    expect(shape(editor)).toEqual([[`${left} ${left === A ? 'a' : 'b'}|with-text`]])
+  })
+
+  it('stays out of the way away from pictures, and with a picture on one side only', () => {
+    const editor = open(`글\n\n![a](${A})\n\n글2\n`)
+    const at = (pos: number) =>
+      editor.view.dispatch(
+        editor.state.tr.setSelection(TextSelection.create(editor.state.doc, pos)),
+      )
+    const none = () => {
+      expect(imageGapKey(editor.state, 'Backspace')).toBeNull()
+      expect(imageGapKey(editor.state, 'Delete')).toBeNull()
+    }
+    at(2)
+    none()
+    const a = findImage(editor.state.doc, A)!
+    const after = a.pos + a.node.nodeSize + 1
+    editor.view.dispatch(editor.state.tr.insert(after, editor.schema.nodes.paragraph!.create()))
+    at(after + 1)
+    none()
   })
 })

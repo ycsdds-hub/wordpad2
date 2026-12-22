@@ -11,7 +11,7 @@ import { t } from '../i18n/locale'
 import { pasteChapterPictures } from './pastePictures'
 import { PasteOptions } from './PasteOptions'
 import type { PaintTarget } from './ManuscriptPaint'
-import { takeOutForInto } from './pasteImages'
+import { imageGapPlugin, imageGapPluginKey, takeOutForInto } from './pasteImages'
 import { storeFromBridge } from './session'
 import { useManuscriptText } from './strings'
 
@@ -61,6 +61,15 @@ export function ChapterPaste(props: {
       setChapterPictureHandler(null)
     }
   }, [editor, bridge, enabled])
+
+  // before the editor's own Backspace and Delete
+  useEffect(() => {
+    if (!editor || !enabled) return
+    editor.registerPlugin(imageGapPlugin(), (plugin, others) => [plugin, ...others])
+    return () => {
+      if (!editor.isDestroyed) editor.unregisterPlugin(imageGapPluginKey)
+    }
+  }, [editor, enabled])
 
   if (!editor || !enabled || !shown) return null
   return (

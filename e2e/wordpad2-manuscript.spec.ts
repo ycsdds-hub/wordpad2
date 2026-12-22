@@ -641,6 +641,46 @@ test('a chapter shows its pictures from the manuscript assets/, at the width its
       .poll(async () => readFile(chapterFile, 'utf8'), { timeout: 10_000 })
       .toContain(`${usedPic!.file}@`)
     expect((await readFile(join(root, usedPic!.file))).length).toBeGreaterThan(0)
+
+    // 2e: empty lines between two pictures. Backspace takes the lines out, then puts the pictures
+    // side by side, then deletes the one before the cursor
+    const between = async () => {
+      const text = await readFile(chapterFile, 'utf8')
+      const from = text.indexOf(`](${base}`)
+      const to = text.indexOf(`](${second})`)
+      if (from < 0 || to < 0) return null
+      return text.slice(text.indexOf(')', from) + 1, text.lastIndexOf('![', to))
+    }
+    expect(await between()).toBe('')
+    await page.locator(`.doc-editor img[src*="${second}"]`).click()
+    await page.keyboard.press('ArrowLeft')
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Enter')
+    await expect
+      .poll(async () => ((await between()) ?? '').length, { timeout: 10_000 })
+      .toBeGreaterThan(2)
+    await page.keyboard.press('ArrowLeft')
+    // the editor takes an arrow key's new cursor a moment after the screen does
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const el = document.querySelector('.doc-editor') as unknown as {
+            editor: { state: { selection: { $from: { parent: { childCount: number } } } } }
+          }
+          return el.editor.state.selection.$from.parent.childCount
+        }),
+      )
+      .toBe(0)
+    await page.keyboard.press('Backspace')
+    await expect.poll(between, { timeout: 10_000 }).toMatch(/^\r?\n\r?\n$/)
+    await page.keyboard.press('Backspace')
+    await expect.poll(between, { timeout: 10_000 }).toBe('')
+    await page.keyboard.press('Backspace')
+    await expect
+      .poll(async () => (await readFile(chapterFile, 'utf8')).includes(`](${base}`), {
+        timeout: 10_000,
+      })
+      .toBe(false)
+    expect(await readFile(chapterFile, 'utf8')).toContain(`](${second})`)
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript-image')
   }
