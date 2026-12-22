@@ -1,7 +1,7 @@
 /**
  * A font that is not on this PC is drawn with another one while the file keeps its name. The
  * HWP tab says which of an opened document's fonts are drawn that way, and the editor's font
- * box and font menu mark such a font. The document here is written in a font no PC has.
+ * box marks such a font. The font menu does not offer it (wordpad2 fork: only fonts the PC has). The document here is written in a font no PC has.
  */
 import { test, expect } from '@playwright/test'
 import { execFile } from 'node:child_process'
@@ -34,7 +34,8 @@ async function writeDocument(path: string): Promise<void> {
   await execFileAsync(process.execPath, ['--input-type=module', '-e', script, path])
 }
 
-test('says which fonts of a document are not on this PC, and marks them in the font box and menu', async () => {
+test('says which fonts of a document are not on this PC, and marks them in the font box only', async () => {
+  test.setTimeout(180_000)
   const file = join(await mkdtemp(join(tmpdir(), 'ieum-missing-fonts-')), 'absent-font.hwp')
   await writeDocument(file)
   const launched = await launchShell({
@@ -60,14 +61,18 @@ test('says which fonts of a document are not on this PC, and marks them in the f
     await expect(fontBox).toHaveCSS('text-decoration-style', 'dotted')
     await expect(fontBox).toHaveAttribute('title', new RegExp(`^${ABSENT}: `))
 
-    // the font menu's entry for it carries the tag; a font the PC has does not
+    // wordpad2 fork: the menu offers only fonts the PC has, so it does not list this one anywhere
     await fontBox.dispatchEvent('pointerdown')
     const options = frame.locator('.font-picker-option')
-    await expect(options.filter({ hasText: ABSENT })).toContainText('PC에 없음')
-    await frame.locator('.font-picker-category[data-category="system"]').click()
+    const categories = frame.locator('.font-picker-category')
+    await expect(categories).toHaveText(['모든 글꼴', '현재 글꼴', '시스템 글꼴'])
+    for (const name of ['현재 글꼴', '시스템 글꼴', '모든 글꼴']) {
+      await categories.filter({ hasText: name }).click()
+      await expect(categories.filter({ hasText: name })).toHaveClass(/active/)
+      await expect(options.filter({ hasText: ABSENT })).toHaveCount(0)
+      await expect(options.filter({ hasText: 'PC에 없음' })).toHaveCount(0)
+    }
     await expect(options.first()).toBeVisible()
-    await expect(options.filter({ hasText: 'PC에 없음' })).toHaveCount(0)
-    await frame.locator('.font-picker-category[data-category="document"]').click()
     await hwp.screenshot({ path: screenshotPath('hwp-missing-fonts') })
   } finally {
     await closeAndSaveVideo(launched, 'hwp-missing-fonts')
