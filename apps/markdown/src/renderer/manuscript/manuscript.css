@@ -1192,3 +1192,208 @@
   background: var(--surface);
   color: var(--text);
 }
+
+/* text tools of a chapter */
+.wp-tt {
+  position: fixed;
+  inset: auto;
+  width: 280px;
+  max-height: 80vh;
+  margin: 0;
+  padding: 8px 12px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  white-space: normal;
+}
+
+.wp-tt .wp-wt-h {
+  margin: 8px 0 4px;
+}
+
+.wp-tt-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wp-tt-item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.wp-tt-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wp-tt-item kbd {
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+}
+
+.wp-tt-item:focus-visible,
+.wp-code:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.wp-brush {
+  cursor: copy;
+}
+
+.wp-codes {
+  flex: none;
+  max-height: 30vh;
+  padding: 6px 12px 8px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.wp-codes-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wp-codes-head .wp-count-button {
+  margin-inline-start: auto;
+}
+
+.wp-codes-body {
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.wp-code {
+  height: 24px;
+  margin: 0 2px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wp-code:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.wp-code:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.wp-codes-cursor {
+  color: var(--danger);
+}
+
+.wp-ex-fit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+
+/* find in all chapters */
+.wp-find {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.wp-find-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wp-find-results {
+  padding: 0 8px;
+}
+
+.wp-find-hit {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.wp-find-hit > button:first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.wp-find-hit > button:first-child:hover {
+  background: var(--hover);
+}
+
+.wp-find-hit > button:first-child:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.wp-find-sets {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  font-size: 12px;
+}
+
+.wp-find-sets .wp-ms-input {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+/* F11: the text and the status bar */
+.app.wp-focus .ribbon,
+.app.wp-focus .ai-dock,
+.app.wp-focus .md-outline,
+.app.wp-focus .md-backlinks,
+.app.wp-focus .wp-ms {
+  display: none !important;
+}
+
+.wp-find > .wp-ms-input {
+  flex: none;
+  height: 28px;
+}
+
+.wp-help {
+  white-space: normal;
+}
+
+.wp-help ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+}

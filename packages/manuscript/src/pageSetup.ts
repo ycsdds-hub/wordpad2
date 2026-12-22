@@ -197,7 +197,7 @@ export const FIT_LIMITS = {
   lineMax: 2.6,
 } as const
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
-const round = (v: number, step: number) => Math.round(v / step) * step
+const round = (v: number, step: number) => Number((Math.round(v / step) * step).toFixed(2))
 
 export function scaleSetup(base: PageSetup, items: readonly FitItem[], t: number): PageSetup {
   const L = FIT_LIMITS
@@ -221,28 +221,35 @@ export type FitResult =
 
 /**
  * 원하는 쪽 수에 맞는 쪽 설정을 찾는다. pagesFor(setup) = 그 설정으로 그렸을 때의 쪽 수 (배율이 클수록 늘거나 같다).
- * 배율 t를 0.5~1.6 사이에서 반으로 나눠 찾으며(14번), 원하는 쪽 수 안에 드는 가장 큰 t를 고른다 → 줄일 때도 늘릴 때도 쪽을 꽉 채운다.
+ * 배율 t를 0.5~1.6 사이에서 반으로 나눠 찾으며, 원하는 쪽 수 안에 드는 가장 큰 t를 고른다 → 줄일 때도 늘릴 때도 쪽을 꽉 채운다.
+ * wordpad2: 쪽을 세는 데 PDF 한 벌이 들어 비동기이고, 같은 설정은 한 번만 센다.
  */
-export function makeItFit(
+export async function makeItFit(
   base: PageSetup,
   items: readonly FitItem[],
   target: number,
-  pagesFor: (s: PageSetup) => number,
-): FitResult {
-  const T_MIN = 0.5
-  const T_MAX = 1.6
-  const at = (t: number) => pagesFor(scaleSetup(base, items, t))
-  const smallest = at(T_MIN)
-  if (smallest > target) return { kind: 'tooLong', pages: smallest }
-  const largest = at(T_MAX)
-  if (largest < target) return { kind: 'tooShort', pages: largest }
-  let lo = T_MIN // 늘 target 이하
-  let hi = T_MAX
-  for (let i = 0; i < 14; i++) {
-    const mid = (lo + hi) / 2
-    if (at(mid) <= target) lo = mid
-    else hi = mid
+  pagesFor: (s: PageSetup) => Promise<number>,
+): Promise<FitResult> {
+  const counted = new Map<string, number>()
+  const at = async (t: number) => {
+    const setup = scaleSetup(base, items, t)
+    const key = JSON.stringify(setup)
+    const pages = counted.get(key) ?? (await pagesFor(setup))
+    counted.set(key, pages)
+    return { key, setup, pages }
   }
-  const setup = scaleSetup(base, items, lo)
-  return { kind: 'ok', setup, pages: pagesFor(setup) }
+  let lo = 0.5 // 늘 target 이하
+  let hi = 1.6
+  let small = await at(lo)
+  if (small.pages > target) return { kind: 'tooLong', pages: small.pages }
+  let large = await at(hi)
+  if (large.pages < target) return { kind: 'tooShort', pages: large.pages }
+  if (large.pages === target) return { kind: 'ok', setup: large.setup, pages: large.pages }
+  for (let i = 0; i < 14 && small.key !== large.key; i++) {
+    const mid = (lo + hi) / 2
+    const tried = await at(mid)
+    if (tried.pages <= target) [lo, small] = [mid, tried]
+    else [hi, large] = [mid, tried]
+  }
+  return { kind: 'ok', setup: small.setup, pages: small.pages }
 }

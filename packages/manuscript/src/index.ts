@@ -1,6 +1,7 @@
 // wordpad2: the manuscript folder model, ported from wordpad (src/domain, src/storage/store.ts,
 // src/app/projectReducer.ts). The folder format (wordpad.json + scenes/*.md + snapshots/)
 // stays the same as wordpad's, so both apps open the same manuscript.
+export * from './caseConvert'
 export * from './manifest'
 export * from './tree'
 export * from './pageSetup'

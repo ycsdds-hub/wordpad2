@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent, KeyboardEvent, PointerEvent, ReactElement } from 'react'
+import type { Editor } from '@tiptap/core'
 import {
   readSnippets,
   findNode,
@@ -31,6 +32,7 @@ import {
   IconGridlines,
   IconPencil,
   IconReplace,
+  IconSearch,
   IconTrash,
 } from '../../../../docs/src/renderer/components/icons'
 import {
@@ -51,6 +53,7 @@ import { useI18n } from '../i18n/locale'
 import { Corkboard } from './Corkboard'
 import { ExportDialog } from './ExportDialog'
 import { readDocx, writeChapters } from './importDocx'
+import { SearchView } from './SearchView'
 import { SnapshotView } from './SnapshotView'
 import {
   chapterCounts,
@@ -105,6 +108,8 @@ export interface ManuscriptPaneProps {
   onClose: () => void
   /** wordpad2 fork: put a new drawing in the open chapter (only while one is open) */
   onNewDrawing?: () => void
+  /** the editor, while the tab shows a chapter in it */
+  editor: Editor | null
   /** tracked changes, while the tab shows a chapter */
   tracking?: { on: boolean; toggle: () => void } | undefined
   width?: number
@@ -132,12 +137,14 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const { bridge, filePath, onOpenChapter, onReleaseChapter, onClose, onResize } = props
   const tx = useManuscriptText()
   const { lang } = useI18n()
-  const [view, setView] = useState<'tree' | 'snapshots'>('tree')
+  const [view, setView] = useState<'tree' | 'snapshots' | 'search'>('tree')
   const [boardOpen, setBoardOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [counts, setCounts] = useState<ReadonlyMap<NodeId, Count>>(new Map())
   const [goalEditing, setGoalEditing] = useState(false)
+  /** closed chapters written by a replace */
+  const [filesWritten, setFilesWritten] = useState(0)
   const [folder, setFolder] = useState<ManuscriptFolder | null>(null)
   const [manifest, setManifest] = useState<Manifest | null>(null)
   const [recent, setRecent] = useState<string[]>([])
@@ -169,6 +176,20 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
     }
   }, [store])
 
+  // Ctrl+Shift+F: find in all chapters
+  const canSearch = store !== null && !props.hidden
+  useEffect(() => {
+    if (!canSearch) return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!e.ctrlKey || !e.shiftKey || e.altKey || e.code !== 'KeyF') return
+      e.preventDefault()
+      e.stopPropagation()
+      setView('search')
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [canSearch])
+
   // chapter counts: again whenever the outline changes or the open chapter is saved
   useEffect(() => {
     if (!store || !manifest || props.dirty) return
@@ -177,7 +198,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
     return () => {
       live = false
     }
-  }, [store, manifest, props.dirty])
+  }, [store, manifest, props.dirty, filesWritten])
 
   useEffect(() => {
     if (folder) return
@@ -512,6 +533,17 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
             <button
               type="button"
               className="wp-ms-icon"
+              title={`${tx('manuscriptFindAll')} (Ctrl+Shift+F)`}
+              aria-label={tx('manuscriptFindAll')}
+              onClick={() => setView('search')}
+            >
+              <IconSearch size={16} />
+            </button>
+          )}
+          {store && (
+            <button
+              type="button"
+              className="wp-ms-icon"
               title={tx('manuscriptWritingTools')}
               aria-label={tx('manuscriptWritingTools')}
               onClick={() => setToolsOpen(true)}
@@ -626,6 +658,19 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
               </>
             )}
           </div>
+        ) : view === 'search' && store ? (
+          <SearchView
+            store={store}
+            scenes={scenesOf(manifest.tree)}
+            isOpen={isOpenChapter}
+            editor={props.editor}
+            onJump={(scene) => {
+              setSelected(scene.id)
+              return onOpenChapter(scene.file, scene.title)
+            }}
+            onChanged={() => setFilesWritten((n) => n + 1)}
+            onBack={() => setView('tree')}
+          />
         ) : view === 'snapshots' && store && selectedScene() ? (
           <SnapshotView
             store={store}

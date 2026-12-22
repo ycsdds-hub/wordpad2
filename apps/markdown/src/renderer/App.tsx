@@ -79,6 +79,8 @@ import { ChapterChanges, useTracking } from './manuscript/ChapterChanges' // wor
 import { readChangeTagsOf } from './manuscript/changeTags' // wordpad2 fork
 import { acceptedDoc, acceptedText } from './manuscript/trackChanges' // wordpad2 fork
 import { ChapterCount } from './manuscript/ChapterCount' // wordpad2 fork
+import { ChapterTools, CodesBand } from './manuscript/ChapterTools' // wordpad2 fork
+import { useFocusMode } from './manuscript/useFocusMode' // wordpad2 fork
 import { ChapterPaste } from './manuscript/ChapterPaste' // wordpad2 fork
 import { ChapterSpelling } from './manuscript/ChapterSpelling' // wordpad2 fork
 import { ManuscriptPaint, insertDrawing, type PaintTarget } from './manuscript/ManuscriptPaint' // wordpad2 fork
@@ -1494,6 +1496,10 @@ export default function App() {
     },
     [doSave],
   )
+  const focusMode = useFocusMode(presenting) // wordpad2 fork: F11
+  // wordpad2 fork: the band of formatting codes under a chapter
+  const [codesOpen, setCodesOpen] = useState(false)
+  const toggleCodes = useCallback(() => setCodesOpen((open) => !open), [])
   const manuscriptChapters = useManuscriptChapters({
     bridge: window.wordpad2Manuscript,
     editor,
@@ -1719,7 +1725,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app${presenting ? ' md-presenting' : ''}`}>
+    <div className={`app${presenting ? ' md-presenting' : ''}${focusMode.on ? ' wp-focus' : ''}`}>
       <Ribbon
         editor={editor}
         disabled={status !== 'ready'}
@@ -1855,6 +1861,7 @@ export default function App() {
             onSaveNow={manuscriptChapters.saveNow}
             onClose={() => manuscriptPane.setOpen(() => false)}
             onNewDrawing={inChapter ? () => void newDrawing() : undefined}
+            editor={inChapter && !sourceMode ? editor : null}
             tracking={inChapter ? tracking : undefined}
             width={manuscriptPane.width}
             onResize={manuscriptPane.setWidth}
@@ -1933,6 +1940,10 @@ export default function App() {
               )}
             </>
           )}
+          {/* wordpad2 fork */}
+          {codesOpen && editor && inChapter && !sourceMode && (
+            <CodesBand editor={editor} onClose={toggleCodes} />
+          )}
           <footer className="status-bar">
             <div className="status-left">
               {quickPrintNotice && (
@@ -1956,8 +1967,18 @@ export default function App() {
                   )}
                 </span>
               )}
+              {/* wordpad2 fork */}
+              {editor && inChapter && !sourceMode && (
+                <ChapterTools editor={editor} codesOpen={codesOpen} onToggleCodes={toggleCodes} />
+              )}
             </div>
             <div className="status-right">
+              {/* wordpad2 fork */}
+              {focusMode.on && (
+                <button type="button" className="wp-count-button" onClick={focusMode.end}>
+                  {focusMode.label}
+                </button>
+              )}
               {statusText && (
                 <span className={`status-save status-${saveState}`}>{statusText}</span>
               )}

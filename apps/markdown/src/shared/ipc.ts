@@ -414,6 +414,8 @@ export interface MarkdownPrintPreviewRequest {
   html: string
   /** paper and orientation chosen in the dialog; absent means A4 portrait */
   options?: MarkdownPrintOptions
+  /** wordpad2 fork: the paper is the one of the page's own CSS (as in ExportPdfRequest) */
+  cssPageSize?: boolean
 }
 
 export type MarkdownPrintPreviewResult =

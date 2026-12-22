@@ -1890,10 +1890,10 @@ function registerMarkdownIpc(): void {
         return { ok: false, error: 'markdown: bad print preview request' }
       }
       try {
-        const pdf = await printMarkdownPdf(
-          request.html,
-          normalizeMarkdownPrintOptions(request.options),
-        )
+        // wordpad2 fork: cssPageSize
+        const pdf = request.cssPageSize
+          ? await printMarkdownPdf(request.html, undefined, undefined, true)
+          : await printMarkdownPdf(request.html, normalizeMarkdownPrintOptions(request.options))
         return { ok: true, pdf: new Uint8Array(pdf) }
       } catch (error) {
         return { ok: false, error: error instanceof Error ? error.message : String(error) }

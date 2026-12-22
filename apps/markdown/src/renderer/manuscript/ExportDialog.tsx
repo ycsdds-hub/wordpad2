@@ -1,10 +1,13 @@
 // wordpad2 fork: exporting the manuscript: page setup (kept in wordpad.json) and the kind of file
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import {
   DEFAULT_PAGE_SETUP,
+  makeItFit,
   PAPERS,
   safeFileName,
   type CompileOptions,
+  type FitItem,
   type Manifest,
   type PageSetup,
   type ProjectStore,
@@ -94,6 +97,23 @@ function Choice<T extends string>(p: {
   )
 }
 
+const FITS: [string, ManuscriptStringKey, FitItem[]][] = [
+  ['margin', 'manuscriptFitMargins', ['left', 'right', 'top', 'bottom']],
+  ['font', 'manuscriptFitFont', ['font']],
+  ['line', 'manuscriptFitLine', ['line']],
+]
+
+async function pdfPages(html: string): Promise<number> {
+  const made = await window.markdownApi.renderPrintPreview({ html, cssPageSize: true })
+  if (!made.ok) throw new Error(made.error)
+  const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  GlobalWorkerOptions.workerSrc = workerUrl
+  const pdf = await getDocument({ data: made.pdf }).promise
+  const pages = pdf.numPages
+  void pdf.loadingTask.destroy()
+  return pages
+}
+
 export function ExportDialog({
   store,
   manifest,
@@ -117,6 +137,55 @@ export function ExportDialog({
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null)
   useEffect(() => ref.current?.showModal(), [])
   const set = (patch: Partial<PageSetup>) => setPage((was) => ({ ...was, ...patch }))
+
+  // WordPerfect's Make It Fit: the margins, letters and lines that fill the pages asked for
+  const [target, setTarget] = useState(10)
+  const [fits, setFits] = useState<ReadonlySet<string>>(new Set(['margin', 'font', 'line']))
+  const [fitting, setFitting] = useState(false)
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    return () => void (gone.current = true)
+  }, [])
+  // the boxes hold their own text: they are made anew with the values found
+  const [made, setMade] = useState(0)
+  const fit = async () => {
+    setFitting(true)
+    try {
+      if (!(await saveOpenChapter())) throw new Error(tx('manuscriptExportUnsaved'))
+      const pieces = await collectManuscript(store, manifest, options)
+      const pictures = new Pictures(store, (src) => window.markdownApi.readImage(src))
+      let tries = 0
+      const items = FITS.flatMap(([key, , of]) => (fits.has(key) ? of : []))
+      const found = await makeItFit(page, items, target, async (setup) => {
+        if (gone.current) throw new Error('closed')
+        setNote({ text: tx('manuscriptFitting', { n: ++tries }), error: false })
+        return pdfPages(await manuscriptPrintHtml(manifest.title, pieces, setup, pictures))
+      })
+      if (found.kind === 'ok') {
+        setPage(found.setup)
+        setMade((n) => n + 1)
+      }
+      const key = {
+        ok: 'manuscriptFitDone',
+        tooLong: 'manuscriptFitLong',
+        tooShort: 'manuscriptFitShort',
+      }
+      setNote({
+        text: tx(key[found.kind] as ManuscriptStringKey, { n: found.pages }),
+        error: found.kind !== 'ok',
+      })
+    } catch (e) {
+      if (gone.current) return
+      const text =
+        e instanceof MissingChapter
+          ? tx('manuscriptExportNoChapter', { title: e.message })
+          : tx('manuscriptFitFailed', { error: String(e).slice(0, 200) })
+      setNote({ text, error: true })
+    } finally {
+      setFitting(false)
+    }
+  }
 
   const run = async () => {
     setBusy(true)
@@ -249,7 +318,7 @@ export function ExportDialog({
             />
             {SIDES.map(([side, label]) => (
               <NumberBox
-                key={side}
+                key={`${side}${made}`}
                 label={tx(label)}
                 value={page.margin[side]}
                 min={0}
@@ -261,6 +330,7 @@ export function ExportDialog({
               />
             ))}
             <NumberBox
+              key={`font${made}`}
               label={tx('manuscriptExportFont')}
               value={page.fontPt}
               min={7}
@@ -269,6 +339,7 @@ export function ExportDialog({
               onChange={(fontPt) => set({ fontPt })}
             />
             <NumberBox
+              key={`line${made}`}
               label={tx('manuscriptExportLine')}
               value={page.lineHeight}
               min={1.1}
@@ -312,6 +383,35 @@ export function ExportDialog({
           </div>
           <p className="wp-wt-hint">{tx('manuscriptExportHint')}</p>
         </section>
+        <section>
+          <h3 className="wp-wt-h">{tx('manuscriptFit')}</h3>
+          <div className="wp-ex-fit">
+            <NumberBox
+              label={tx('manuscriptFitPages')}
+              value={target}
+              min={1}
+              max={2000}
+              step={1}
+              onChange={(n) => setTarget(Math.round(n))}
+            />
+            {FITS.map(([key, label]) => (
+              <span key={key}>
+                {check(tx(label), fits.has(key), (on) =>
+                  setFits((was) => new Set(on ? [...was, key] : [...was].filter((k) => k !== key))),
+                )}
+              </span>
+            ))}
+            <button
+              type="button"
+              className="wp-wt-btn"
+              disabled={busy || fitting || fits.size === 0}
+              onClick={() => void fit()}
+            >
+              {tx('manuscriptFitRun')}
+            </button>
+          </div>
+          <p className="wp-wt-hint">{tx('manuscriptFitHint')}</p>
+        </section>
       </div>
       {note && (
         <p
@@ -328,7 +428,7 @@ export function ExportDialog({
         <button
           type="button"
           className="wp-wt-btn primary"
-          disabled={busy}
+          disabled={busy || fitting}
           onClick={() => void run()}
         >
           {tx(busy ? 'manuscriptExporting' : 'manuscriptExportRun')}

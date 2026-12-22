@@ -72,7 +72,8 @@ export function changeRanges(doc: PMNode): ChangeRange[] {
 }
 
 /** transactions of this file are not tracked again */
-const SKIP = 'wordpad2TrackSkip'
+/** a transaction that carries this is no change to track */
+export const SKIP = 'wordpad2TrackSkip'
 
 /** what the file can keep a mark on; other inline nodes (a line break, a footnote) really go */
 const KEPT = new Set(['text', 'image'])
