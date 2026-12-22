@@ -1,7 +1,7 @@
 import { documentReaderBridge } from '@genoffice/electron-utils/doc-attach-bridge'
 import { DOC_ATTACH_BRIDGE_KEY } from '@genoffice/electron-utils/doc-attach-channels'
 import type { AiPanelPrefs } from '@genoffice/ui'
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webFrame } from 'electron'
 import { driveAiBridge } from '@genoffice/electron-utils/drive-ai-bridge'
 import { generateEditorBridge } from '@genoffice/electron-utils/generate-editor-bridge'
 import { mcpToolsBridge } from '@genoffice/electron-utils/mcp-tools-bridge'
@@ -292,7 +292,7 @@ const projectApi: Pick<ProjectApi, 'resolveChat' | 'appendChat' | 'loadChat' | '
 
 contextBridge.exposeInMainWorld(DOC_ATTACH_BRIDGE_KEY, documentReaderBridge())
 contextBridge.exposeInMainWorld('markdownApi', api)
-contextBridge.exposeInMainWorld(MANUSCRIPT_BRIDGE_KEY, manuscriptBridge(ipcRenderer)) // wordpad2 fork
+contextBridge.exposeInMainWorld(MANUSCRIPT_BRIDGE_KEY, manuscriptBridge(ipcRenderer, webFrame)) // wordpad2 fork
 // The split-pane role and focus calls the shell drives this pane with
 contextBridge.exposeInMainWorld('aiOfficeSplit', splitPaneBridge(ipcRenderer))
 // Settings › Editors and AI: the screen reads and hears the choice (hides its AI parts

@@ -308,6 +308,53 @@ test('snippets and autocorrect: set in the window, used in a chapter, kept', asy
   }
 })
 
+test('spelling: a wrong word is underlined, put right, or kept as mine', async () => {
+  test.setTimeout(120_000)
+  const root = await manuscript()
+  await writeFile(join(root, fileOf('엔터')), '몇일 뒤 김하늘은 왔다. 김하늘에게 물었다.\n')
+  const { launched, page, editor, saved, open } = await openManuscript(root)
+  try {
+    // a new profile: the browser engine downloads its Korean dictionary first
+    const ready = () =>
+      page.evaluate(() => (window as any).wordpad2Manuscript.misspelled(['몇일'])[0] as boolean)
+    const there = await expect
+      .poll(ready, { timeout: 40_000 })
+      .toBe(true)
+      .then(() => true)
+      .catch(() => false)
+    test.skip(!there, 'the Korean dictionary could not be downloaded')
+    await open('엔터')
+    const wrong = editor.locator('.wp-spell')
+    const menu = page.getByRole('menu', { name: '맞춤법' })
+    await expect(wrong).toHaveText(['몇일', '김하늘은', '김하늘에게'])
+    await expect(editor).toHaveAttribute('spellcheck', 'false')
+    await wrong.first().click({ button: 'right' })
+    await expect(menu).toBeVisible()
+    await page.screenshot({ path: screenshotPath('wordpad2-spelling') })
+    await menu.getByRole('menuitem', { name: '며칠', exact: true }).click()
+    await saved('엔터').toBe('며칠 뒤 김하늘은 왔다. 김하늘에게 물었다.\n')
+    await page.locator('.wp-ms').getByRole('button', { name: '상용구·자동 고침' }).click()
+    const tools = page.getByRole('dialog', { name: '상용구·자동 고침' })
+    await tools.getByLabel('내 사전 (맞춤법)').fill('김하늘')
+    await tools.getByRole('button', { name: '저장' }).click()
+    await expect(wrong).toHaveCount(0)
+    // typing makes new ones
+    await editor.click()
+    await page.keyboard.press('Control+End')
+    await page.waitForTimeout(150)
+    const ko = await korean(page)
+    await ko.type(' 역활 ')
+    await page.keyboard.press('Control+z')
+    await ko.type(' 설겆이을 ')
+    await expect(wrong.last()).toHaveText('설겆이을')
+    await wrong.last().click({ button: 'right' })
+    await menu.getByRole('menuitem', { name: '이번만 무시' }).click()
+    await expect(editor.locator('.wp-spell', { hasText: '설겆이을' })).toHaveCount(0)
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-spelling')
+  }
+})
+
 // The real Windows IME, with real key presses: run by hand (WORDPAD2_REAL_IME=1) while nobody is
 // typing on the PC. The IME ends a syllable itself when Tab, Enter or an arrow comes in the middle.
 test('the real Korean IME: keys pressed in the middle of a syllable', async () => {

@@ -3,10 +3,13 @@
  * editor's screen (`window.wordpad2Manuscript`). Only invokes; the back end
  * (src/main/manuscript-main.ts) decides which folder this tab may reach.
  */
-import type { IpcRenderer } from 'electron'
+import type { IpcRenderer, WebFrame } from 'electron'
 import { MANUSCRIPT_CHANNELS, type ManuscriptBridge } from '../shared/manuscript-ipc'
 
-export function manuscriptBridge(ipc: Pick<IpcRenderer, 'invoke'>): ManuscriptBridge {
+export function manuscriptBridge(
+  ipc: Pick<IpcRenderer, 'invoke'>,
+  frame: Pick<WebFrame, 'isWordMisspelled' | 'getWordSuggestions'>,
+): ManuscriptBridge {
   return {
     pick: () => ipc.invoke(MANUSCRIPT_CHANNELS.pick),
     openRecent: (root) => ipc.invoke(MANUSCRIPT_CHANNELS.openRecent, root),
@@ -21,5 +24,7 @@ export function manuscriptBridge(ipc: Pick<IpcRenderer, 'invoke'>): ManuscriptBr
     resume: () => ipc.invoke(MANUSCRIPT_CHANNELS.resume),
     chapterTitle: (title) => ipc.invoke(MANUSCRIPT_CHANNELS.chapterTitle, title),
     releaseChapter: () => ipc.invoke(MANUSCRIPT_CHANNELS.releaseChapter),
+    misspelled: (words) => words.map((word) => frame.isWordMisspelled(word)),
+    suggestions: (word) => frame.getWordSuggestions(word),
   }
 }

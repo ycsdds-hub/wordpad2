@@ -942,6 +942,11 @@
   resize: vertical;
 }
 
+.wp-wt-mine {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 .wp-wt-words {
   max-height: 160px;
   padding: 2px 8px;
@@ -1000,4 +1005,63 @@
 .wp-wt-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* spelling */
+.wp-spell {
+  text-decoration: underline wavy var(--danger);
+  text-decoration-skip-ink: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.wp-spell-menu {
+  position: fixed;
+  z-index: 1001;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.wp-spell-item {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wp-spell-item.suggestion {
+  font-weight: 600;
+}
+
+.wp-spell-item:hover,
+.wp-spell-item:focus-visible {
+  background: var(--hover);
+}
+
+.wp-spell-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.wp-spell-none {
+  padding: 6px 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.wp-spell-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border);
 }

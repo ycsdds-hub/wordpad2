@@ -15,6 +15,7 @@ vi.mock('electron', () => ({
   contextBridge: {
     exposeInMainWorld: (name: string, api: unknown) => electron.exposed.set(name, api),
   },
+  webFrame: {}, // wordpad2 fork: the manuscript bridge takes it
   ipcRenderer: {
     invoke: electron.invoke,
     send: vi.fn(),

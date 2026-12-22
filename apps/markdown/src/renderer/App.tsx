@@ -76,6 +76,7 @@ import { OutlinePane } from './components/OutlinePane'
 import { ManuscriptPane } from './manuscript/ManuscriptPane'
 import { ImageBar } from './manuscript/ImageBar' // wordpad2 fork
 import { ChapterPaste } from './manuscript/ChapterPaste' // wordpad2 fork
+import { ChapterSpelling } from './manuscript/ChapterSpelling' // wordpad2 fork
 import { ManuscriptPaint, insertDrawing, type PaintTarget } from './manuscript/ManuscriptPaint' // wordpad2 fork
 import { storeFromBridge } from './manuscript/session' // wordpad2 fork
 import { useManuscriptChapters, useManuscriptPaneState } from './manuscript/useManuscriptChapters'
@@ -478,11 +479,19 @@ export default function App() {
     chars: Array.from(text).length,
   })
 
+  // wordpad2 fork: a chapter draws its own spelling underlines (ChapterSpelling), not two.
+  // A ref, because the editor takes these options again at every render
+  const inChapterRef = useRef(false)
   const editor = useEditor({
     extensions,
     content: '',
     autofocus: true,
-    editorProps: { attributes: { class: 'doc-editor', spellcheck: String(spellcheck) } },
+    editorProps: {
+      attributes: {
+        class: 'doc-editor',
+        spellcheck: String(spellcheck && !inChapterRef.current),
+      },
+    },
     // uiOnly transactions (toggle fold state) never reach the file — not dirty
     onUpdate: ({ editor: updated, transaction }) => {
       if (!transaction.getMeta('uiOnly')) markDirty()
@@ -1479,6 +1488,14 @@ export default function App() {
   const [paintTarget, setPaintTarget] = useState<PaintTarget | null>(null)
   const inChapter = manuscriptChapters.title !== null
   useEffect(() => {
+    inChapterRef.current = inChapter
+    editor?.setOptions({
+      editorProps: {
+        attributes: { class: 'doc-editor', spellcheck: String(spellcheck && !inChapter) },
+      },
+    })
+  }, [editor, spellcheck, inChapter])
+  useEffect(() => {
     if (!inChapter) setPaintTarget(null)
   }, [inChapter])
   const newDrawing = async () => {
@@ -1776,6 +1793,12 @@ export default function App() {
           enabled={inChapter && !paintTarget}
           onPaint={(pos, src) => setPaintTarget({ pos, src })}
           onPaintInto={setPaintTarget}
+        />
+        {/* wordpad2 fork: Korean spelling in a chapter; the ribbon's switch turns it off */}
+        <ChapterSpelling
+          editor={editor}
+          speller={window.wordpad2Manuscript}
+          enabled={inChapter && spellcheck}
         />
         {/* wordpad2 fork: pictures pasted into a chapter go to the manuscript's assets/ */}
         <ChapterPaste

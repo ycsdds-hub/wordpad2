@@ -9,6 +9,7 @@ import {
   type Snippet,
 } from '@wordpad2/manuscript'
 import { IconClose } from '../../../../docs/src/renderer/components/icons'
+import { dictionaryReady, myWords, refreshSpelling, saveMyWords } from './spelling'
 import { useManuscriptText } from './strings'
 import { quickCorrectPrefs, saveWritingPrefs, snippetSource, tabSnippets } from './writingKeys'
 
@@ -25,6 +26,11 @@ export function WritingToolsDialog({
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState(tabSnippets)
   const [prefs, setPrefs] = useState(quickCorrectPrefs)
+  const [mine, setMine] = useState(() => myWords().join('\n'))
+  const [ready] = useState(() => {
+    const speller = window.wordpad2Manuscript
+    return !speller || dictionaryReady(speller)
+  })
   const [wrong, setWrong] = useState('')
   const [right, setRight] = useState('')
 
@@ -66,6 +72,8 @@ export function WritingToolsDialog({
       snippetSource.current = kept
     }
     saveWritingPrefs({ ...prefs, entries }, tab)
+    saveMyWords(mine.split(/\s+/).filter(Boolean))
+    refreshSpelling()
     onClose()
   }
   const flag = (k: 'on' | 'sentenceCaps' | 'twoCaps' | 'doubleSpace', label: string) => (
@@ -205,6 +213,19 @@ export function WritingToolsDialog({
           >
             {tx('manuscriptQuickCorrectReset')}
           </button>
+        </section>
+        <section>
+          <h3 className="wp-wt-h">{tx('manuscriptMyWords')}</h3>
+          <p className="wp-wt-hint">{tx('manuscriptMyWordsHint')}</p>
+          {!ready && <p className="wp-wt-error">{tx('manuscriptDictionaryMissing')}</p>}
+          <textarea
+            className="wp-ms-input wp-wt-text wp-wt-mine"
+            aria-label={tx('manuscriptMyWords')}
+            rows={4}
+            spellCheck={false}
+            value={mine}
+            onChange={(e) => setMine(e.target.value)}
+          />
         </section>
       </div>
       <div className="wp-wt-foot">

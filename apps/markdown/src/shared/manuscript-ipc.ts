@@ -83,6 +83,9 @@ export interface ManuscriptBridge {
   session(patch: Partial<ManuscriptSession> | null): Promise<void>
   resume(): Promise<ManuscriptResume | null>
   releaseChapter(): Promise<void>
+  /** the browser engine's own dictionary (which words are wrong; what they might be) */
+  misspelled(words: string[]): boolean[]
+  suggestions(word: string): string[]
 }
 
 /** how many folders the recent list keeps */

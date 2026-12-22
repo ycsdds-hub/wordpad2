@@ -131,7 +131,7 @@ const en = {
   manuscriptNoChapters: 'No chapters in this part.',
   manuscriptUngrouped: 'Outside parts',
   manuscriptCloseBoard: 'Close corkboard',
-  manuscriptWritingTools: 'Snippets and autocorrect',
+  manuscriptWritingTools: 'Snippets, autocorrect and my words',
   manuscriptSnippets: 'Snippets',
   manuscriptSnippetsHint:
     'Saved with this manuscript. Type the short word, press Tab, and it becomes the text.',
@@ -159,6 +159,15 @@ const en = {
   manuscriptQuickCorrectReset: 'Back to the first list and settings',
   manuscriptToolsCancel: 'Cancel',
   manuscriptToolsSave: 'Save',
+  manuscriptSpelling: 'Spelling',
+  manuscriptNoSuggestion: 'No suggestions',
+  manuscriptAddMyWord: 'Add to my words',
+  manuscriptIgnoreWord: 'Ignore for now',
+  manuscriptMyWords: 'My words (spelling)',
+  manuscriptMyWordsHint:
+    'Names and words not to underline, one per line. A name is also right with particles behind it.',
+  manuscriptDictionaryMissing:
+    'The Korean dictionary is not here yet, so nothing is underlined. It is downloaded once, when there is an internet connection.',
 } as const
 
 export type ManuscriptStringKey = keyof typeof en
@@ -287,7 +296,7 @@ const ko: Record<ManuscriptStringKey, string> = {
   manuscriptNoChapters: '이 부에는 장이 없습니다.',
   manuscriptUngrouped: '부 밖',
   manuscriptCloseBoard: '코르크보드 닫기',
-  manuscriptWritingTools: '상용구·자동 고침',
+  manuscriptWritingTools: '상용구·자동 고침·내 사전',
   manuscriptSnippets: '상용구',
   manuscriptSnippetsHint: '이 원고에 저장됩니다. 줄임말을 치고 Tab을 누르면 글로 바뀝니다.',
   manuscriptTabSnippets: 'Tab으로 상용구 펼치기',
@@ -313,6 +322,15 @@ const ko: Record<ManuscriptStringKey, string> = {
   manuscriptQuickCorrectReset: '처음 목록과 설정으로',
   manuscriptToolsCancel: '취소',
   manuscriptToolsSave: '저장',
+  manuscriptSpelling: '맞춤법',
+  manuscriptNoSuggestion: '고칠 말 없음',
+  manuscriptAddMyWord: '내 사전에 넣기',
+  manuscriptIgnoreWord: '이번만 무시',
+  manuscriptMyWords: '내 사전 (맞춤법)',
+  manuscriptMyWordsHint:
+    '밑줄을 긋지 않을 이름과 낱말입니다. 한 줄에 하나씩 씁니다. 조사가 붙은 꼴도 함께 맞는 말로 봅니다.',
+  manuscriptDictionaryMissing:
+    '한국어 사전을 아직 받지 못해 밑줄이 나오지 않습니다. 인터넷에 연결되면 한 번만 내려받습니다.',
 }
 
 export function manuscriptText(
