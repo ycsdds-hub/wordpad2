@@ -40,9 +40,34 @@ describe('the blank document', () => {
     const bundled = new HwpDocument(readFileSync(BLANK))
     // run scripts/make-blank.mjs when an engine update changes the blank document
     expect(bundled.getPageDef(0)).toBe(made.getPageDef(0))
-    expect(bundled.getStyleList()).toBe(made.getStyleList())
-    expect(bundled.getCharPropertiesAt(0, 0, 0)).toBe(made.getCharPropertiesAt(0, 0, 0))
+    // wordpad2 fork: all but the font (and the shape ids it renumbers), which the next test checks
+    const styles = (doc: HwpDocument) =>
+      (JSON.parse(doc.getStyleList()) as Record<string, unknown>[]).map(
+        ({ charShapeId: _id, ...rest }) => rest,
+      )
+    expect(styles(bundled)).toEqual(styles(made))
+    const looks = (doc: HwpDocument) => {
+      const {
+        fontFamily: _one,
+        fontFamilies: _all,
+        charShapeId: _id,
+        ...rest
+      } = JSON.parse(doc.getCharPropertiesAt(0, 0, 0))
+      return rest
+    }
+    expect(looks(bundled)).toEqual(looks(made))
     expect(bundled.getParaPropertiesAt(0, 0)).toBe(made.getParaPropertiesAt(0, 0))
+  })
+
+  it('is in 맑은 고딕 in the text and in every style (wordpad2 fork)', () => {
+    const doc = new HwpDocument(readFileSync(BLANK))
+    expect(JSON.parse(doc.getCharPropertiesAt(0, 0, 0)).fontFamily).toBe('맑은 고딕')
+    for (const { id, name } of JSON.parse(doc.getStyleList()) as { id: number; name: string }[]) {
+      const { charProps } = JSON.parse(doc.getStyleDetail(id))
+      expect(new Set([charProps.fontFamily, ...charProps.fontFamilies]), name).toEqual(
+        new Set(['맑은 고딕']),
+      )
+    }
   })
 
   it('takes text and writes it, in both formats', () => {

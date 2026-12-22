@@ -1,6 +1,7 @@
 /**
  * Writes the document a new HWP tab starts from (src/renderer/assets/blank.hwp): the rhwp
- * engine's own blank document, one empty paragraph on an A4 page. Run it again after
+ * engine's own blank document, one empty paragraph on an A4 page, with every style in 맑은 고딕
+ * (wordpad2 fork: the engine's 함초롬 fonts come only with Hancom Office). Run it again after
  * updating @rhwp/core; tests/blank-document.test.ts checks what the file holds.
  *
  *   node scripts/make-blank.mjs
@@ -18,6 +19,15 @@ await init({ module_or_path: readFileSync(join(dirname(corePath), 'rhwp_bg.wasm'
 
 const doc = HwpDocument.createEmpty()
 doc.createBlankDocument()
+// wordpad2 fork: a new document starts in a font Windows has
+const fontIds = Array.from({ length: 7 }, (_, lang) =>
+  doc.findOrCreateFontIdForLang(lang, '맑은 고딕'),
+)
+for (const { id } of JSON.parse(doc.getStyleList())) {
+  if (!doc.updateStyleShapes(id, JSON.stringify({ fontIds }), '{}')) {
+    throw new Error(`style ${id} kept its font`)
+  }
+}
 const bytes = doc.exportHwp()
 doc.free()
 const out = join(APP, 'src', 'renderer', 'assets', 'blank.hwp')

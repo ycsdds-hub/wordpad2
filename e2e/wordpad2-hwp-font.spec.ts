@@ -8,8 +8,16 @@ import { closeAndSaveVideo, launchShell, screenshotPath, waitForPageWithUrl } fr
 test('HWP font menu and size box work by mouse', async () => {
   test.setTimeout(180_000)
   const file = join(await mkdtemp(join(tmpdir(), 'wp2-font-')), 'blank.hwp')
-  await copyFile(join(__dirname, '..', 'apps', 'hwp', 'src', 'renderer', 'assets', 'blank.hwp'), file)
-  const launched = await launchShell({ onboardingSeen: true, lang: 'ko', openFile: file, recordVideo: false })
+  await copyFile(
+    join(__dirname, '..', 'apps', 'hwp', 'src', 'renderer', 'assets', 'blank.hwp'),
+    file,
+  )
+  const launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    openFile: file,
+    recordVideo: false,
+  })
   try {
     const hwp = await waitForPageWithUrl(launched.app, '://hwp/')
     await hwp.waitForSelector('.hwp-app[data-phase="ready"]', { timeout: 90_000 })
@@ -54,18 +62,25 @@ test('HWP font menu and size box work by mouse', async () => {
     await caretInText()
     await expect(fontSize).toHaveValue('14.0')
 
-    // font: the menu opens on 모든 글꼴, where 맑은 고딕 is
+    // font: the menu opens on 모든 글꼴, where 바탕 is (the document starts in 맑은 고딕)
     await selectByDrag()
     await fontName.click()
     const menu = frame.locator('.font-picker-menu')
     await expect(menu.locator('.font-picker-category.active')).toHaveText('모든 글꼴')
     // only OS and free fonts: no ◆ font sets, no 함초롬, no document-font or font-set tab
-    await expect(menu.locator('.font-picker-category')).toHaveText(['모든 글꼴', '현재 글꼴', '시스템 글꼴'])
+    await expect(menu.locator('.font-picker-category')).toHaveText([
+      '모든 글꼴',
+      '현재 글꼴',
+      '시스템 글꼴',
+    ])
     const offered = await menu.locator('.font-picker-option').allTextContents()
     expect(offered.filter((name) => name.includes('◆') || name.includes('함초롬'))).toEqual([])
-    await menu.locator('.font-picker-option', { hasText: /^맑은 고딕$/ }).first().click()
+    await menu
+      .locator('.font-picker-option', { hasText: /^바탕$/ })
+      .first()
+      .click()
     await caretInText()
-    await expect(fontName).toHaveValue('맑은 고딕')
+    await expect(fontName).toHaveValue('바탕')
     await hwp.screenshot({ path: screenshotPath('wordpad2-hwp-font') })
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-hwp-font')
@@ -96,25 +111,31 @@ test('HWP font and size chosen at the caret survive a click in the page', async 
       await expect(fontName).toHaveValue(font)
       await expect(fontSize).toHaveValue(size)
     }
+    // a font this PC has, so no notice about missing fonts
+    await expect(fontName).toHaveValue('맑은 고딕')
+    await expect(hwp.locator('.hwp-notice')).toHaveCount(0)
     await clickAt(500)
     await hwp.keyboard.type('가나다라마바사아자차')
-    await boxes('함초롬바탕', '10.0')
+    await boxes('맑은 고딕', '10.0')
     await fontName.click()
-    await frame.locator('.font-picker-menu .font-picker-option', { hasText: /^맑은 고딕$/ }).first().click()
+    await frame
+      .locator('.font-picker-menu .font-picker-option', { hasText: /^바탕$/ })
+      .first()
+      .click()
     await fontSize.click({ clickCount: 3 })
     await hwp.keyboard.type('20')
     // back into the page, at the caret's own place (the end of the line)
     await clickAt(600)
-    await boxes('맑은 고딕', '20.0')
+    await boxes('바탕', '20.0')
     // and to another place in the text: the choice goes along
     await clickAt(250)
-    await boxes('맑은 고딕', '20.0')
+    await boxes('바탕', '20.0')
     await hwp.keyboard.type('새글')
-    await boxes('맑은 고딕', '20.0')
+    await boxes('바탕', '20.0')
     await hwp.screenshot({ path: screenshotPath('wordpad2-hwp-caret-font') })
     // typed: from here a click shows the format of the text it lands in
     await clickAt(225)
-    await boxes('함초롬바탕', '10.0')
+    await boxes('맑은 고딕', '10.0')
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-hwp-caret-font')
   }
