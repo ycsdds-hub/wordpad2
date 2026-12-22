@@ -115,6 +115,8 @@ async function openManuscript(root: string) {
   return { launched, page, editor, file, saved, open, end }
 }
 
+// Run it with no other e2e beside it: a window that loses the focus ends the composition, and the
+// imitation then commits the syllable a second time.
 test('Korean composition in a chapter: nothing lost, doubled or moved', async () => {
   test.setTimeout(180_000)
   const { launched, page, editor, file, saved, open, end } = await openManuscript(
@@ -195,6 +197,39 @@ test('Korean composition in a chapter: nothing lost, doubled or moved', async ()
     })
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-ime')
+  }
+})
+
+test('Tab stays in the text, and a double click renames a chapter that was not open', async () => {
+  test.setTimeout(120_000)
+  const { launched, page, editor, saved, open } = await openManuscript(await manuscript())
+  try {
+    await test.step('a leading tab is saved so that it is a paragraph again', async () => {
+      await open('엔터')
+      await editor.click()
+      await page.keyboard.press('Control+Home')
+      await page.waitForTimeout(100)
+      await page.keyboard.press('Tab')
+      await expect(editor).toBeFocused()
+      await saved('엔터').toBe('&#9;처음.\n')
+      await open('다른장')
+      await open('엔터')
+      await expect(editor.locator('pre')).toHaveCount(0)
+      expect(await editor.locator('p').first().textContent()).toBe('\t처음.')
+    })
+    await test.step('the name box stays while the chapter opens', async () => {
+      const pane = page.locator('.wp-ms')
+      await pane.getByRole('button', { name: '저장', exact: true }).dblclick()
+      const name = pane.locator('.wp-ms-rename')
+      await expect(editor).toHaveText('처음.')
+      await page.waitForTimeout(500)
+      await expect(name).toBeFocused()
+      await page.keyboard.type('새 이름')
+      await page.keyboard.press('Enter')
+      await expect(pane.locator('[aria-current="page"]')).toHaveText('새 이름')
+    })
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-tab-rename')
   }
 })
 

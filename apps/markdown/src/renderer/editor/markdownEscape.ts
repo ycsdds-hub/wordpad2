@@ -78,7 +78,9 @@ export const BlockStartEscapedParagraph = ImageParagraph.extend({
   renderMarkdown: (node, h, ctx) => {
     const text = Paragraph.config.renderMarkdown!(node, h, ctx)
     // table cells render their paragraph with the table as parent; `|` is escaped there
-    return ctx?.parentType === 'table' ? text : escapeBlockStarts(text)
+    // wordpad2 fork: a paragraph's leading tab would read back as a code block (old wordpad's &#9;)
+    const kept = text.replace(/^[ \t]+/, (lead) => lead.replaceAll('\t', '&#9;'))
+    return ctx?.parentType === 'table' ? text : escapeBlockStarts(kept)
   },
 })
 

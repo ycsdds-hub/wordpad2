@@ -11,6 +11,7 @@ import type { Editor } from '@tiptap/core'
 import type { Transaction } from '@tiptap/pm/state'
 import { setImageBaseOverride } from '../editor/localImage'
 import type { ManuscriptBridge, ManuscriptResume } from '../../shared/manuscript-ipc'
+import { tabKeyPlugin, tabKeyPluginKey } from './tabKey'
 
 /** the old wordpad app's save delay after the last keystroke */
 export const MANUSCRIPT_SAVE_DELAY_MS = 800
@@ -65,7 +66,8 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
         chapterRef.current = opened.path
         setTitle(title)
         markClean()
-        editor?.view.focus()
+        // a double click opens the chapter twice and shows its name box: leave the focus there
+        if (!(document.activeElement instanceof HTMLInputElement)) editor?.view.focus()
         return true
       } catch (error) {
         console.error('[wordpad2] open chapter failed:', error)
@@ -91,6 +93,14 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
   }, [bridge, load, markClean])
 
   const onChapter = filePath !== null && filePath === chapterRef.current
+
+  useEffect(() => {
+    if (!editor || !onChapter) return
+    editor.registerPlugin(tabKeyPlugin())
+    return () => {
+      if (!editor.isDestroyed) editor.unregisterPlugin(tabKeyPluginKey)
+    }
+  }, [editor, onChapter])
 
   // another document in this tab: its pictures resolve beside it again
   useEffect(() => {
