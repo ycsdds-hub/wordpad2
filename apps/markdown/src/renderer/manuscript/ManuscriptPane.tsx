@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent, KeyboardEvent, PointerEvent, ReactElement } from 'react'
 import {
+  readSnippets,
   findNode,
   sumCounts,
   type DropTarget,
@@ -27,6 +28,7 @@ import {
   IconClock,
   IconClose,
   IconGridlines,
+  IconReplace,
   IconTrash,
 } from '../../../../docs/src/renderer/components/icons'
 import {
@@ -47,6 +49,8 @@ import { Corkboard } from './Corkboard'
 import { SnapshotView } from './SnapshotView'
 import { chapterCounts, setChapterTarget, setManuscriptTarget, setSynopsis } from './tools'
 import './manuscript.css'
+import { WritingToolsDialog } from './WritingToolsDialog'
+import { snippetSource } from './writingKeys'
 
 const PANE_DEFAULT_WIDTH = 248
 
@@ -100,6 +104,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const { lang } = useI18n()
   const [view, setView] = useState<'tree' | 'snapshots'>('tree')
   const [boardOpen, setBoardOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   const [counts, setCounts] = useState<ReadonlyMap<NodeId, Count>>(new Map())
   const [goalEditing, setGoalEditing] = useState(false)
   const [folder, setFolder] = useState<ManuscriptFolder | null>(null)
@@ -116,6 +121,20 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
     () => (folder ? storeFromBridge(bridge, folder.label) : null),
     [bridge, folder],
   )
+
+  // Tab in the chapter looks here; an unreadable tools.json is told in its own window
+  useEffect(() => {
+    let live = true
+    snippetSource.current = []
+    if (store)
+      readSnippets(store).then(
+        (list) => live && (snippetSource.current = list),
+        (error: unknown) => console.error('[wordpad2] tools.json:', error),
+      )
+    return () => {
+      live = false
+    }
+  }, [store])
 
   // chapter counts: again whenever the outline changes or the open chapter is saved
   useEffect(() => {
@@ -410,6 +429,17 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
           <span className="md-outline-title wp-ms-title" title={folder?.root}>
             {manifest?.title ?? tx('manuscript')}
           </span>
+          {store && (
+            <button
+              type="button"
+              className="wp-ms-icon"
+              title={tx('manuscriptWritingTools')}
+              aria-label={tx('manuscriptWritingTools')}
+              onClick={() => setToolsOpen(true)}
+            >
+              <IconReplace size={16} />
+            </button>
+          )}
           {folder && (
             <button
               type="button"
@@ -538,6 +568,9 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
           </>
         )}
       </aside>
+      {toolsOpen && store && (
+        <WritingToolsDialog store={store} onClose={() => setToolsOpen(false)} />
+      )}
       {boardOpen && !props.hidden && manifest && store && (
         <Corkboard
           manifest={manifest}

@@ -12,6 +12,7 @@ import type { Transaction } from '@tiptap/pm/state'
 import { setImageBaseOverride } from '../editor/localImage'
 import type { ManuscriptBridge, ManuscriptResume } from '../../shared/manuscript-ipc'
 import { tabKeyPlugin, tabKeyPluginKey } from './tabKey'
+import { writingKeysPlugin, writingKeysPluginKey } from './writingKeys'
 
 /** the old wordpad app's save delay after the last keystroke */
 export const MANUSCRIPT_SAVE_DELAY_MS = 800
@@ -96,9 +97,10 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
 
   useEffect(() => {
     if (!editor || !onChapter) return
+    editor.registerPlugin(writingKeysPlugin(editor), (plugin, others) => [plugin, ...others])
     editor.registerPlugin(tabKeyPlugin())
     return () => {
-      if (!editor.isDestroyed) editor.unregisterPlugin(tabKeyPluginKey)
+      if (!editor.isDestroyed) editor.unregisterPlugin([writingKeysPluginKey, tabKeyPluginKey])
     }
   }, [editor, onChapter])
 

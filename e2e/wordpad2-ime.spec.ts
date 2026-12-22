@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
-import { launchShell, closeAndSaveVideo, waitForPageWithUrl } from './helpers'
+import { launchShell, closeAndSaveVideo, screenshotPath, waitForPageWithUrl } from './helpers'
 
 const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DAwPAfgv8zAAAd8QP9viLjhgAAAABJRU5ErkJggg=='
@@ -233,6 +233,81 @@ test('Tab stays in the text, and a double click renames a chapter that was not o
   }
 })
 
+test('snippets and autocorrect: set in the window, used in a chapter, kept', async () => {
+  test.setTimeout(120_000)
+  const root = await manuscript()
+  const macros = [{ id: 'm1', name: '묶음', steps: [] }]
+  await writeFile(
+    join(root, 'tools.json'),
+    JSON.stringify({
+      format: 'wordpad-tools/1',
+      snippets: [{ trigger: ';옛', text: '옛 글' }],
+      macros,
+    }),
+  )
+  const { launched, page, editor, saved, open, end } = await openManuscript(root)
+  const tools = page.getByRole('dialog', { name: '상용구·자동 고침' })
+  const openTools = async () => {
+    await page.locator('.wp-ms').getByRole('button', { name: '상용구·자동 고침' }).click()
+    await expect(tools).toBeVisible()
+  }
+  try {
+    const ko = await korean(page)
+    await test.step('Tab is a tab at first; the window turns snippets on', async () => {
+      await openTools()
+      await expect(tools.getByLabel('줄임말 1')).toHaveValue(';옛')
+      await tools.getByLabel('Tab으로 상용구 펼치기').check()
+      await tools.getByRole('button', { name: '상용구 넣기' }).click()
+      await tools.getByLabel('줄임말 2').fill(';주')
+      await tools.getByLabel('바뀔 글 2').fill('주인공 <김하늘>')
+      // left in the boxes without pressing 넣기: 저장 takes it too
+      await tools.getByLabel('틀린 말').fill('안되')
+      await tools.getByLabel('고친 말').fill('안 돼')
+      await page.screenshot({ path: screenshotPath('wordpad2-writing-tools') })
+      await tools.getByRole('button', { name: '저장' }).click()
+      await expect(tools).toBeHidden()
+      // the pane's buttons stay on one line
+      const row = page.locator('.wp-ms-tools')
+      expect(await row.evaluate((el) => [el.clientWidth, el.clientHeight])).toEqual([
+        expect.any(Number),
+        24,
+      ])
+      expect(JSON.parse(await readFile(join(root, 'tools.json'), 'utf8'))).toEqual({
+        format: 'wordpad-tools/1',
+        snippets: [
+          { trigger: ';옛', text: '옛 글' },
+          { trigger: ';주', text: '주인공 <김하늘>' },
+        ],
+        macros,
+      })
+    })
+    await test.step('a snippet and two corrections in a chapter', async () => {
+      await open('엔터')
+      await end()
+      await page.waitForTimeout(150)
+      await page.keyboard.type(' ;')
+      await ko.type('주')
+      await page.keyboard.press('Tab')
+      await expect(editor).toHaveText('처음. 주인공 <김하늘>')
+      await ko.type(' 몇일 안되 ')
+      await expect(editor).toHaveText('처음. 주인공 <김하늘> 며칠 안 돼 ')
+      await page.keyboard.press('Control+z')
+      await expect(editor).toHaveText('처음. 주인공 <김하늘> 며칠 안되 ')
+      await saved('엔터').toContain('며칠 안되')
+    })
+    await test.step('Escape leaves everything as it was', async () => {
+      await openTools()
+      await expect(tools.getByLabel('Tab으로 상용구 펼치기')).toBeChecked()
+      await tools.getByRole('button', { name: '상용구 1 빼기' }).click()
+      await page.keyboard.press('Escape')
+      await expect(tools).toBeHidden()
+      expect(await readFile(join(root, 'tools.json'), 'utf8')).toContain(';옛')
+    })
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-writing-tools')
+  }
+})
+
 // The real Windows IME, with real key presses: run by hand (WORDPAD2_REAL_IME=1) while nobody is
 // typing on the PC. The IME ends a syllable itself when Tab, Enter or an arrow comes in the middle.
 test('the real Korean IME: keys pressed in the middle of a syllable', async () => {
@@ -298,6 +373,22 @@ test('the real Korean IME: keys pressed in the middle of a syllable', async () =
       await expect(editor.locator('img[src*="pic2.png"]')).toHaveCount(1)
       await keys('R,M,F')
       await saved('그림').toContain('(assets/pic2.png)글')
+    })
+    await test.step('autocorrect and a snippet, with the last syllable still open', async () => {
+      await page.locator('.wp-ms').getByRole('button', { name: '상용구·자동 고침' }).click()
+      const tools = page.getByRole('dialog', { name: '상용구·자동 고침' })
+      await tools.getByLabel('Tab으로 상용구 펼치기').check()
+      await tools.getByRole('button', { name: '상용구 넣기' }).click()
+      await tools.getByLabel('줄임말 1').fill('주')
+      await tools.getByLabel('바뀔 글 1').fill('주인공')
+      await tools.getByRole('button', { name: '저장' }).click()
+      await open('옮기기')
+      await end()
+      await page.waitForTimeout(150)
+      await keys('SPACE,A,U,C,D,L,F,SPACE') // 몇일
+      await expect.soft(editor).toHaveText('처음. 며칠 ')
+      await keys('W,N,TAB') // 주
+      await expect.soft(editor).toHaveText('처음. 며칠 주인공')
     })
     await test.step('a chapter name: Enter keeps the last syllable', async () => {
       await open('저장')

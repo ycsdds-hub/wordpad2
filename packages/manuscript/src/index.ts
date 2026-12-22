@@ -14,3 +14,5 @@ export * from './project'
 export * from './imageAlt'
 export * from './assets' // wordpad2 fork
 export * from './imagePaste' // wordpad2 fork
+export * from './tools' // wordpad2 fork
+export * from './quickCorrect' // wordpad2 fork
