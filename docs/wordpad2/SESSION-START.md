@@ -83,6 +83,7 @@
 - 진짜 한글 입력기 시험: `WORDPAD2_REAL_IME=1 E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-ime.spec.ts -g "real Korean"`. 진짜 키를 보내므로 사용자가 자판을 30초 넘게 안 쓸 때만 시작하고(`tools/wordpad2/send-keys.ps1`), 앞 창이 바뀌면 멈춘다. "in use"로 멈추면 억지로 하지 말고 기다린다.
 - 한글 입력기는 다음 키가 올 때까지 마지막 글자를 조합 중(`view.composing`)으로 둔다. "조합이 끝나면 한다"로 미루는 코드는 손을 멈춘 동안 영영 실행되지 않는다.
 - `e2e/wordpad2-ime.spec.ts`는 다른 e2e와 동시에 돌리지 않는다. 조합 중에 다른 시험 창이 초점을 가져가면 글자가 겹쳐(`한글입입력`) 실패한다. 앱 결함이 아니라 흉내 입력의 한계다.
+- `webFrame.isWordMisspelled`는 사전을 받기 전에는 모든 말을 맞다고 하고, `addWordToSpellCheckerDictionary`로 넣은 말도 반영하지 않는다. 그래서 `몇일`로 준비됐는지 보고 내 사전은 따로 둔다.
 - e2e에서 화살표 키 바로 뒤에 Backspace 같은 키를 누르면 편집기의 커서가 아직 옛 자리다(장이 길수록 잘 드러남). `.doc-editor`의 `editor.state.selection`이 바뀐 것을 확인한 뒤 누른다.
 - 원고 글에서 문단 사이 `\n\n\n\n`은 빈 줄 하나가 있다는 뜻이다(`&nbsp;`만 빈 줄이 아니다).
 - Electron의 `window.confirm`은 OS 상자라 Playwright의 `page.on('dialog')`로 답할 수 없고, 시험이 말없이 멈춘다. e2e에서는 `page.evaluate`로 `window.confirm`을 바꿔 둔다.
