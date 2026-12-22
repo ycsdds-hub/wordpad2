@@ -48,6 +48,7 @@ import type { BlockLinkOptions } from './blockId'
 import { WikiPasteLive } from './wikiPaste'
 import { FootnoteDefinition, FootnoteNav, FootnoteReference } from './footnote'
 import { t } from '../i18n/locale'
+import { TrackMarks } from '../manuscript/trackChanges' // wordpad2 fork
 
 export interface BuildExtensionsOptions {
   slashController: SlashController
@@ -131,6 +132,7 @@ export function buildExtensions(options: BuildExtensionsOptions): AnyExtension[]
         ),
     }),
     SelectiveEscapeMarkdown,
+    ...TrackMarks, // wordpad2 fork: tracked changes in a manuscript chapter
     // column widths are not expressible in GFM tables — no resizable columns;
     // the wrapper div gives wide tables a horizontal scrollbar
     TableKit.configure({ table: false }),

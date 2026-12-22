@@ -82,6 +82,13 @@ function cleanPrintClone(clone: HTMLElement): void {
     if (mark.tagName === 'SPAN' && mark.attributes.length === 0)
       mark.replaceWith(...mark.childNodes)
   }
+  // wordpad2 fork: tracked changes print and export as accepted
+  for (const del of clone.querySelectorAll('del[data-track]')) {
+    const block = del.closest('p, h1, h2, h3, h4, h5, h6')
+    del.remove()
+    if (block && !block.textContent && !block.querySelector('img')) block.remove()
+  }
+  for (const ins of clone.querySelectorAll('ins[data-track]')) ins.replaceWith(...ins.childNodes)
   // editor-only code block chrome (language picker + copy button) must not print
   for (const bar of clone.querySelectorAll(
     '.md-codeblock-bar, .md-diagram-error, .ProseMirror-separator',

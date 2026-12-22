@@ -11,6 +11,7 @@ import type { Editor } from '@tiptap/core'
 import type { Transaction } from '@tiptap/pm/state'
 import { setImageBaseOverride } from '../editor/localImage'
 import type { ManuscriptBridge, ManuscriptResume } from '../../shared/manuscript-ipc'
+import { setChapterPath } from './changeTags'
 import { tabKeyPlugin, tabKeyPluginKey } from './tabKey'
 import { writingKeysPlugin, writingKeysPluginKey } from './writingKeys'
 
@@ -63,6 +64,7 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
         const opened = await bridge.openChapter(rel, title)
         // the chapter's pictures (assets/…) are relative to the manuscript folder
         setImageBaseOverride(manuscriptRootOf(opened.path, rel))
+        setChapterPath(opened.path)
         load(opened.path, opened.text)
         chapterRef.current = opened.path
         setTitle(title)

@@ -24,10 +24,11 @@ import {
 
 /**
  * The text a reader sees in a chapter's markdown: marks, images, HTML tags,
- * link targets and empty-paragraph `&nbsp;` lines dropped. Used for counts.
+ * link targets, tracked deletions and empty-paragraph `&nbsp;` lines dropped. Used for counts.
  */
 export function plainText(markdown: string): string {
   return markdown
+    .replace(/<del>.*?<\/del>/gis, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, '')

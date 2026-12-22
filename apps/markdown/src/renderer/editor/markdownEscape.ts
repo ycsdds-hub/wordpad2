@@ -1,7 +1,9 @@
+import type { JSONContent } from '@tiptap/core' // wordpad2 fork
 import { Markdown } from '@tiptap/markdown'
 import { ImageParagraph } from './localImage'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { patchInlineParsing } from './inlineTokens'
+import { serializeWithTags } from '../manuscript/changeTags' // wordpad2 fork
 import { containsMathSyntax } from './mathSyntax'
 
 /**
@@ -94,6 +96,7 @@ export function fenceCodeSpan(text: string): string {
 
 type JsonNode = { type?: string; marks?: Array<string | { type: string }> }
 type Serializer = {
+  serialize: (doc: JSONContent) => string
   escapeMarkdownSyntax: (text: string) => string
   encodeTextForMarkdown: (text: string, node: JsonNode, parent?: JsonNode) => string
 }
@@ -114,6 +117,9 @@ export const SelectiveEscapeMarkdown = Markdown.extend({
       if (hasMark(node, 'wikiLink')) return text
       return encode(text, node, parent)
     }
+    // wordpad2 fork: tracked changes are saved as <ins> and <del>
+    const serialize = manager.serialize.bind(manager)
+    manager.serialize = (doc) => serializeWithTags(doc, serialize)
     patchInlineParsing(manager)
   },
 })

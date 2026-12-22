@@ -28,6 +28,7 @@ import {
   IconClock,
   IconClose,
   IconGridlines,
+  IconPencil,
   IconReplace,
   IconTrash,
 } from '../../../../docs/src/renderer/components/icons'
@@ -94,6 +95,8 @@ export interface ManuscriptPaneProps {
   onClose: () => void
   /** wordpad2 fork: put a new drawing in the open chapter (only while one is open) */
   onNewDrawing?: () => void
+  /** tracked changes, while the tab shows a chapter */
+  tracking?: { on: boolean; toggle: () => void } | undefined
   width?: number
   onResize: (width: number) => void
 }
@@ -438,6 +441,18 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
               onClick={() => setToolsOpen(true)}
             >
               <IconReplace size={16} />
+            </button>
+          )}
+          {props.tracking && (
+            <button
+              type="button"
+              className="wp-ms-icon"
+              title={`${tx('manuscriptTrackChanges')} (Ctrl+Shift+E)`}
+              aria-label={tx('manuscriptTrackChanges')}
+              aria-pressed={props.tracking.on}
+              onClick={props.tracking.toggle}
+            >
+              <IconPencil size={16} />
             </button>
           )}
           {folder && (

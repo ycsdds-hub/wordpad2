@@ -75,6 +75,9 @@ import { OutlinePane } from './components/OutlinePane'
 // wordpad2 fork: manuscript folders (wordpad.json + scenes/*.md)
 import { ManuscriptPane } from './manuscript/ManuscriptPane'
 import { ImageBar } from './manuscript/ImageBar' // wordpad2 fork
+import { ChapterChanges, useTracking } from './manuscript/ChapterChanges' // wordpad2 fork
+import { readChangeTagsOf } from './manuscript/changeTags' // wordpad2 fork
+import { acceptedDoc, acceptedText } from './manuscript/trackChanges' // wordpad2 fork
 import { ChapterPaste } from './manuscript/ChapterPaste' // wordpad2 fork
 import { ChapterSpelling } from './manuscript/ChapterSpelling' // wordpad2 fork
 import { ManuscriptPaint, insertDrawing, type PaintTarget } from './manuscript/ManuscriptPaint' // wordpad2 fork
@@ -496,7 +499,7 @@ export default function App() {
     onUpdate: ({ editor: updated, transaction }) => {
       if (!transaction.getMeta('uiOnly')) markDirty()
       setOutlineItems(collectOutline(updated))
-      setDocStats(statsOf(updated.getText()))
+      setDocStats(statsOf(acceptedText(updated))) // wordpad2 fork: without tracked deletions
       syncSourceFromEditorRef.current()
     },
   })
@@ -558,6 +561,7 @@ export default function App() {
       // the initial load must not be undoable — Cmd+Z right after opening
       // would otherwise blank the document (and Cmd+S overwrite the file)
       const body = stripLegacyFencedDivs(envelope.body)
+      readChangeTagsOf(path) // wordpad2 fork: <ins>/<del> are changes in a chapter only
       editor
         ?.chain()
         .setMeta('addToHistory', false)
@@ -1096,7 +1100,11 @@ export default function App() {
           const result = await renderDiagram(language, source, DOCX_MAX_IMAGE_PX)
           return result.ok ? diagramSvgToPng(result.svg, DOCX_MAX_IMAGE_PX) : null
         }
-        const bytes = await exportDocxBytes(current.getJSON(), loadImage, rasterizeDiagram)
+        const bytes = await exportDocxBytes(
+          acceptedDoc(current.state).toJSON(), // wordpad2 fork: without tracked deletions
+          loadImage,
+          rasterizeDiagram,
+        )
         if (format === 'odt') {
           // same Word bytes as the docx export; the main process converts them to ODT
           const result = await window.markdownApi.exportOdt({
@@ -1487,6 +1495,7 @@ export default function App() {
   // wordpad2 fork: the paint window on a chapter picture; it closes when the chapter goes
   const [paintTarget, setPaintTarget] = useState<PaintTarget | null>(null)
   const inChapter = manuscriptChapters.title !== null
+  const tracking = useTracking(editor, inChapter) // wordpad2 fork
   useEffect(() => {
     inChapterRef.current = inChapter
     editor?.setOptions({
@@ -1831,6 +1840,7 @@ export default function App() {
             onSaveNow={manuscriptChapters.saveNow}
             onClose={() => manuscriptPane.setOpen(() => false)}
             onNewDrawing={inChapter ? () => void newDrawing() : undefined}
+            tracking={inChapter ? tracking : undefined}
             width={manuscriptPane.width}
             onResize={manuscriptPane.setWidth}
           />
@@ -1853,6 +1863,10 @@ export default function App() {
           <TagsPane onOpen={(path) => void window.markdownApi.openSourcePath(path)} />
         )}
         <div className="app-content">
+          {/* wordpad2 fork: tracked changes of a manuscript chapter */}
+          {editor && inChapter && !sourceMode && (
+            <ChapterChanges editor={editor} on={tracking.on} onToggle={tracking.toggle} />
+          )}
           {showFind && findTarget && (
             <FindPanel
               target={findTarget}

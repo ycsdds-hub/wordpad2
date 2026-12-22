@@ -43,6 +43,11 @@
   color: var(--text);
 }
 
+.wp-ms-icon[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .wp-ms-icon:disabled {
   opacity: 0.4;
   cursor: default;
@@ -1064,4 +1069,31 @@
   height: 1px;
   margin: 4px 0;
   background: var(--border);
+}
+
+/* tracked changes */
+.doc-editor .wp-track-ins {
+  color: var(--success);
+  text-decoration: underline;
+}
+
+.doc-editor .wp-track-del {
+  color: var(--danger);
+  text-decoration: line-through;
+}
+
+.wp-track-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+
+.wp-track-count {
+  margin-right: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
 }

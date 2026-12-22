@@ -5,6 +5,7 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { hangulWords, isMyWord } from '@wordpad2/manuscript'
+import { TRACK_DELETE } from './changeTags'
 
 export interface Speller {
   /** one answer per word; all false while the dictionary is not there */
@@ -40,7 +41,7 @@ export const ignoreWord = (word: string): void => void ignored.add(word)
 export const dictionaryReady = (speller: Speller): boolean =>
   speller.misspelled(['몇일'])[0] === true
 
-/** a chapter's words; code is left out, and a word split by a change of style is one word */
+/** a chapter's words; code and tracked deletions are left out, and a word split by a change of style is one word */
 function wordsIn(doc: PMNode): SpellError[] {
   const out: SpellError[] = []
   doc.descendants((node, pos) => {
@@ -49,7 +50,8 @@ function wordsIn(doc: PMNode): SpellError[] {
     let text = ''
     // one character per position, so an offset in `text` is an offset in the paragraph
     node.forEach((child) => {
-      const plain = child.isText && !child.marks.some((m) => m.type.name === 'code')
+      const plain =
+        child.isText && !child.marks.some((m) => ['code', TRACK_DELETE].includes(m.type.name))
       text += plain ? child.text : ' '.repeat(child.nodeSize)
     })
     for (const w of hangulWords(text))

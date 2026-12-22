@@ -355,6 +355,50 @@ test('spelling: a wrong word is underlined, put right, or kept as mine', async (
   }
 })
 
+test('tracked changes: typed Korean and deletions are marked, then settled', async () => {
+  test.setTimeout(90_000)
+  const root = await manuscript()
+  await writeFile(join(root, fileOf('엔터')), '나는 <del>어제 </del><ins>오늘 </ins>갔다\n')
+  await writeFile(join(root, fileOf('다른장')), '옛 글\n')
+  const { launched, page, editor, saved, open } = await openManuscript(root)
+  try {
+    const bar = page.getByRole('toolbar', { name: '변경 추적' })
+    await open('다른장')
+    await expect(bar).toHaveCount(0)
+    await editor.click()
+    await page.keyboard.press('Control+Shift+E')
+    await expect(bar).toContainText('변경 0곳')
+    // over a selection, then at the end
+    await page.keyboard.press('Control+Home')
+    await page.keyboard.press('Shift+ArrowRight')
+    await page.waitForTimeout(150)
+    const ko = await korean(page)
+    await ko.type('새로운')
+    await saved('다른장').toBe('<del>옛</del><ins>새로운</ins> 글\n')
+    await page.keyboard.press('Control+End')
+    await page.waitForTimeout(150)
+    await page.keyboard.press('Backspace')
+    await saved('다른장').toBe('<del>옛</del><ins>새로운</ins> <del>글</del>\n')
+    await expect(bar).toContainText('변경 3곳')
+    await page.screenshot({ path: screenshotPath('wordpad2-track-changes') })
+    await page.keyboard.press('Control+Home')
+    await bar.getByRole('button', { name: '거절하기', exact: true }).click()
+    await saved('다른장').toBe('옛<ins>새로운</ins> <del>글</del>\n')
+    await bar.getByRole('button', { name: '모두 받아들이기' }).click()
+    await saved('다른장').toMatch(/^옛새로운\s*$/)
+    // marks an earlier app left show with tracking off too
+    await page.locator('.wp-ms').getByRole('button', { name: '변경 추적' }).click()
+    await expect(bar).toHaveCount(0)
+    await open('엔터')
+    await expect(bar).toContainText('변경 2곳')
+    await bar.getByRole('button', { name: '모두 거절하기' }).click()
+    await saved('엔터').toBe('나는 어제 갔다\n')
+    await expect(bar).toHaveCount(0)
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-track-changes')
+  }
+})
+
 // The real Windows IME, with real key presses: run by hand (WORDPAD2_REAL_IME=1) while nobody is
 // typing on the PC. The IME ends a syllable itself when Tab, Enter or an arrow comes in the middle.
 test('the real Korean IME: keys pressed in the middle of a syllable', async () => {

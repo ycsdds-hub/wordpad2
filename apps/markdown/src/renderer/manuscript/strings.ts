@@ -168,6 +168,16 @@ const en = {
     'Names and words not to underline, one per line. A name is also right with particles behind it.',
   manuscriptDictionaryMissing:
     'The Korean dictionary is not here yet, so nothing is underlined. It is downloaded once, when there is an internet connection.',
+  manuscriptTrackChanges: 'Track changes',
+  manuscriptTrackOn: 'Tracking changes',
+  manuscriptTrackOff: 'Tracking is off',
+  manuscriptChangeCount: 'Changes: {n}',
+  manuscriptPrevChange: 'Previous',
+  manuscriptNextChange: 'Next',
+  manuscriptAcceptChange: 'Accept',
+  manuscriptRejectChange: 'Reject',
+  manuscriptAcceptAll: 'Accept all',
+  manuscriptRejectAll: 'Reject all',
 } as const
 
 export type ManuscriptStringKey = keyof typeof en
@@ -331,6 +341,16 @@ const ko: Record<ManuscriptStringKey, string> = {
     '밑줄을 긋지 않을 이름과 낱말입니다. 한 줄에 하나씩 씁니다. 조사가 붙은 꼴도 함께 맞는 말로 봅니다.',
   manuscriptDictionaryMissing:
     '한국어 사전을 아직 받지 못해 밑줄이 나오지 않습니다. 인터넷에 연결되면 한 번만 내려받습니다.',
+  manuscriptTrackChanges: '변경 추적',
+  manuscriptTrackOn: '변경 추적 중',
+  manuscriptTrackOff: '변경 추적 꺼짐',
+  manuscriptChangeCount: '변경 {n}곳',
+  manuscriptPrevChange: '이전 변경',
+  manuscriptNextChange: '다음 변경',
+  manuscriptAcceptChange: '받아들이기',
+  manuscriptRejectChange: '거절하기',
+  manuscriptAcceptAll: '모두 받아들이기',
+  manuscriptRejectAll: '모두 거절하기',
 }
 
 export function manuscriptText(

@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
+import { changeSpans } from '../manuscript/changeTags' // wordpad2 fork
 
 /**
  * `@tiptap/markdown` merges everything between an inline opening tag and its
@@ -255,7 +256,7 @@ export function patchInlineParsing(manager: unknown): void {
     // both passes: the span rewrite below, and the entity/inert-tag cleanup
     // that was already here — the order matters, since redactSpans turns an
     // inert <span> into a token prepareTokens would otherwise have dropped
-    const spans = markSpanTokens(redactSpans(tokens))
+    const spans = markSpanTokens(redactSpans(changeSpans(tokens))) // wordpad2 fork: changeSpans
     const prepared = highlightSameTokenRuns(prepareTokens(spans))
     return dropNewlineAfterHardBreak(upstream(highlightTokenStreams(prepared)))
   }
