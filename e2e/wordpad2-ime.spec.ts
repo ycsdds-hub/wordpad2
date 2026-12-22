@@ -1,0 +1,296 @@
+// wordpad2 fork: Korean typing in a manuscript chapter. Text composed letter by letter, as the
+// Windows IME sends it (CDP Input.imeSetComposition), through the places where an editor tends to
+// break it: a save in the middle, a picture beside it, Enter, Tab, another chapter opened.
+import { spawnSync } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test, expect, type Page } from '@playwright/test'
+import { launchShell, closeAndSaveVideo, waitForPageWithUrl } from './helpers'
+
+const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DAwPAfgv8zAAAd8QP9viLjhgAAAABJRU5ErkJggg=='
+
+const CHAPTERS: Record<string, string> = {
+  저장: '처음.\n',
+  엔터: '처음.\n',
+  그림: '![그림|40|with-text](assets/pic.png)\n\n&nbsp;\n\n![그림|40|with-text](assets/pic2.png)\n',
+  목록: '- 하나\n- 둘\n',
+  고르기: '지울 글.\n',
+  옮기기: '처음.\n',
+  다른장: '다른 장.\n',
+  되돌리기: '처음.\n',
+}
+const fileOf = (title: string) => `scenes/${title}.md`
+
+async function manuscript(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'wordpad2-ime-e2e-'))
+  await mkdir(join(dir, 'scenes'))
+  await mkdir(join(dir, 'assets'))
+  for (const f of ['pic.png', 'pic2.png'])
+    await writeFile(join(dir, 'assets', f), Buffer.from(PNG, 'base64'))
+  const tree = await Promise.all(
+    Object.entries(CHAPTERS).map(async ([title, text], i) => {
+      await writeFile(join(dir, fileOf(title)), text)
+      return { kind: 'scene', id: `c${i}`, title, file: fileOf(title) }
+    }),
+  )
+  await writeFile(
+    join(dir, 'wordpad.json'),
+    JSON.stringify({ format: 'wordpad/1', title: '한글 시험', tree }, null, 2),
+  )
+  return dir
+}
+
+/** a syllable as the IME builds it up: 한 = ㅎ, 하, 한 */
+function steps(syllable: string): string[] {
+  const code = syllable.charCodeAt(0) - 0xac00
+  if (code < 0 || code > 11171) return [syllable]
+  const lead = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(code / 588)]!
+  const open = String.fromCharCode(0xac00 + code - (code % 28))
+  return code % 28 ? [lead, open, syllable] : [lead, open]
+}
+
+async function korean(page: Page) {
+  const cdp = await page.context().newCDPSession(page)
+  /** what is being composed now, not yet settled */
+  const compose = async (text: string) => {
+    for (const s of steps(text)) {
+      await cdp.send('Input.imeSetComposition', {
+        text: s,
+        selectionStart: s.length,
+        selectionEnd: s.length,
+      })
+      await page.waitForTimeout(30)
+    }
+  }
+  const commit = async (text: string) => {
+    await cdp.send('Input.insertText', { text })
+    await page.waitForTimeout(30)
+  }
+  const type = async (text: string) => {
+    for (const ch of text) {
+      if (ch === ' ') await page.keyboard.press('Space')
+      else {
+        await compose(ch)
+        await commit(ch)
+      }
+    }
+  }
+  return { compose, commit, type }
+}
+
+/** the app with the manuscript open in the pane */
+async function openManuscript(root: string) {
+  const start = join(root, 'start.md')
+  await writeFile(start, '# 시작\n')
+  const launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    recordVideo: false,
+    videoDir: 'wordpad2-ime',
+    openFile: start,
+  })
+  const page = await waitForPageWithUrl(launched.app, '://markdown/')
+  await launched.app.evaluate(({ dialog }, dir) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+  }, root)
+  const toggle = page.getByRole('button', { name: '원고', exact: true })
+  if (!(await toggle.isVisible())) await page.getByRole('button', { name: '더 보기' }).click()
+  await toggle.click()
+  const pane = page.locator('.wp-ms')
+  await pane.getByRole('button', { name: '원고 폴더 열기' }).click()
+  const tree = pane.getByRole('tree')
+  const editor = page.locator('.doc-editor')
+  const file = (title: string) => readFile(join(root, fileOf(title)), 'utf8')
+  const saved = (title: string) => expect.poll(() => file(title), { timeout: 10_000 })
+  const open = async (title: string) => {
+    await tree.getByRole('button', { name: title, exact: true }).click()
+    await expect(tree.locator('[aria-current="page"]')).toHaveText(title)
+  }
+  const end = async () => {
+    await editor.click()
+    await page.keyboard.press('Control+End')
+  }
+  return { launched, page, editor, file, saved, open, end }
+}
+
+test('Korean composition in a chapter: nothing lost, doubled or moved', async () => {
+  test.setTimeout(180_000)
+  const { launched, page, editor, file, saved, open, end } = await openManuscript(
+    await manuscript(),
+  )
+  try {
+    const ko = await korean(page)
+    await test.step('a pause in the middle of a syllable: it is saved, and goes on composing', async () => {
+      await open('저장')
+      await end()
+      await ko.type('한글')
+      await ko.compose('입')
+      await saved('저장').toBe('처음.한글입\n')
+      await page.waitForTimeout(1000)
+      await ko.commit('입')
+      await ko.type('력 끝')
+      await saved('저장').toBe('처음.한글입력 끝\n')
+    })
+
+    await test.step('Enter right after a syllable makes one new paragraph', async () => {
+      await open('엔터')
+      await end()
+      await ko.type('가나')
+      await page.keyboard.press('Enter')
+      await ko.type('다라')
+      await saved('엔터').toBe('처음.가나\n\n다라\n')
+    })
+
+    await test.step('beside a picture and between two pictures', async () => {
+      await open('그림')
+      await end()
+      await ko.type('뒤글')
+      await saved('그림').toContain('(assets/pic2.png)뒤글')
+      await editor.locator('p').nth(1).click()
+      await ko.type('사이')
+      await saved('그림').toMatch(
+        /^!\[그림\|40\|with-text\]\(assets\/pic\.png\)\n+사이\n+!\[그림\|40\|with-text\]\(assets\/pic2\.png\)뒤글\n$/,
+      )
+      await editor.locator('img[src*="pic.png"]').click()
+      await page.keyboard.press('ArrowRight')
+      await page.waitForTimeout(100)
+      await ko.type('옆')
+      await saved('그림').toContain('(assets/pic.png)옆')
+    })
+
+    await test.step('composing over selected text replaces it once', async () => {
+      await open('고르기')
+      await editor.click()
+      await page.keyboard.press('Control+Home')
+      await page.keyboard.press('Shift+End')
+      await page.waitForTimeout(100)
+      await ko.type('새글')
+      await saved('고르기').toBe('새글\n')
+    })
+
+    await test.step('another chapter opened in the middle of a syllable', async () => {
+      await open('옮기기')
+      await end()
+      await ko.type('마지')
+      await ko.compose('막')
+      await open('다른장')
+      await saved('옮기기').toBe('처음.마지막\n')
+      await expect(editor).toHaveText('다른 장.')
+      await end()
+      await ko.type('이어')
+      await saved('다른장').toBe('다른 장.이어\n')
+      expect(await file('옮기기')).toBe('처음.마지막\n')
+    })
+
+    await test.step('undo and redo after composing', async () => {
+      await open('되돌리기')
+      await end()
+      await ko.type('가나다')
+      await page.keyboard.press('Control+z')
+      await expect.soft(editor).toHaveText('처음.')
+      await page.keyboard.press('Control+y')
+      await expect.soft(editor).toHaveText('처음.가나다')
+    })
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-ime')
+  }
+})
+
+// The real Windows IME, with real key presses: run by hand (WORDPAD2_REAL_IME=1) while nobody is
+// typing on the PC. The IME ends a syllable itself when Tab, Enter or an arrow comes in the middle.
+test('the real Korean IME: keys pressed in the middle of a syllable', async () => {
+  test.skip(!process.env.WORDPAD2_REAL_IME, 'WORDPAD2_REAL_IME=1 presses real keys on this PC')
+  test.setTimeout(180_000)
+  const { launched, page, editor, saved, open, end } = await openManuscript(await manuscript())
+  const keys = async (list: string, idle = 0) => {
+    const { pid, hwnd } = await launched.app.evaluate(({ BrowserWindow, webContents }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w.isVisible())!
+      win.focus()
+      // each tab is a view of its own; real keys go to the one with the focus
+      webContents
+        .getAllWebContents()
+        .find((w) => w.getURL().includes('://markdown/'))!
+        .focus()
+      return {
+        pid: String(process.pid),
+        hwnd: win.getNativeWindowHandle().readBigUInt64LE().toString(),
+      }
+    })
+    const run = spawnSync(
+      'powershell',
+      [
+        ...['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools/wordpad2/send-keys.ps1'],
+        ...['-ProcessId', pid, '-Window', hwnd, '-Keys', list, '-IdleSeconds', String(idle)],
+      ],
+      { encoding: 'utf8' },
+    )
+    // stopped to keep keys out of another window: nothing to judge
+    if (run.status !== 0) throw new Error(`send-keys: ${run.stdout.trim() || run.stderr}`)
+    await page.waitForTimeout(200)
+  }
+  try {
+    await test.step('typing, with the last syllable still open', async () => {
+      await open('저장')
+      await end()
+      await keys('HANGUL,G,K,S', 30)
+      await page.waitForTimeout(300)
+      if ((await editor.textContent())?.includes('gks')) await keys('BACK,BACK,BACK,HANGUL,G,K,S')
+      await keys('R,M,F')
+      await saved('저장').toBe('처음.한글\n')
+    })
+    await test.step('Enter', async () => {
+      await open('엔터')
+      await end()
+      await keys('G,K,S,ENTER,R,M,F')
+      await saved('엔터').toBe('처음.한\n\n글\n')
+    })
+    await test.step('Tab in a list indents and the focus stays', async () => {
+      await open('목록')
+      // the end of the last item (Ctrl+End is the empty line after the list)
+      await editor.locator('li').last().click()
+      await page.keyboard.press('End')
+      await page.waitForTimeout(100)
+      await keys('G,K,S,TAB,R,M,F')
+      await saved('목록').toMatch(/^- 하나\n\s+- 둘한글\n$/)
+    })
+    await test.step('Backspace takes the syllable apart, and the picture beside it stays', async () => {
+      await open('그림')
+      await end()
+      await keys('G,K,S,BACK,BACK,BACK')
+      await page.waitForTimeout(1500)
+      await expect(editor.locator('img[src*="pic2.png"]')).toHaveCount(1)
+      await keys('R,M,F')
+      await saved('그림').toContain('(assets/pic2.png)글')
+    })
+    await test.step('a chapter name: Enter keeps the last syllable', async () => {
+      await open('저장')
+      await page.locator('.wp-ms').getByRole('button', { name: '저장', exact: true }).dblclick()
+      const name = page.locator('.wp-ms-rename')
+      await expect(name).toBeFocused()
+      await keys('G,K,S,R,M,F,ENTER')
+      await expect(name).toBeHidden()
+      await expect(page.locator('.wp-ms [aria-current="page"]')).toHaveText('한글')
+    })
+    await test.step('text in the paint window: Enter puts it in whole', async () => {
+      await page
+        .locator('.wp-ms')
+        .getByRole('button', { name: /그림판/ })
+        .click()
+      const paint = page.getByRole('dialog', { name: '그림판' })
+      await expect(paint).toBeVisible()
+      await paint.getByRole('button', { name: '글자', exact: true }).click()
+      const box = (await paint.locator('canvas.wp-paint-canvas').boundingBox())!
+      await page.mouse.click(box.x + 30, box.y + 30)
+      const text = paint.getByRole('textbox', { name: '넣을 글자' })
+      await expect(text).toBeFocused()
+      await keys('G,K,S,R,M,F')
+      await expect(text).toHaveValue('한글')
+      await keys('ENTER')
+      await expect(text).toBeHidden()
+    })
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-ime-real')
+  }
+})

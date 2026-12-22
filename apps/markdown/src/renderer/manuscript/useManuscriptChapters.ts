@@ -118,11 +118,8 @@ export function useManuscriptChapters(deps: ManuscriptChapterDeps): {
     const tick = () => {
       timer = undefined
       if (!dirtyRef.current) return
-      // never interrupt a Korean IME composition: try again after it
-      if (editor.view.composing) {
-        timer = window.setTimeout(tick, MANUSCRIPT_SAVE_DELAY_MS)
-        return
-      }
+      // saved while a Korean syllable is still open too: the IME keeps the last one open until the
+      // next key, so waiting for it would leave a pause unsaved. Saving only reads the document.
       // a save already running (or one that failed) turns this one away: try again a little later
       void save(true).then((ok) => {
         if (live && !ok && dirtyRef.current && timer === undefined) schedule(MANUSCRIPT_RETRY_MS)
