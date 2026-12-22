@@ -1482,7 +1482,18 @@ export default function App() {
     setSaveState('idle')
     window.markdownApi.setDirty(false)
   }, [])
-  const saveChapter = useCallback((auto: boolean) => doSave('save', undefined, auto), [doSave])
+  const saveChapter = useCallback(
+    async (auto: boolean) => {
+      // asked for by the writer (export, snapshot, another chapter): wait out an autosave in
+      // flight, as the close-save does, instead of answering that the save failed
+      if (!auto) {
+        while (savingRef.current) await new Promise((resolve) => setTimeout(resolve, 50))
+        if (!dirtyRef.current) return true
+      }
+      return doSave('save', undefined, auto)
+    },
+    [doSave],
+  )
   const manuscriptChapters = useManuscriptChapters({
     bridge: window.wordpad2Manuscript,
     editor,
