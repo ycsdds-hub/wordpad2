@@ -64,6 +64,7 @@
   1. `export PATH="$HOME/.cargo/bin:$PATH"; npm run dist:win -- -- --publish never --dir`
   2. 앱이 꺼져 있는지 확인한다.
   3. `rm -rf /c/Users/Chan/Programs/wordpad2 && cp -r apps/shell/release/win-unpacked /c/Users/Chan/Programs/wordpad2`
+     - `--dir` 빌드에는 `resources/app-update.yml`과 `elevate.exe`가 없다. 옛 폴더를 `wordpad2-old`로 옮겨 두고 새 폴더를 넣은 뒤, 두 파일을 옛 폴더에서 `resources/`로 옮긴다. 확인이 끝나면 옛 폴더를 지운다.
   4. 확인: `node tools/wordpad2/check-installed.mjs "$(pwd)" "<scratchpad>/installed.png"`. "name wordpad2 credit 1 title wordpad2"가 나오면 된다.
   - 편집기 화면 코드는 app.asar가 아니라 `resources/modules/<앱>/`에 있다. 새 코드가 들어갔는지는 거기서 grep한다.
 - GitHub는 계정 ycsdds-hub를 쓴다 (`C:\Program Files\GitHub CLI\gh.exe`). 원격은 `origin` = ycsdds-hub/wordpad2, `upstream` = pblsketch/ieumoffice.
