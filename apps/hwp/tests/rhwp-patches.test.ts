@@ -805,6 +805,9 @@ describe('wordpad2 font menu and size box patch', () => {
       applyPatch('studio-wordpad2-font-ui', toolbar.replace('크기 입력', 'x')),
     ).toThrow(/studio-wordpad2-font-ui/)
     expect(STUDIO_PATCHES).toContain('studio-wordpad2-font-ui')
+    // a format waiting at the caret: three files, all in the build
+    for (const suffix of ['', '-click', '-name'])
+      expect(STUDIO_PATCHES).toContain(`studio-wordpad2-caret-format${suffix}`)
   })
 })
 

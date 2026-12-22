@@ -71,3 +71,51 @@ test('HWP font menu and size box work by mouse', async () => {
     await closeAndSaveVideo(launched, 'wordpad2-hwp-font')
   }
 })
+
+// a new document, nothing selected: the choice waits for the next text and must not look lost
+test('HWP font and size chosen at the caret survive a click in the page', async () => {
+  test.setTimeout(120_000)
+  const launched = await launchShell({ onboardingSeen: true, lang: 'ko', recordVideo: false })
+  try {
+    const home = await launched.app.firstWindow()
+    await home.waitForFunction(() => 'aiOffice' in window)
+    await home.evaluate(() =>
+      (window as never as { aiOffice: { newHwp(): Promise<void> } }).aiOffice.newHwp(),
+    )
+    const hwp = await waitForPageWithUrl(launched.app, '://hwp/')
+    await hwp.waitForSelector('.hwp-app[data-phase="ready"]', { timeout: 60_000 })
+    const frame = hwp.frameLocator('.hwp-editor-host iframe')
+    const box = (await hwp.locator('.hwp-editor-host iframe').boundingBox())!
+    const fontName = frame.locator('#font-name')
+    const fontSize = frame.locator('#font-size')
+    const clickAt = async (x: number) => {
+      await hwp.mouse.click(box.x + x, box.y + 290)
+      await hwp.waitForTimeout(300)
+    }
+    const boxes = async (font: string, size: string) => {
+      await expect(fontName).toHaveValue(font)
+      await expect(fontSize).toHaveValue(size)
+    }
+    await clickAt(500)
+    await hwp.keyboard.type('가나다라마바사아자차')
+    await boxes('함초롬바탕', '10.0')
+    await fontName.click()
+    await frame.locator('.font-picker-menu .font-picker-option', { hasText: /^맑은 고딕$/ }).first().click()
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('20')
+    // back into the page, at the caret's own place (the end of the line)
+    await clickAt(600)
+    await boxes('맑은 고딕', '20.0')
+    // and to another place in the text: the choice goes along
+    await clickAt(250)
+    await boxes('맑은 고딕', '20.0')
+    await hwp.keyboard.type('새글')
+    await boxes('맑은 고딕', '20.0')
+    await hwp.screenshot({ path: screenshotPath('wordpad2-hwp-caret-font') })
+    // typed: from here a click shows the format of the text it lands in
+    await clickAt(225)
+    await boxes('함초롬바탕', '10.0')
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-hwp-caret-font')
+  }
+})

@@ -2680,6 +2680,114 @@ const PATCHES = {
       },
     ],
   },
+  // wordpad2 fork: a font or size chosen without a selection waits for the next typed text. A click
+  // in the page then showed the old font again in the boxes, and dropped the choice when the caret
+  // moved. Now the boxes show what waits, and the first click after choosing takes it along; once
+  // something was typed with it, moving the caret ends it as before.
+  'studio-wordpad2-caret-format': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]engine[\\/]input-handler\.ts$/,
+    edits: [
+      {
+        find: '  private pendingCharShapeAnchor: DocumentPosition | null = null;',
+        replace: [
+          '  private pendingCharShapeAnchor: DocumentPosition | null = null;',
+          '  /** wordpad2 fork: chosen, and nothing typed or carried since */',
+          '  private pendingCharShapeFresh = false;',
+        ].join('\n'),
+      },
+      {
+        find: '    this.pendingCharShapeAnchor = this.cursor.getPosition();\n  }',
+        replace: [
+          '    this.pendingCharShapeAnchor = this.cursor.getPosition();',
+          '    this.pendingCharShapeFresh = true; // wordpad2 fork',
+          '  }',
+          '',
+          '  /** wordpad2 fork: move the caret by a click and take a fresh choice along, once */',
+          '  carryPendingCharShape(moveCaret: () => void): void {',
+          '    const pending = this.pendingCharShapeFresh ? this.getPendingCharShape() : undefined;',
+          '    moveCaret();',
+          '    if (!pending || this.getPendingCharShape()) return;',
+          '    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return;',
+          '    this.pendingCharShape = pending;',
+          '    this.pendingCharShapeAnchor = this.cursor.getPosition();',
+          '    this.pendingCharShapeFresh = false;',
+          '  }',
+        ].join('\n'),
+      },
+      {
+        find: '    this.pendingCharShapeAnchor = { ...newPos };',
+        replace: [
+          '    this.pendingCharShapeAnchor = { ...newPos };',
+          '    this.pendingCharShapeFresh = false; // wordpad2 fork',
+        ].join('\n'),
+      },
+      {
+        find: "      const props = this.getCharPropertiesAtCursor();\n      this.eventBus.emit('cursor-format-changed', props);",
+        replace: [
+          '      // wordpad2 fork: what waits for the next typed text is what the boxes show',
+          '      const waiting = this.getNonEmptySelection() ? undefined : this.getPendingCharShape();',
+          '      const props = { ...this.getCharPropertiesAtCursor(), ...waiting };',
+          "      this.eventBus.emit('cursor-format-changed', props);",
+        ].join('\n'),
+      },
+    ],
+  },
+  'studio-wordpad2-caret-format-click': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]engine[\\/]input-handler-mouse\.ts$/,
+    edits: [
+      {
+        find: '    // 일반 클릭: 커서 배치 + 드래그 시작\n    this.cursor.clearSelection();\n    this.cursor.moveToHit(hit);',
+        replace: [
+          '    // 일반 클릭: 커서 배치 + 드래그 시작',
+          '    this.cursor.clearSelection();',
+          '    this.carryPendingCharShape(() => this.cursor.moveToHit(hit)); // wordpad2 fork',
+        ].join('\n'),
+      },
+    ],
+  },
+  // the waiting format holds a font id; the box needs the name that was chosen
+  'studio-wordpad2-caret-format-name': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/,
+    edits: [
+      {
+        find: '      this.updateState(props as CharProperties);',
+        replace: [
+          '      // wordpad2 fork',
+          '      const at = props as CharProperties;',
+          '      const picked = this.pickedFont;',
+          '      const named = picked && picked.key === JSON.stringify(at.fontIds ?? at.fontId);',
+          '      this.updateState(',
+          '        named ? { ...at, fontFamily: picked.families[0], fontFamilies: picked.families } : at,',
+          '      );',
+        ].join('\n'),
+      },
+      {
+        find: "  private fontMenuCategory: FontMenuCategory = 'document';",
+        replace: [
+          '  /** wordpad2 fork: the last font chosen here, by its id(s), and its names per language */',
+          '  private pickedFont: { key: string; families: string[] } | null = null;',
+          "  private fontMenuCategory: FontMenuCategory = 'document';",
+        ].join('\n'),
+      },
+      {
+        find: "          this.eventBus.emit('format-char', { fontId } as CharProperties);",
+        replace: [
+          '          this.pickedFont = { key: JSON.stringify(fontId), families: Array(7).fill(name) }; // wordpad2 fork',
+          "          this.eventBus.emit('format-char', { fontId } as CharProperties);",
+        ].join('\n'),
+      },
+      {
+        find: "          this.eventBus.emit('format-char', { fontIds: ids } as CharProperties);",
+        replace: [
+          '          // wordpad2 fork',
+          '          const families = ids.map((_, i) =>',
+          '            i === langIdx ? name : this.lastFontFamilies![i] || this.lastFontFamilies![0]);',
+          '          this.pickedFont = { key: JSON.stringify(ids), families };',
+          "          this.eventBus.emit('format-char', { fontIds: ids } as CharProperties);",
+        ].join('\n'),
+      },
+    ],
+  },
   'studio-wheel-zoom': {
     file: /[\\/]rhwp-studio[\\/]src[\\/]view[\\/]viewport-manager\.ts$/,
     edits: [
@@ -4878,6 +4986,9 @@ export const STUDIO_PATCHES = /** @type {const} */ ([
   'studio-font-file-reads',
   'studio-font-alias-cache',
   'studio-missing-font-marks',
+  'studio-wordpad2-caret-format', // wordpad2 fork
+  'studio-wordpad2-caret-format-click', // wordpad2 fork
+  'studio-wordpad2-caret-format-name', // wordpad2 fork
   'studio-wordpad2-font-ui', // wordpad2 fork
   'studio-wordpad2-free-fonts', // wordpad2 fork
   'studio-wordpad2-free-fonts-local', // wordpad2 fork
