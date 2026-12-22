@@ -34,7 +34,7 @@
     cp -r /c/Users/Chan/Documents/wordpad "<scratchpad>/ms-copy"
     ```
   - 끝나면 원본 `wordpad.json`의 md5가 `409827d350994f7aab793cb40f35dee2` 그대로인지 확인한다.
-- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 지금은 브랜치를 차례로 쌓는다: feat/manuscript → feat/brand-wordpad2 → **feat/paint (작업 브랜치)**.
+- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 12-22까지의 작업은 모두 main에 합쳤다. 작업 브랜치는 **feat/paint** 그대로다.
 - 앱을 끌 때는 내가 띄운 pid만 끈다. 다시 설치하기 전에 사용자가 앱을 켜 두었는지 확인한다 (`Get-CimInstance Win32_Process -Filter "Name='wordpad2.exe'"`). 켜져 있으면 묻는다.
 - 역슬래시나 한글이 든 코드는 Write/Edit 도구로 쓴다. 바꿀 곳이 정확히 한 번 나올 때만 `node -e`의 `rep()`(한 번인지 검사)를 쓴다.
 - 커밋은 내가 바꾼 파일만 한다. stash·reset·남의 브랜치 바꾸기는 하지 않는다. 커밋 끝에 그 세션이 알려 주는 `Co-Authored-By` 줄을 붙인다.
@@ -94,5 +94,5 @@
 
 - **계획한 단계 0~6은 모두 끝났다 (12-22).** 최종 앱이 설치되어 있고, 사용자가 써 보는 단계다.
 - 다음: 사용자가 말한 문제를 고치거나 새 기능을 넣는다. 순서는 HANDOFF "다음에 바로 할 일"에 있다. 말이 없으면 새 일을 스스로 만들지 않는다.
-- 사용자가 정할 것: main 합치기("합쳐"), 옛 wordpad 대신 쓸지.
+- 사용자가 정할 것: 옛 wordpad 대신 쓸지, 새 작업을 main에 합칠 때("합쳐").
 - 옛 wordpad 코드는 `C:\Users\Chan\Desktop\claude작업문서\wordpad\src`에 있다. 읽기만 한다.
