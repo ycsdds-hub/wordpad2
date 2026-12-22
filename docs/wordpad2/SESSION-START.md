@@ -80,15 +80,16 @@
 - 한글 studio 패치 시험(`rhwp-patches.test.ts`)은 패치마다 **원본에 따로** 적용한다. 그래서 다른 패치가 넣은 줄을 기준으로 삼으면 안 된다. 새 대상 파일은 시험의 `files` 목록에 더한다.
 - 글꼴 허용 판정은 `packages/font-metrics/src/font-license.ts`(라이선스 문장, 윈도우 목록, 나눔·구글 이름)에 있다. 화면은 `familyInfo.blocked`로, 한글은 `hwp:allowed-fonts`로, draw.io는 `/__ieum/fonts.js`로 받는다. e2e 개발판은 PC 글꼴 열거가 11개뿐이라, 실제 목록은 설치본에서 확인한다(scratchpad의 probe-installed.mjs 방식).
 - draw.io 앱판은 `Menus`의 기본 메뉴를 자기 것으로 덮어쓴다. 메뉴를 바꾸려면 `ui.menus.get(이름).funct`를 감싼다.
+- e2e에서 화살표 키 바로 뒤에 Backspace 같은 키를 누르면 편집기의 커서가 아직 옛 자리다(장이 길수록 잘 드러남). `.doc-editor`의 `editor.state.selection`이 바뀐 것을 확인한 뒤 누른다.
+- 원고 글에서 문단 사이 `\n\n\n\n`은 빈 줄 하나가 있다는 뜻이다(`&nbsp;`만 빈 줄이 아니다).
 - Electron의 `window.confirm`은 OS 상자라 Playwright의 `page.on('dialog')`로 답할 수 없고, 시험이 말없이 멈춘다. e2e에서는 `page.evaluate`로 `window.confirm`을 바꿔 둔다.
 - 형 검사·린트·단위 시험을 한꺼번에 돌리면 vitest가 "Failed to start forks worker"로 실패할 수 있다. 시험 실패가 아니니 vitest만 따로 다시 돌린다.
 - e2e의 편집기 요소는 `.doc-editor`다. `.doc-editor .ProseMirror`는 없다. 커서를 옮길 때는 그림을 클릭한 뒤 키를 누른다.
 
 ## 6. 지금 단계 (자세한 것은 HANDOFF)
 
-- 끝남: 0단계, 1단계 원고, 이름·로고, 2a 그림 보이기, 2b 폭·배치 막대, 2c 장 안 그림판, 한글 글꼴 메뉴·크기 칸, 2d-1 장에 그림 붙여넣기, 2d-2 앞 그림 안에 넣기·떼어 내기(12-19), 글꼴 제한(윈도우 기본·무료 글꼴만, ◆ 대표 글꼴·문서 글꼴 빼기, 모든 편집기와 draw.io, 12-19~20), 2d-3 그림판 안 그림 목록·안전한 지우기(12-22).
+- 끝남: 0단계, 1단계 원고, 이름·로고, 2a 그림 보이기, 2b 폭·배치 막대, 2c 장 안 그림판, 한글 글꼴 메뉴·크기 칸, 2d-1 장에 그림 붙여넣기, 2d-2 앞 그림 안에 넣기·떼어 내기(12-19), 글꼴 제한(윈도우 기본·무료 글꼴만, ◆ 대표 글꼴·문서 글꼴 빼기, 모든 편집기와 draw.io, 12-19~20), 2d-3 그림판 안 그림 목록·안전한 지우기(12-22), 2e 그림 사이 빈 줄 키(12-22). 2단계 그림은 모두 끝났다.
 - 다음:
   1. 사용자가 써 보고 말한 문제를 먼저 고친다 (12-20 사용자 계획: 써 보고 보완·새 기능·업데이트).
-  2. **2e 그림 사이 빈 줄 키** (`imageGapKey`).
-  3. 3단계 글쓰기 도구 → 4 내보내기 → 5 WordPerfect → 6 바꾸기.
+  2. **3단계 글쓰기 도구** → 4 내보내기 → 5 WordPerfect → 6 바꾸기.
 - 옛 wordpad 코드(옮길 원본)는 `C:\Users\Chan\Desktop\claude작업문서\wordpad\src`에 있다. 읽기만 한다.
