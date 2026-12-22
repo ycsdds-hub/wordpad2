@@ -6,7 +6,7 @@
 ## 1. 맨 처음 할 일 (순서대로)
 
 1. 세션 제목을 `YYYY-MM-DD wordpad2 …`로 바꾼다 (`set_session_title`, 사용자 규칙).
-2. 메모리 `wordpad2-project`를 읽는다 (메모리 도구 `memory_read`). Obsidian 현황 노트 `C:\Users\Chan\Desktop\obvault\A folder\Claude\2026-12-18 wordpad2 현황 정리 (이어서 할 때).md`는 **끝 부분 "덧붙임"만** 읽는다.
+2. 메모리 `wordpad2-project`를 읽는다 (메모리 도구 `memory_read`). Obsidian은 `C:\Users\Chan\Desktop\obvault\A folder\Claude\2026-12-22 wordpad2 전체 정리 (여기부터 보기).md`를 본다.
 3. 저장소 상태를 확인한다: `git fetch -q && git status --short`, 그리고 브랜치마다 로컬과 원격이 같은지 본다.
 4. 할 일을 task list(`update_plan`)에 올리고 시작한다.
 
@@ -37,7 +37,7 @@
 - **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 지금은 브랜치를 차례로 쌓는다: feat/manuscript → feat/brand-wordpad2 → **feat/paint (작업 브랜치)**.
 - 앱을 끌 때는 내가 띄운 pid만 끈다. 다시 설치하기 전에 사용자가 앱을 켜 두었는지 확인한다 (`Get-CimInstance Win32_Process -Filter "Name='wordpad2.exe'"`). 켜져 있으면 묻는다.
 - 역슬래시나 한글이 든 코드는 Write/Edit 도구로 쓴다. 바꿀 곳이 정확히 한 번 나올 때만 `node -e`의 `rep()`(한 번인지 검사)를 쓴다.
-- 커밋은 내가 바꾼 파일만 한다. stash·reset·남의 브랜치 바꾸기는 하지 않는다. 커밋 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`을 붙인다.
+- 커밋은 내가 바꾼 파일만 한다. stash·reset·남의 브랜치 바꾸기는 하지 않는다. 커밋 끝에 그 세션이 알려 주는 `Co-Authored-By` 줄을 붙인다.
 - AI 기능은 넣지 않는다 (코드에는 있지만 기본으로 꺼 둔다). 유료 연결로 바꾸지 않는다. 구독 로그인 파일은 건드리지 않는다.
 - fork 규칙:
   - 업스트림 파일은 조금만 고치고, 고친 줄에 `wordpad2 fork` 주석을 단다. 새 기능은 새 파일에 둔다.
@@ -58,7 +58,7 @@
   - `cd apps/hwp && npx vitest run tests/rhwp-patches.test.ts`
 - 형 검사: `npm run typecheck -w @genoffice/markdown --silent 2>&1 | grep "error TS"`. 린트: `npx eslint <폴더>`.
 - e2e (출력은 scratchpad 파일로 보내고 필요한 줄만 grep):
-  - 만든 원고: `E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts e2e/wordpad2-brand.spec.ts e2e/wordpad2-hwp-font.spec.ts`
+  - 만든 원고: `E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts e2e/wordpad2-brand.spec.ts e2e/wordpad2-hwp-font.spec.ts e2e/wordpad2-tools.spec.ts e2e/wordpad2-export.spec.ts e2e/wordpad2-diagram-fonts.spec.ts`
   - 실제 원고 사본 (3회 연속 통과가 기준): `WORDPAD2_MS_DIR="<scratchpad>/ms-copy" E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts`
 - 바탕화면 앱 다시 설치 (약 5분, 백그라운드로):
   1. `export PATH="$HOME/.cargo/bin:$PATH"; npm run dist:win -- -- --publish never --dir`
@@ -92,8 +92,7 @@
 
 ## 6. 지금 단계 (자세한 것은 HANDOFF)
 
-- 끝남: 0단계, 1단계 원고, 이름·로고, 2a 그림 보이기, 2b 폭·배치 막대, 2c 장 안 그림판, 한글 글꼴 메뉴·크기 칸, 2d-1 장에 그림 붙여넣기, 2d-2 앞 그림 안에 넣기·떼어 내기(12-19), 글꼴 제한(윈도우 기본·무료 글꼴만, ◆ 대표 글꼴·문서 글꼴 빼기, 모든 편집기와 draw.io, 12-19~20), 2d-3 그림판 안 그림 목록·안전한 지우기(12-22), 2e 그림 사이 빈 줄 키(12-22). 2단계 그림은 모두 끝났다.
-- 다음:
-  1. 사용자가 써 보고 말한 문제를 먼저 고친다 (12-20 사용자 계획: 써 보고 보완·새 기능·업데이트).
-  2. **3단계 글쓰기 도구** (한글 입력 확인은 12-22에 끝) → 4 내보내기 → 5 WordPerfect → 6 바꾸기.
-- 옛 wordpad 코드(옮길 원본)는 `C:\Users\Chan\Desktop\claude작업문서\wordpad\src`에 있다. 읽기만 한다.
+- **계획한 단계 0~6은 모두 끝났다 (12-22).** 최종 앱이 설치되어 있고, 사용자가 써 보는 단계다.
+- 다음: 사용자가 말한 문제를 고치거나 새 기능을 넣는다. 순서는 HANDOFF "다음에 바로 할 일"에 있다. 말이 없으면 새 일을 스스로 만들지 않는다.
+- 사용자가 정할 것: main 합치기("합쳐"), 옛 wordpad 대신 쓸지.
+- 옛 wordpad 코드는 `C:\Users\Chan\Desktop\claude작업문서\wordpad\src`에 있다. 읽기만 한다.

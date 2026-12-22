@@ -2,7 +2,7 @@
 
 > 새 세션은 먼저 [SESSION-START.md](SESSION-START.md)를 읽는다 (스킬, 규칙, 명령, 함정).
 
-마지막 정리: 2026-12-18 (2b까지). 다음 작업은 이 파일 하나로 시작한다. 단계 계획 전체는 [migration-plan.md](migration-plan.md)에 있다.
+마지막 정리: 2026-12-22 (**계획한 단계 0~6 모두 끝, 최종 앱 설치**). 지금 할 일은 아래 "다음에 바로 할 일"의 처음 부분만 보면 된다. 단계 계획 전체는 [migration-plan.md](migration-plan.md)에 있다.
 
 ## 한눈에
 
@@ -13,7 +13,7 @@
 - **설치된 앱:** `C:\Users\Chan\Programs\wordpad2\wordpad2.exe`, 바탕화면 바로 가기 `wordpad2.lnk`
   - 설치 프로그램 없이 폴더째 넣었다. 그래서 파일 연결(.md·.docx 두 번 누르기)은 바꾸지 않았다.
   - 데이터 폴더: `%APPDATA%\wordpad2`
-- **옛 wordpad:** 바탕화면 `wordpad.lnk`. wordpad2가 따라잡을 때까지 그대로 계속 쓴다.
+- **옛 wordpad:** 바탕화면 `wordpad.lnk`. 바꿀지는 사용자가 wordpad2를 써 보고 정한다. 그 전에는 지우거나 고치지 않는다.
 - **사용자 원고 원본:** `C:\Users\Chan\Documents\wordpad`. **절대 건드리지 않는다. 시험은 사본으로만.**
 
 ## 브랜치 (모두 푸시함, main에는 아직 안 합침)
@@ -24,18 +24,34 @@
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `feat/manuscript`     | 1단계 원고: 폴더 열기, 목차, 자동 저장, 스냅샷, 코르크보드, 목표, 끌어서 옮기기, Alt+↑/↓, 탭에 장 제목, 다시 켜면 마지막 원고·장                                    |
 | `feat/brand-wordpad2` | wordpad2 로고·아이콘, 화면에서 이음오피스 이름 정리, 처음 켤 때 "바탕이 된 앱" 소개, AI 연결 도움말을 이 저장소 `ai-connect.md`로, ODT 만든 프로그램 = wordpad2     |
-| `feat/paint`          | 2단계 시작(2a): 원고 장의 그림 `![이름\|폭\|배치](assets/…)` 표시(폭·배치), 목차 변경을 하나씩 처리, 저장 이름 바꾸기 재시도(Windows), 다시 켜기 기억을 하나씩 쓰기 |
+| `feat/paint` | **지금 작업 브랜치.** 앞의 둘 + 2단계 그림부터 6단계까지 전부. 이름은 paint지만 모든 기능이 들어 있다 |
 
 - 설치된 앱은 `feat/paint`(e9359233d, 5단계까지. 계획한 기능이 모두 들어 있다)로 만든 것이다 (12-22 다시 설치).
 - 사용자가 "합쳐"라고 하면 `feat/paint`를 main에 합친다 (앞의 브랜치가 다 들어 있다).
   - 합친 뒤 앱을 다시 빌드해 설치한다 (아래 "앱 다시 설치").
   - AI 도움말 링크(`…/blob/main/docs/wordpad2/ai-connect.md`)는 main에 합쳐야 열린다.
 
-## 다음에 바로 할 일 (12-22 멈춘 곳)
+## 다음에 바로 할 일 (12-22, 써 보기 단계)
 
 **지금 상태 (12-22):** 바탕화면 wordpad2(`C:\Users\Chan\Programs\wordpad2`)는 `feat/paint` `e9359233d`로 다시 설치되어 있다. **계획한 단계가 모두 들어간 최종 앱이다.** 설치 파일은 `apps/shell/release/wordpad2-Setup-*.exe`(git에는 없음). 들어 있는 것: 원고, 이름·로고, 2단계 그림 전부(2a~2e), 한글 조합 중 자동 저장, 장 이름 두 번 클릭·Tab 고침, 상용구·자동 고침, 맞춤법, 변경 추적, 글자 수·원고지, 원고 내보내기(Word·PDF·한글), Word 가져오기, 글 도구(대소문자·정렬·서식 복사·서식 코드), 쪽 수 맞추기, 모든 장 찾기·바꾸기와 바꾸기 묶음, 집중 모드(F11), 원고 도움말(F1), 한글 글꼴 메뉴·크기 칸, 글꼴 제한(윈도우 기본·무료만, 모든 편집기와 draw.io). main에는 아직 합치지 않았다.
 
 **사용자 계획 (12-22 바뀜):** 단계 사이에는 써 보지 않고, 모든 단계가 끝난 최종 앱을 써 본다. 이제 그때다. 새 세션은 **사용자가 말한 문제를 먼저** 실제 원고 사본으로 재현해 고친다. 옛 wordpad 대신 쓸지와 main 합치기는 사용자가 정한다.
+
+**문제나 새 기능 요청을 받으면 (순서):**
+
+1. 원고 사본으로 똑같이 재현한다. 두 가지로 읽히는 요청은 먼저 묻는다.
+2. `feat/paint`에서 고치고 시험을 더한다. main에는 "합쳐"라고 할 때만 합친다.
+3. 검사: 단위, 원고 e2e, 원고 사본 3회, `wordpad2-tools`·`wordpad2-export`·`wordpad2-ime`(이것은 따로 혼자), 형·린트·색.
+4. 커밋하고, 따로 푸시한다.
+5. 앱이 꺼져 있는지 보고 다시 설치한 뒤, 이 파일의 설치 커밋을 고친다.
+6. Obsidian과 메모리를 고친다.
+
+**업데이트에 대해:**
+
+- 앱의 업데이트 확인은 이 저장소(`ycsdds-hub/wordpad2`)의 GitHub 릴리스를 본다. 아직 릴리스가 없어 알림이 뜨지 않는다. 지금은 다시 설치하는 것이 업데이트다.
+- 이음오피스 원본(`upstream/main`)은 우리 main보다 879 커밋 앞서 있다(12-22). 받아오는 것은 큰 작업이므로 사용자가 원할 때만 한다. 받아오면 `packages/docx2hwp` 각주 고침(c5717753d)과 `wordpad2 fork` 표시가 남는지 본다.
+
+### 끝난 작업 기록 (결정과 한계를 찾을 때만 읽는다)
 
 1. ~~한글 글꼴 메뉴와 크기 칸~~ 12-19 끝 (커밋 0a09f3bbc, 다시 설치함).
 2. ~~2c 그림판~~ 12-19 끝 (커밋 5d112a693).
@@ -96,7 +112,7 @@
 - `apps/markdown/src/main/manuscript-main.ts`: 원고 IPC
   - 폴더 허가, 장 열기, 탭 제목 훅, 다시 켜기 기억(`userData/wordpad2-manuscript-session.json`), 그림 허가(`manuscriptImageRoots`)
 - `apps/markdown/src/main/manuscript-fs.ts`: 원고 폴더 안 경로만 허용, 원자적 쓰기, `renameRetrying`
-- `apps/markdown/src/renderer/manuscript/`: 목차 창, 스냅샷, 코르크보드, 장 열기 훅, 문자열(ko·en)
+- `apps/markdown/src/renderer/manuscript/`: 원고 화면 전부. 목차 창, 스냅샷, 코르크보드, 그림판, 글쓰기 도구, 맞춤법, 변경 추적, 내보내기·가져오기, 글 도구, 모든 장 찾기, 집중 모드, 도움말, 문자열(ko·en)
 - 원본 파일은 연결 몇 줄만 고쳤다. 고친 곳에는 모두 `wordpad2 fork` 주석이 있다 (`grep -rn "wordpad2 fork"`).
   - 주요 곳: `markdown-main.ts`, `App.tsx`, `Ribbon.tsx`, `localImage.ts`, 셸 `index.ts`·`tab-manager.ts`, `Onboarding.tsx`, `SettingsModal.tsx`, `product.ts`
 - 로고 원본: `apps/shell/build/brand/*.svg` → `node tools/gen-brand-assets.mjs`
@@ -129,6 +145,8 @@
 ## 남은 것·확인 못 한 것
 
 - 사용자가 새 로고와 "바탕이 된 앱" 문구를 직접 보고 판단해야 한다.
+- 설치 파일(`wordpad2-Setup-0.14.3.exe`)은 만들기만 하고 실행해 보지 않았다.
+- 사람이 손으로 아직 안 해 본 것: 탐색기에서 그림 끌어 놓기, 실제 Ctrl+V 그림, "줄여서 한 줄에", 그림 안에 넣기·떼어 내기, 설치된 앱의 draw.io 글꼴 메뉴.
 - 한글(HWP) 편집기 글꼴·크기
   - 사용자 말: "함초롬바탕에서 다른 글꼴로 안 바뀌고, 크기도 안 바뀐다." 글을 고른 뒤에도 안 됐다고 한다.
   - 마우스로 그대로 해 봤을 때는 모두 바뀌었다.
@@ -137,7 +155,7 @@
   - "안 바뀐다"로 보이는 원인 두 가지 (studio `src/ui/toolbar.ts`, 원래 동작이다):
     1. 글꼴 칸을 누르면 studio의 자체 메뉴 창이 열린다. 이 창은 "문서 글꼴" 탭으로 열리는데, 거기에는 함초롬돋움과 함초롬바탕만 있다. 시스템 글꼴은 처음 켠 뒤 약 6초가 지나야 채워진다 (1,481개, `refreshPcFonts`).
     2. 크기 칸은 Enter에만 적용된다. 숫자를 치고 글을 다시 누르면 적용되지 않는다.
-  - 사용자가 "둘 다 바꿔줘"라고 했다 (12-18). **12-19 만들었다**: patch `studio-wordpad2-font-ui`, 시험 `rhwp-patches.test.ts` "wordpad2 font menu…", e2e `e2e/wordpad2-hwp-font.spec.ts`(마우스로 크기 18 글 클릭·22 Tab·14 Enter, 메뉴 첫 탭 모든 글꼴 → 맑은 고딕). 아래는 그때 세운 방법이다.
+  - (끝남) 사용자가 "둘 다 바꿔줘"라고 했다 (12-18). **12-19 만들었다**: patch `studio-wordpad2-font-ui`, 시험 `rhwp-patches.test.ts` "wordpad2 font menu…", e2e `e2e/wordpad2-hwp-font.spec.ts`(마우스로 크기 18 글 클릭·22 Tab·14 Enter, 메뉴 첫 탭 모든 글꼴 → 맑은 고딕). 아래는 그때 세운 방법이다.
     - 방법: `apps/hwp/scripts/rhwp-patches.mjs`에 wordpad2 fork patch `studio-wordpad2-font-ui`를 더하고, `STUDIO_PATCHES` 목록에도 넣는다. 대상은 `/[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/`.
     - 고칠 곳 (원본에서 각각 한 번씩만 나오는 것을 확인했다):
       - `  private fontMenuCategory: FontMenuCategory = 'document';` → `'all'`
