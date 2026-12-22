@@ -661,7 +661,8 @@
 .wp-paint-colors input[type='color'] { width: 24px; height: 20px; padding: 0; border: 1px solid var(--border); background: var(--surface); }
 .wp-paint-size { display: inline-flex; align-items: center; gap: 2px; }
 .wp-paint-size input { width: 56px; }
-.wp-paint-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; background: var(--canvas); }
+.wp-paint-main { flex: 1; min-height: 0; display: flex; }
+.wp-paint-body { flex: 1; min-width: 0; overflow: auto; padding: 12px; background: var(--canvas); }
 .wp-paint-stage { position: relative; display: inline-block; line-height: 0; touch-action: none; }
 .wp-paint-canvas { display: block; box-shadow: 0 0 0 1px var(--border); cursor: crosshair; image-rendering: pixelated; }
 .wp-paint-select { position: absolute; outline: 1px dashed var(--accent); cursor: move; }
@@ -679,6 +680,29 @@
   cursor: nwse-resize;
 }
 .wp-paint-grip { right: 2px; bottom: 2px; }
+.wp-paint-pictures {
+  flex: 0 1 136px;
+  min-width: 72px;
+  padding: 8px;
+  border-left: 1px solid var(--border-subtle);
+  overflow: hidden auto;
+}
+.wp-paint-pictures p { margin: 4px 0 0; color: var(--text-muted); }
+.wp-paint-pictures ul { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.wp-paint-pictures li { position: relative; }
+.wp-paint-pictures button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.wp-paint-pictures button:hover { background: var(--hover); }
+.wp-paint-thumb { display: grid; gap: 2px; width: 100%; padding: 3px; }
+.wp-paint-thumb img { width: 100%; height: 70px; object-fit: contain; }
+.wp-paint-thumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-paint-pictures .wp-paint-thumb-remove { position: absolute; top: 2px; right: 2px; min-width: 24px; height: 24px; padding: 0; }
 .wp-paint-text {
   position: absolute;
   z-index: 1;

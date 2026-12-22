@@ -2,11 +2,17 @@
 // (wordpad-assets/1, kind "drawing", named "그림판 N"), the same as the old wordpad writes them.
 import {
   ASSETS_FILE,
+  MANIFEST_FILE,
+  allScenes,
   assetFileFor,
+  assetUsage,
+  listedAssets,
   newAssetId,
   nextAssetName,
   parseAssets,
+  parseManifest,
   serializeAssets,
+  snapshotPath,
   type Asset,
   type AssetKind,
   type AssetList,
@@ -31,9 +37,9 @@ async function readList(store: ProjectStore): Promise<AssetList> {
 }
 
 /**
- * Saves a drawing's PNG. `file` is the picture it was drawn over: a PNG already in the list is
- * written in place; anything else (a new drawing, a JPG, a picture not in the list) becomes a new
- * drawing file and the original stays. Returns the file the picture should now point at.
+ * Saves a drawing's PNG. `file` is the picture it was drawn over: a drawing is
+ * written in place; anything else (a new drawing, a pasted original, a picture not in the list)
+ * becomes a new drawing file and the original stays: other pictures may be made from it. Returns the file the picture should now point at.
  */
 export function saveDrawingFile(
   store: ProjectStore,
@@ -44,7 +50,7 @@ export function saveDrawingFile(
   return queued(store, async () => {
     const list = await readList(store)
     const listed = file ? list.assets.find((a) => a.file === file) : undefined
-    if (listed && listed.file.endsWith('.png')) {
+    if (listed?.kind === 'drawing') {
       await store.writeBytes(listed.file, png)
       const assets = list.assets.map((a) => (a.id === listed.id ? { ...a, ...size } : a))
       await store.write(ASSETS_FILE, serializeAssets({ assets }))
@@ -94,5 +100,48 @@ export function savePastedPicture(
     await store.writeBytes(drawing.file, png)
     await store.write(ASSETS_FILE, serializeAssets({ assets: [...list.assets, kept, drawing] }))
     return drawing.file
+  })
+}
+
+/** the pictures the paint window's list shows (the pasted originals, not the drawings) */
+export const listPictures = async (store: ProjectStore): Promise<Asset[]> =>
+  listedAssets(await readList(store))
+
+/** where a picture is still used: how many chapters, and how many chapters' snapshots */
+export interface PictureUse {
+  chapters: number
+  snapshots: number
+}
+
+/**
+ * Deletes a listed picture and its file, unless a chapter, a snapshot or `openText` (the open
+ * chapter as it is on screen, maybe not saved yet) still names it: then nothing changes and where
+ * it is used comes back. Throws when that cannot be told (a broken wordpad.json or assets.json).
+ */
+export function removePicture(
+  store: ProjectStore,
+  file: string,
+  openText: string,
+): Promise<PictureUse | null> {
+  return queued(store, async () => {
+    const manifest = parseManifest((await store.read(MANIFEST_FILE)) ?? '')
+    if (!manifest.ok) throw new Error(`${MANIFEST_FILE}: ${manifest.error}`)
+    const scenes = allScenes(manifest.manifest.tree)
+    const read = async (path: string) => (await store.read(path)) ?? ''
+    const chapters = assetUsage(await Promise.all(scenes.map((s) => read(s.file))), file)
+    const snapshots = assetUsage(
+      await Promise.all(scenes.map((s) => read(snapshotPath(s.id)))),
+      file,
+    )
+    const open = assetUsage([openText], file)
+    if (chapters || snapshots || open) return { chapters: Math.max(chapters, open), snapshots }
+    const list = await readList(store)
+    // the list first: a crash in between leaves a spare file, not an entry without its picture
+    await store.write(
+      ASSETS_FILE,
+      serializeAssets({ assets: list.assets.filter((a) => a.file !== file) }),
+    )
+    await store.remove(file)
+    return null
   })
 }

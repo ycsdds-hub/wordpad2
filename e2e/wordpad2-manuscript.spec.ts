@@ -610,6 +610,37 @@ test('a chapter shows its pictures from the manuscript assets/, at the width its
           `!\\[그림판\\|with-text\\]\\(${base!.replace(/[.]/g, '\\.')}\\)!\\[그림\\|\\d+\\|with-text\\]\\(${second!.replace(/[.]/g, '\\.')}\\)`,
         ),
       )
+
+    // 2d-3: the paint window lists the pasted originals; one laid on is recorded and cannot be
+    // deleted, one nothing uses goes with its file
+    const [usedPic, sparePic] = (await listed()).filter((x) => x.kind !== 'drawing').slice(-2)
+    // Electron's confirm() is an OS box Playwright cannot answer: count the questions, say yes
+    await page.evaluate(() => {
+      const w = window as unknown as { asked: number }
+      w.asked = 0
+      window.confirm = () => Boolean(++w.asked)
+    })
+    await page.locator(`.doc-editor img[src*="${base}"]`).click()
+    await bar.getByRole('button', { name: /그림판/ }).click()
+    const pictures = paint.getByRole('complementary', { name: '그림 목록' })
+    await pictures.getByRole('button', { name: `${usedPic!.name} 그림판에 올리기` }).click()
+    await expect(paint.getByLabel('옮기는 조각')).toBeVisible()
+    await page.screenshot({ path: screenshotPath('wordpad2-manuscript-pictures') })
+    await paint.getByRole('button', { name: '붙이기 확정' }).click()
+    await pictures.getByRole('button', { name: `${usedPic!.name} 지우기` }).click()
+    await expect(paint.getByRole('status')).toContainText('쓰고 있어 지우지 않았습니다')
+    expect((await listed()).some((x) => x.file === usedPic!.file)).toBe(true)
+    await pictures.getByRole('button', { name: `${sparePic!.name} 지우기` }).click()
+    await expect(pictures.getByRole('button', { name: `${sparePic!.name} 지우기` })).toHaveCount(0)
+    expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(2)
+    expect((await listed()).some((x) => x.file === sparePic!.file)).toBe(false)
+    expect(await readFile(join(root, sparePic!.file)).catch(() => null)).toBeNull()
+    await paint.getByRole('button', { name: '완료' }).click()
+    await expect(paint).toBeHidden()
+    await expect
+      .poll(async () => readFile(chapterFile, 'utf8'), { timeout: 10_000 })
+      .toContain(`${usedPic!.file}@`)
+    expect((await readFile(join(root, usedPic!.file))).length).toBeGreaterThan(0)
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-manuscript-image')
   }

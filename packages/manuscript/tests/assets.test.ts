@@ -1,6 +1,7 @@
 // wordpad2 fork: ported from wordpad src/domain/assets.test.ts (the list part)
 import { describe, expect, it } from 'vitest'
 import {
+  assetUsage,
   assetFileFor,
   newAssetId,
   nextAssetName,
@@ -8,6 +9,24 @@ import {
   serializeAssets,
   type AssetList,
 } from '../src/assets'
+
+describe('assetUsage', () => {
+  it('counts the texts that name the file: a picture, a merged picture record, an <img>', () => {
+    const file = 'assets/a1.png'
+    expect(
+      assetUsage(
+        [
+          '![그림|30](assets/a1.png) ![x](assets/a1.png)',
+          '![x](assets/b.png "wp-layers assets/c.png@base assets/a1.png@1,2,3,4")',
+          '<img src="assets/a1.png">',
+          '![x](assets/a10.png)',
+          '글',
+        ],
+        file,
+      ),
+    ).toBe(3)
+  })
+})
 
 describe('에셋 목록', () => {
   const list: AssetList = {

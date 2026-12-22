@@ -3,9 +3,15 @@
 import { useMemo, useRef } from 'react'
 import type { Editor } from '@tiptap/core'
 import type { ManuscriptBridge } from '../../shared/manuscript-ipc'
-import { changeImageAlt, parseImageAlt, type Layer, type ProjectStore } from '@wordpad2/manuscript'
+import {
+  changeImageAlt,
+  parseImageAlt,
+  type Asset,
+  type Layer,
+  type ProjectStore,
+} from '@wordpad2/manuscript'
 import { bumpImageVersion, shownImageSrc } from '../editor/localImage'
-import { NEW_DRAWING, saveDrawingFile } from './drawings'
+import { NEW_DRAWING, listPictures, removePicture, saveDrawingFile } from './drawings'
 import { layersOf, setLayers } from './pasteImages'
 import { PaintWindow } from './PaintWindow'
 import { storeFromBridge } from './session'
@@ -154,7 +160,12 @@ export function ManuscriptPaint(props: {
           const bitmap = await createImageBitmap(before)
           const size = { width: bitmap.width, height: bitmap.height }
           bitmap.close()
-          base = await saveDrawingFile(store, null, new Uint8Array(await before.arrayBuffer()), size)
+          base = await saveDrawingFile(
+            store,
+            null,
+            new Uint8Array(await before.arrayBuffer()),
+            size,
+          )
         }
         if (editor.isDestroyed) return
         // read again: the picture may have been saved meanwhile
@@ -167,23 +178,36 @@ export function ManuscriptPaint(props: {
       }
     })
   }
-  const stamp = target.stamp
-  const stampProp = stamp
-    ? {
-        file: stamp,
-        load: async () => {
-          const bytes = await store.readBytes(stamp)
-          return bytes ? new Blob([bytes as BlobPart]) : null
-        },
-      }
-    : undefined
+  const stampOf = (file: string) => ({
+    file,
+    load: async () => {
+      const bytes = await store.readBytes(file)
+      return bytes ? new Blob([bytes as BlobPart]) : null
+    },
+  })
+
+  const remove = async (a: Asset): Promise<string | null> => {
+    try {
+      await layering.current // a picture just placed is in the text only after this
+      const used = await removePicture(store, a.file, JSON.stringify(editor.getJSON()))
+      if (!used) return null
+      return used.chapters
+        ? tx('paintPictureInChapters', { name: a.name, count: String(used.chapters) })
+        : tx('paintPictureInSnapshots', { name: a.name })
+    } catch (err) {
+      return tx('paintPictureRemoveFailed', {
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
 
   return (
     <PaintWindow
       load={load}
       blank={NEW_DRAWING}
       save={save}
-      stamp={stampProp}
+      stamp={target.stamp ? stampOf(target.stamp) : undefined}
+      pictures={{ list: () => listPictures(store), stamp: stampOf, remove }}
       onLayer={onLayer}
       onClose={() => {
         props.onClose()

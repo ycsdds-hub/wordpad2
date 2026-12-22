@@ -20,11 +20,18 @@ import {
 } from './paint/paintWindow'
 import { FONT_SIZES, LINE_HEIGHT, TEXT_FONT, ZOOMS, rectFrom, type Rect } from './paint/region'
 import { PALETTE, PaintSurface, SIZES, TOOLS, type Point } from './paint/surface'
-import type { Layer } from '@wordpad2/manuscript'
+import type { Asset, Layer } from '@wordpad2/manuscript'
+import { PictureList } from './PictureList'
 import { useManuscriptText } from './strings'
 
 /** how long after the last stroke the picture is written (old wordpad SAVE_DELAY_MS) */
 export const PAINT_SAVE_DELAY_MS = 600
+
+/** a picture file to lay on the canvas */
+interface Stamp {
+  file: string
+  load: () => Promise<Blob | null>
+}
 
 export interface PaintWindowProps {
   /** the picture to start from; null = a blank canvas of `blank` */
@@ -34,7 +41,14 @@ export interface PaintWindowProps {
   save: (png: Blob, size: { width: number; height: number }) => Promise<string | null>
   onClose: () => void
   /** a picture file laid on top at the start, to move and size, then place (앞 그림 안에 넣기) */
-  stamp?: { file: string; load: () => Promise<Blob | null> }
+  stamp?: Stamp
+  /** the manuscript's pictures, listed at the right to lay on this one */
+  pictures: {
+    list: () => Promise<Asset[]>
+    stamp: (file: string) => Stamp
+    /** deletes one; a message when it could not, or when it is in use */
+    remove: (a: Asset) => Promise<string | null>
+  }
   /** a laid-on picture was placed: the canvas before it, and where it went (to take it apart later) */
   onLayer?: (before: Blob, layer: Layer) => void
 }
@@ -136,7 +150,7 @@ export function PaintWindow(props: PaintWindowProps) {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** a picture file as a piece over the middle of the canvas, at most 80% of it (old placeFile) */
-  async function layOn(stamp: NonNullable<PaintWindowProps['stamp']>): Promise<Piece | null> {
+  async function layOn(stamp: Stamp): Promise<Piece | null> {
     const blob = await stamp.load()
     if (!blob) return null
     const bitmap = await createImageBitmap(blob)
@@ -149,7 +163,12 @@ export function PaintWindow(props: PaintWindowProps) {
     const fit = Math.min(1, (canvas.width * 0.8) / img.width, (canvas.height * 0.8) / img.height)
     const w = Math.max(1, Math.round(img.width * fit))
     const h = Math.max(1, Math.round(img.height * fit))
-    const r = { x: Math.round((canvas.width - w) / 2), y: Math.round((canvas.height - h) / 2), w, h }
+    const r = {
+      x: Math.round((canvas.width - w) / 2),
+      y: Math.round((canvas.height - h) / 2),
+      w,
+      h,
+    }
     return { img, r, from: r, file: stamp.file }
   }
 
@@ -206,7 +225,10 @@ export function PaintWindow(props: PaintWindowProps) {
     if (!piece) return
     setPiece(null)
     // a laid-on picture: the canvas before it is kept, so the merged picture can be taken apart
-    const before = piece.file && props.onLayer ? s.region({ x: 0, y: 0, w: canvas.width, h: canvas.height }) : null
+    const before =
+      piece.file && props.onLayer
+        ? s.region({ x: 0, y: 0, w: canvas.width, h: canvas.height })
+        : null
     s.stamp(piece.img, piece.r.x, piece.r.y, piece.r.w, piece.r.h)
     if (before && piece.file) {
       const layer = { file: piece.file, ...piece.r }
@@ -215,6 +237,26 @@ export function PaintWindow(props: PaintWindowProps) {
         if (blob) propsRef.current.onLayer?.(blob, layer)
       })
     }
+  }
+  const layPicture = async (a: Asset) => {
+    if (piece) placePiece()
+    if (text) commitText()
+    setSel(null)
+    const laid = await layOn(props.pictures.stamp(a.file)).catch(() => null)
+    setMessage(laid ? null : tx('paintPictureUnreadable', { name: a.name }))
+    if (laid) setPiece(laid)
+  }
+  /** whether it is gone */
+  const removePicture = async (a: Asset): Promise<boolean> => {
+    if (piece?.file === a.file) {
+      setMessage(tx('paintPictureLaidOn', { name: a.name }))
+      return false
+    }
+    if (!window.confirm(tx('paintPictureRemoveAsk', { name: a.name }))) return false
+    await saving.current // hands a picture just placed to onLayer
+    const failed = await props.pictures.remove(a)
+    setMessage(failed)
+    return !failed
   }
   const putBack = () => {
     if (!piece) return
@@ -562,71 +604,76 @@ export function PaintWindow(props: PaintWindowProps) {
           </>
         ) : null}
       </div>
-      <div className="wp-paint-body">
-        <div ref={stageRef} className="wp-paint-stage" onPointerDown={canvasDown}>
-          {sel ? (
-            <div
-              className="wp-paint-select"
-              aria-label={tx('paintSelection')}
-              style={place(sel)}
-              onPointerDown={liftSelection}
-            />
-          ) : null}
-          {piece ? (
-            <div
-              className="wp-paint-piece"
-              aria-label={tx('paintPiece')}
-              style={place(piece.r)}
-              onPointerDown={(e) => dragPiece(e, piece, false)}
-            >
-              <PieceImage img={piece.img} />
+      <div className="wp-paint-main">
+        <div className="wp-paint-body">
+          <div ref={stageRef} className="wp-paint-stage" onPointerDown={canvasDown}>
+            {sel ? (
               <div
-                className="wp-paint-piece-grip"
-                onPointerDown={(e) => dragPiece(e, piece, true)}
+                className="wp-paint-select"
+                aria-label={tx('paintSelection')}
+                style={place(sel)}
+                onPointerDown={liftSelection}
               />
-            </div>
-          ) : null}
-          {text ? (
-            <textarea
-              className="wp-paint-text"
-              aria-label={tx('paintTextBox')}
-              autoFocus
-              rows={1}
-              wrap="off"
-              spellCheck={false}
-              value={text.value}
-              style={{
-                left: text.at.x * k,
-                top: text.at.y * k,
-                font: `${s.fontSize * k}px ${TEXT_FONT}`,
-                lineHeight: String(LINE_HEIGHT),
-                color: s.color,
-                width: Math.max(
-                  s.fontSize * k,
-                  (Math.max(1, ...text.value.split('\n').map((l) => l.length)) + 1) *
-                    s.fontSize *
-                    k,
-                ),
-                height:
-                  Math.max(1, text.value.split('\n').length) * s.fontSize * k * LINE_HEIGHT + 4,
-              }}
-              onChange={(e) => setText({ ...text, value: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing || e.keyCode === 229) return // 한글 조합 중 Enter는 조합 끝내기
-                if (e.key === 'Escape') {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setText(null)
-                  rootRef.current?.focus({ preventScroll: true })
-                } else if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  commitText()
-                }
-              }}
-            />
-          ) : null}
+            ) : null}
+            {piece ? (
+              <div
+                className="wp-paint-piece"
+                aria-label={tx('paintPiece')}
+                style={place(piece.r)}
+                onPointerDown={(e) => dragPiece(e, piece, false)}
+              >
+                <PieceImage img={piece.img} />
+                <div
+                  className="wp-paint-piece-grip"
+                  onPointerDown={(e) => dragPiece(e, piece, true)}
+                />
+              </div>
+            ) : null}
+            {text ? (
+              <textarea
+                className="wp-paint-text"
+                aria-label={tx('paintTextBox')}
+                autoFocus
+                rows={1}
+                wrap="off"
+                spellCheck={false}
+                value={text.value}
+                style={{
+                  left: text.at.x * k,
+                  top: text.at.y * k,
+                  font: `${s.fontSize * k}px ${TEXT_FONT}`,
+                  lineHeight: String(LINE_HEIGHT),
+                  color: s.color,
+                  width: Math.max(
+                    s.fontSize * k,
+                    (Math.max(1, ...text.value.split('\n').map((l) => l.length)) + 1) *
+                      s.fontSize *
+                      k,
+                  ),
+                  height:
+                    Math.max(1, text.value.split('\n').length) * s.fontSize * k * LINE_HEIGHT + 4,
+                }}
+                onChange={(e) => setText({ ...text, value: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return // 한글 조합 중 Enter는 조합 끝내기
+                  if (e.key === 'Escape') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setText(null)
+                    rootRef.current?.focus({ preventScroll: true })
+                  } else if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    commitText()
+                  }
+                }}
+              />
+            ) : null}
+          </div>
         </div>
+        {loaded ? (
+          <PictureList list={props.pictures.list} onPlace={layPicture} onRemove={removePicture} />
+        ) : null}
       </div>
       {full ? null : <div className="wp-paint-grip" onPointerDown={(e) => dragWindow(e, true)} />}
     </div>

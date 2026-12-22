@@ -96,5 +96,12 @@ export function nextAssetName(l: AssetList, prefix = '그림'): string {
 /** 오른쪽 에셋 목록에 보일 것 (붙여넣은 그림만) */
 export const listedAssets = (l: AssetList) => l.assets.filter((a) => a.kind !== 'drawing')
 
+/**
+ * 이 그림 파일을 가리키는 글의 수. 지우기 전에 본다.
+ * 파일 경로가 글 어디에든 있으면 쓰는 것으로 본다: 그림, 제목의 wp-layers 기록(합친 그림의 원본), HTML <img>.
+ */
+export const assetUsage = (texts: readonly string[], file: string): number =>
+  texts.filter((t) => t.includes(file)).length
+
 /** 새 그림 파일의 id (옛 wordpad와 같은 12자) */
 export const newAssetId = (): string => crypto.randomUUID().replace(/-/g, '').slice(0, 12)
