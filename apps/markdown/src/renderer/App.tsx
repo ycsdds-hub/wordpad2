@@ -78,6 +78,7 @@ import { ImageBar } from './manuscript/ImageBar' // wordpad2 fork
 import { ChapterChanges, useTracking } from './manuscript/ChapterChanges' // wordpad2 fork
 import { readChangeTagsOf } from './manuscript/changeTags' // wordpad2 fork
 import { acceptedDoc, acceptedText } from './manuscript/trackChanges' // wordpad2 fork
+import { ChapterCount } from './manuscript/ChapterCount' // wordpad2 fork
 import { ChapterPaste } from './manuscript/ChapterPaste' // wordpad2 fork
 import { ChapterSpelling } from './manuscript/ChapterSpelling' // wordpad2 fork
 import { ManuscriptPaint, insertDrawing, type PaintTarget } from './manuscript/ManuscriptPaint' // wordpad2 fork
@@ -1496,6 +1497,9 @@ export default function App() {
   const [paintTarget, setPaintTarget] = useState<PaintTarget | null>(null)
   const inChapter = manuscriptChapters.title !== null
   const tracking = useTracking(editor, inChapter) // wordpad2 fork
+  const statsLabel =
+    docStats &&
+    `${t('statusWords', { n: docStats.words })} · ${t('statusChars', { n: docStats.chars })}`
   useEffect(() => {
     inChapterRef.current = inChapter
     editor?.setOptions({
@@ -1933,10 +1937,12 @@ export default function App() {
               {fileName && <span className="status-item status-file">{fileName}</span>}
               {fileName && docStats && (
                 <span className="status-item status-stats">
-                  {t('statusWords', { n: docStats.words })} ·{' '}
-                  {t('statusChars', {
-                    n: docStats.chars,
-                  })}
+                  {/* wordpad2 fork: in a chapter it opens the counts */}
+                  {editor && inChapter && !sourceMode ? (
+                    <ChapterCount editor={editor}>{statsLabel}</ChapterCount>
+                  ) : (
+                    statsLabel
+                  )}
                 </span>
               )}
             </div>

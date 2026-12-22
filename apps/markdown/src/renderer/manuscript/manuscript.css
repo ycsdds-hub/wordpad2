@@ -1097,3 +1097,56 @@
   color: var(--text-muted);
   font-size: 12px;
 }
+
+/* counts */
+.wp-count-button {
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wp-count-button:hover {
+  background: var(--hover);
+}
+
+.wp-count {
+  width: min(360px, 92vw);
+  /* it sits inside the status bar, which does not wrap */
+  white-space: normal;
+}
+
+.wp-count-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.wp-count-table th {
+  padding: 6px 0;
+  font-weight: 400;
+  text-align: right;
+}
+
+.wp-count-table th[scope='row'] {
+  text-align: left;
+}
+
+.wp-count-table thead th {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.wp-count-table td {
+  padding: 6px 0 6px 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-count-table tbody tr {
+  border-top: 1px solid var(--border-subtle);
+}

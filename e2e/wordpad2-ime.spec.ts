@@ -399,6 +399,41 @@ test('tracked changes: typed Korean and deletions are marked, then settled', asy
   }
 })
 
+test('the count in the status bar shows 200-letter manuscript sheets', async () => {
+  test.setTimeout(60_000)
+  const root = await manuscript()
+  await writeFile(
+    join(root, fileOf('엔터')),
+    `${'가나 '.repeat(80).trim()}<del>지움</del>\n\n끝이다\n`,
+  )
+  const { launched, page, editor, open } = await openManuscript(root)
+  try {
+    await open('엔터')
+    const counts = page.getByRole('dialog', { name: '글자 수' })
+    const row = (name: string) => counts.getByRole('row', { name })
+    const button = page.locator('.wp-count-button')
+    await button.click()
+    await expect(row('공백 포함')).toContainText('242')
+    await expect(row('200자 원고지')).toHaveText('200자 원고지 (매)2')
+    // nothing is cut off at the side
+    const body = counts.locator('.wp-wt-body')
+    expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await page.screenshot({ path: screenshotPath('wordpad2-count') })
+    await page.keyboard.press('Escape')
+    await expect(counts).toHaveCount(0)
+    await expect(editor).toBeFocused()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.waitForTimeout(150)
+    await button.click()
+    await expect(row('공백 포함')).toHaveText('글자 (공백 포함)2422')
+    await expect(row('200자 원고지')).toHaveText('200자 원고지 (매)21')
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-count')
+  }
+})
+
 // The real Windows IME, with real key presses: run by hand (WORDPAD2_REAL_IME=1) while nobody is
 // typing on the PC. The IME ends a syllable itself when Tab, Enter or an arrow comes in the middle.
 test('the real Korean IME: keys pressed in the middle of a syllable', async () => {

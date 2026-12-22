@@ -178,6 +178,17 @@ const en = {
   manuscriptRejectChange: 'Reject',
   manuscriptAcceptAll: 'Accept all',
   manuscriptRejectAll: 'Reject all',
+  manuscriptCount: 'Character count',
+  manuscriptCountChapter: 'This chapter',
+  manuscriptCountSelection: 'Selection',
+  manuscriptCountChars: 'Characters (with spaces)',
+  manuscriptCountNoSpace: 'Characters (no spaces)',
+  manuscriptCountWords: 'Words',
+  manuscriptCountParagraphs: 'Paragraphs',
+  manuscriptCountSheets: '200-letter sheets',
+  manuscriptCountHint:
+    'Sheets are characters with spaces divided by 200. Cells left empty at line ends are not counted.',
+  manuscriptCountClose: 'Close',
 } as const
 
 export type ManuscriptStringKey = keyof typeof en
@@ -351,6 +362,17 @@ const ko: Record<ManuscriptStringKey, string> = {
   manuscriptRejectChange: '거절하기',
   manuscriptAcceptAll: '모두 받아들이기',
   manuscriptRejectAll: '모두 거절하기',
+  manuscriptCount: '글자 수',
+  manuscriptCountChapter: '이 장',
+  manuscriptCountSelection: '고른 글',
+  manuscriptCountChars: '글자 (공백 포함)',
+  manuscriptCountNoSpace: '글자 (공백 뺌)',
+  manuscriptCountWords: '단어 (어절)',
+  manuscriptCountParagraphs: '문단',
+  manuscriptCountSheets: '200자 원고지 (매)',
+  manuscriptCountHint:
+    '원고지 매수는 공백을 포함한 글자 수를 200으로 나눈 값입니다. 줄을 바꾸며 비는 칸은 세지 않습니다.',
+  manuscriptCountClose: '닫기',
 }
 
 export function manuscriptText(
