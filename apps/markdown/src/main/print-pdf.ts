@@ -17,6 +17,7 @@ export async function printMarkdownPdf(
   html: string,
   options: MarkdownPrintOptions = MARKDOWN_PRINT_OPTIONS,
   pages?: MarkdownPageRange,
+  cssPageSize = false, // wordpad2 fork
 ): Promise<Buffer> {
   const workDir = await mkdtemp(join(tmpdir(), 'genoffice-md-print-'))
   let printWin: BrowserWindow | undefined
@@ -31,6 +32,7 @@ export async function printMarkdownPdf(
     const margin = options.marginIn
     return await printWin.webContents.printToPDF({
       pageSize: options.pageSize,
+      ...(cssPageSize ? { preferCSSPageSize: true } : {}),
       printBackground: options.printBackground,
       landscape: options.landscape,
       margins: { top: margin, bottom: margin, left: margin, right: margin },

@@ -405,6 +405,8 @@ export interface ExportPdfRequest {
   suggestedName: string
   /** headless export mode only: write here instead of opening the save dialog */
   outPath?: string
+  /** wordpad2 fork: the paper is the one of the page's own CSS (a manuscript's page setup) */
+  cssPageSize?: boolean
 }
 
 /** The print preview asks for the very PDF the PDF export writes. */
@@ -631,7 +633,9 @@ export interface MarkdownApi {
   finishImageExport(id: string, success: boolean): Promise<ExportResult>
   getLanguage(): Promise<Lang>
   /** wordpad2 fork: Korean names and which PC fonts may be offered (registered by the docs module) */
-  fontFamilyInfo(families: readonly string[]): Promise<ReadonlyArray<readonly [string, { ko?: string; hangul: boolean; blocked?: true }]>>
+  fontFamilyInfo(
+    families: readonly string[],
+  ): Promise<ReadonlyArray<readonly [string, { ko?: string; hangul: boolean; blocked?: true }]>>
   onLanguageChanged(handler: (lang: Lang) => void): () => void
   getTheme(): Promise<UiTheme>
   onThemeChanged(handler: (theme: UiTheme) => void): () => void

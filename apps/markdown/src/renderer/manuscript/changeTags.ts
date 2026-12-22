@@ -15,6 +15,17 @@ export const setChapterPath = (path: string): void => void (chapterPath = path)
 export const readChangeTagsOf = (path: string | null): void =>
   void (reading = path !== null && path === chapterPath)
 
+/** read text as a chapter's whatever document is open (the export reads them all) */
+export function withChangeTags(run: () => void): void {
+  const was = reading
+  reading = true
+  try {
+    run()
+  } finally {
+    reading = was
+  }
+}
+
 const OPEN = /^<(ins|del)>$/i
 const rawOf = (token: InlineToken) => (token.type === 'html' ? (token.raw ?? token.text ?? '') : '')
 

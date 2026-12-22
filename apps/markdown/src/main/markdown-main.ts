@@ -1863,7 +1863,13 @@ function registerMarkdownIpc(): void {
             )
       if (picked.canceled || !picked.filePath) return { ok: true, canceled: true }
       try {
-        const pdf = await printMarkdownPdf(request.html)
+        // wordpad2 fork: cssPageSize
+        const pdf = await printMarkdownPdf(
+          request.html,
+          undefined,
+          undefined,
+          request.cssPageSize === true,
+        )
         await writeFile(picked.filePath, pdf)
         openExportedPdf(picked.filePath)
         return { ok: true, path: picked.filePath }

@@ -19,6 +19,7 @@ import {
   type NodeId,
   type ProjectStore,
   type SceneNode,
+  type PageSetup,
   type Snapshot,
 } from '@wordpad2/manuscript'
 
@@ -83,6 +84,10 @@ export function setChapterTarget(
     projectReducer(manifest, { kind: 'setTarget', id, target: cleanTarget(target) }),
   )
 }
+
+/** how the manuscript is exported */
+export const setPageSetup = (store: ProjectStore, manifest: Manifest, pageSetup: PageSetup) =>
+  saveManifest(store, projectReducer(manifest, { kind: 'setPageSetup', pageSetup }))
 
 export function setManuscriptTarget(
   store: ProjectStore,

@@ -17,3 +17,4 @@ export * from './imagePaste' // wordpad2 fork
 export * from './tools' // wordpad2 fork
 export * from './quickCorrect' // wordpad2 fork
 export * from './spelling' // wordpad2 fork
+export * from './compile' // wordpad2 fork

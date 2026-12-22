@@ -27,6 +27,7 @@ import {
   IconCaret,
   IconClock,
   IconClose,
+  IconDoc,
   IconGridlines,
   IconPencil,
   IconReplace,
@@ -47,8 +48,15 @@ import {
 import { useManuscriptText } from './strings'
 import { useI18n } from '../i18n/locale'
 import { Corkboard } from './Corkboard'
+import { ExportDialog } from './ExportDialog'
 import { SnapshotView } from './SnapshotView'
-import { chapterCounts, setChapterTarget, setManuscriptTarget, setSynopsis } from './tools'
+import {
+  chapterCounts,
+  setChapterTarget,
+  setManuscriptTarget,
+  setSynopsis,
+  setPageSetup,
+} from './tools'
 import './manuscript.css'
 import { WritingToolsDialog } from './WritingToolsDialog'
 import { snippetSource } from './writingKeys'
@@ -108,6 +116,7 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
   const [view, setView] = useState<'tree' | 'snapshots'>('tree')
   const [boardOpen, setBoardOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [counts, setCounts] = useState<ReadonlyMap<NodeId, Count>>(new Map())
   const [goalEditing, setGoalEditing] = useState(false)
   const [folder, setFolder] = useState<ManuscriptFolder | null>(null)
@@ -443,6 +452,17 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
               <IconReplace size={16} />
             </button>
           )}
+          {store && manifest && (
+            <button
+              type="button"
+              className="wp-ms-icon"
+              title={tx('manuscriptExport')}
+              aria-label={tx('manuscriptExport')}
+              onClick={() => setExportOpen(true)}
+            >
+              <IconDoc size={16} />
+            </button>
+          )}
           {props.tracking && (
             <button
               type="button"
@@ -585,6 +605,15 @@ export function ManuscriptPane(props: ManuscriptPaneProps): ReactElement {
       </aside>
       {toolsOpen && store && (
         <WritingToolsDialog store={store} onClose={() => setToolsOpen(false)} />
+      )}
+      {exportOpen && store && manifest && (
+        <ExportDialog
+          store={store}
+          manifest={manifest}
+          saveOpenChapter={async () => (activeScene() ? props.onSaveNow() : true)}
+          onPageSetup={(page) => change((m) => setPageSetup(store, m, page))}
+          onClose={() => setExportOpen(false)}
+        />
       )}
       {boardOpen && !props.hidden && manifest && store && (
         <Corkboard
