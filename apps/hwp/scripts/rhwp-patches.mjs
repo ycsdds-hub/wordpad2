@@ -2730,6 +2730,22 @@ const PATCHES = {
           "      this.eventBus.emit('cursor-format-changed', props);",
         ].join('\n'),
       },
+      // Composing 한 replaces ㅎ, 하, 한 in place. From the second step on the choice waits at the
+      // caret, not where the syllable began, and comparing it with the start dropped it.
+      {
+        find: '    const previous = this.compositionBodyLogical ? this.cursor.getPosition() : anchor;',
+        replace: '    const previous = this.cursor.getPosition(); // wordpad2 fork',
+      },
+    ],
+  },
+  // redo of a composed syllable keeps the chosen format, as redo of a plainly typed letter does
+  'studio-wordpad2-caret-format-ime-redo': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]engine[\\/]input-handler-text\.ts$/,
+    edits: [
+      {
+        find: 'anchor, insertedText, undefined, bodyLogical ? this.getPendingCharShape?.() : undefined,',
+        replace: 'anchor, insertedText, undefined, this.getPendingCharShape?.(), // wordpad2 fork',
+      },
     ],
   },
   'studio-wordpad2-caret-format-click': {

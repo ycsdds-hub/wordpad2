@@ -140,3 +140,47 @@ test('HWP font and size chosen at the caret survive a click in the page', async 
     await closeAndSaveVideo(launched, 'wordpad2-hwp-caret-font')
   }
 })
+
+// Korean goes in by replacing the syllable as it is composed; keyboard.type skips that
+test('HWP size chosen at the caret holds while Korean is composed', async () => {
+  test.setTimeout(180_000)
+  const launched = await launchShell({ onboardingSeen: true, lang: 'ko', recordVideo: false })
+  try {
+    const home = await launched.app.firstWindow()
+    await home.waitForFunction(() => 'aiOffice' in window)
+    await home.evaluate(() =>
+      (window as never as { aiOffice: { newHwp(): Promise<void> } }).aiOffice.newHwp(),
+    )
+    const hwp = await waitForPageWithUrl(launched.app, '://hwp/')
+    await hwp.waitForSelector('.hwp-app[data-phase="ready"]', { timeout: 90_000 })
+    const frame = hwp.frameLocator('.hwp-editor-host iframe')
+    const box = (await hwp.locator('.hwp-editor-host iframe').boundingBox())!
+    const fontSize = frame.locator('#font-size')
+    const cdp = await hwp.context().newCDPSession(hwp)
+    const compose = async (...steps: string[]) => {
+      for (const text of steps) {
+        await cdp.send('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 })
+        await hwp.waitForTimeout(40)
+      }
+      await cdp.send('Input.insertText', { text: steps.at(-1)! })
+      await hwp.waitForTimeout(100)
+    }
+    await hwp.mouse.click(box.x + 400, box.y + 290)
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('20')
+    await hwp.keyboard.press('Enter')
+    await compose('ㅎ', '하', '한')
+    await expect(fontSize).toHaveValue('20.0')
+    await compose('ㄱ', '그', '글')
+    await hwp.keyboard.press('Enter')
+    await compose('ㅋ', '크')
+    await expect(fontSize).toHaveValue('20.0')
+    // undone and done again, it is still 20
+    for (let i = 0; i < 6; i++) await hwp.keyboard.press('Control+z')
+    await expect(fontSize).toHaveValue('10.0')
+    for (let i = 0; i < 6; i++) await hwp.keyboard.press('Control+Shift+z')
+    await expect(fontSize).toHaveValue('20.0')
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-hwp-ime-size')
+  }
+})
