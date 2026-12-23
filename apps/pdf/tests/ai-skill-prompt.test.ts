@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRODUCT_NAME, UPSTREAM_PRODUCT_NAME } from '@genoffice/i18n'
+import { MAC_SHORTCUT_PROMPT_NOTE, PRODUCT_NAME, UPSTREAM_PRODUCT_NAME } from '@genoffice/i18n'
 import { createPdfSkill } from '../src/renderer/ai/pdf-skill'
 import type { PdfAiDeps } from '../src/renderer/ai/tools'
 
@@ -13,6 +13,12 @@ describe('pdf skill prompt', () => {
     const prompt = skillWith(() => true).systemPrompt
     expect(prompt.startsWith(`You are ${PRODUCT_NAME}'s PDF assistant`)).toBe(true)
     expect(prompt).not.toContain(UPSTREAM_PRODUCT_NAME)
+  })
+
+  it('names the shortcut keys of this computer', () => {
+    const prompt = skillWith(() => true).systemPrompt
+    expect(prompt.endsWith(MAC_SHORTCUT_PROMPT_NOTE)).toBe(true)
+    if (process.platform === 'win32') expect(prompt).toContain('save is Ctrl+S and undo is Ctrl+Z')
   })
 
   it('offers generate_image while an image route is available', () => {

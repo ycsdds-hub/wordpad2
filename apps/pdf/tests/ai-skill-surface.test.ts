@@ -4,6 +4,7 @@
 // the prompt describes just those.
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { MAC_SHORTCUT_PROMPT_NOTE, PRODUCT_NAME } from '@genoffice/i18n'
 import { createPdfSkill, MOBILE_PDF_TOOLS } from '../src/renderer/ai/pdf-skill'
 import { AGENT_TOOLS, ENCRYPTED_CONTEXT } from '../src/renderer/ai/tools'
 import type { PdfAiDeps } from '../src/renderer/ai/tools'
@@ -39,6 +40,10 @@ function makeDeps(over: Partial<PdfAiDeps> = {}): PdfAiDeps {
 }
 
 const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex')
+// wordpad2 fork: the fingerprints are upstream's, so take out the shortcut line (it
+// differs by platform) and put the upstream product name back
+const promptSha = (text: string) =>
+  sha(text.replace(MAC_SHORTCUT_PROMPT_NOTE, '').replaceAll(PRODUCT_NAME, 'IeumOffice'))
 
 // sha256 of the desktop prompt and context as they were before the optional argument
 // was added (taken from the unchanged pdf-skill.ts); any change here is a PC change
@@ -51,16 +56,16 @@ const DESKTOP = {
 
 describe('pdf skill: desktop default unchanged', () => {
   it('keeps the prompt byte for byte', () => {
-    expect(sha(createPdfSkill(makeDeps()).systemPrompt)).toBe(DESKTOP.prompt)
-    expect(sha(createPdfSkill(makeDeps({ imageGenAvailable: () => true })).systemPrompt)).toBe(
-      DESKTOP.prompt,
-    )
-    expect(sha(createPdfSkill(makeDeps({ imageGenAvailable: () => false })).systemPrompt)).toBe(
-      DESKTOP.promptImageOff,
-    )
+    expect(promptSha(createPdfSkill(makeDeps()).systemPrompt)).toBe(DESKTOP.prompt)
+    expect(
+      promptSha(createPdfSkill(makeDeps({ imageGenAvailable: () => true })).systemPrompt),
+    ).toBe(DESKTOP.prompt)
+    expect(
+      promptSha(createPdfSkill(makeDeps({ imageGenAvailable: () => false })).systemPrompt),
+    ).toBe(DESKTOP.promptImageOff)
     // an empty options object is the default too
-    expect(sha(createPdfSkill(makeDeps(), {}).systemPrompt)).toBe(DESKTOP.prompt)
-    expect(sha(createPdfSkill(makeDeps(), { surface: 'desktop' }).systemPrompt)).toBe(
+    expect(promptSha(createPdfSkill(makeDeps(), {}).systemPrompt)).toBe(DESKTOP.prompt)
+    expect(promptSha(createPdfSkill(makeDeps(), { surface: 'desktop' }).systemPrompt)).toBe(
       DESKTOP.prompt,
     )
   })

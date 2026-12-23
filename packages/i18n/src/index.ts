@@ -163,6 +163,15 @@ export const platformShortcuts: (text: string) => string = IS_MAC
   ? (text) => text
   : macShortcutsToWin
 
+/**
+ * wordpad2 fork: AI guides and tool results spell shortcuts the Mac way (⌘S, ⌘Z). This
+ * line for the system prompt names the keys this computer has; empty on macOS. Tool
+ * results are not converted, since they can carry text of the user's document.
+ */
+export const MAC_SHORTCUT_PROMPT_NOTE: string = IS_MAC
+  ? ''
+  : `\n\nGuides and tool results write shortcuts with the Mac symbol ⌘. On this computer, save is ${platformShortcuts('⌘S')} and undo is ${platformShortcuts('⌘Z')}: use those names with the user.`
+
 export type Params = Record<string, string | number>
 
 /** fill {name} placeholders; unknown or nullish ones are left as-is */

@@ -1,5 +1,5 @@
 import type { AgentSkill } from '@genoffice/agent-core'
-import { brandText } from '@genoffice/i18n'
+import { brandText, MAC_SHORTCUT_PROMPT_NOTE } from '@genoffice/i18n'
 import { AGENT_TOOLS, ENCRYPTED_CONTEXT, executePdfTool } from './tools'
 import type { PdfAiDeps } from './tools'
 
@@ -151,9 +151,10 @@ export function createPdfSkill(deps: PdfAiDeps, options: PdfSkillOptions = {}): 
     // live like tools: the off-note overrides the prose that still mentions generate_image
     get systemPrompt() {
       if (mobile) return MOBILE_SYSTEM_PROMPT
+      // wordpad2 fork: name this computer's shortcut keys
       return deps.imageGenAvailable?.() === false
-        ? SYSTEM_PROMPT + IMAGE_GEN_OFF_NOTE
-        : SYSTEM_PROMPT
+        ? SYSTEM_PROMPT + MAC_SHORTCUT_PROMPT_NOTE + IMAGE_GEN_OFF_NOTE
+        : SYSTEM_PROMPT + MAC_SHORTCUT_PROMPT_NOTE
     },
     // live view: the predicate is re-read before every model request
     get tools() {

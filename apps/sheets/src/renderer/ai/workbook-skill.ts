@@ -1,4 +1,5 @@
 import type { AgentSkill } from '@genoffice/agent-core'
+import { MAC_SHORTCUT_PROMPT_NOTE } from '@genoffice/i18n'
 import basePrompt from './prompts/base.md?raw'
 import { verifySheetsResponse } from './response-verify'
 import {
@@ -21,7 +22,8 @@ import {
 export function createWorkbookSkill(deps: SheetsSkillDeps): AgentSkill {
   return {
     id: 'sheets',
-    systemPrompt: basePrompt,
+    // wordpad2 fork: name this computer's shortcut keys
+    systemPrompt: basePrompt + MAC_SHORTCUT_PROMPT_NOTE,
     tools: WORKBOOK_TOOLS,
     buildContext: () => buildWorkbookContext(deps),
     executeTool: (call, signal) => executeWorkbookTool(call, deps, signal),

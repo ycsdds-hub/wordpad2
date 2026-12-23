@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { LANGS } from '@genoffice/i18n'
+import { LANGS, MAC_SHORTCUT_PROMPT_NOTE } from '@genoffice/i18n'
 import { aiStrings } from '../src/renderer/i18n/strings-ai'
 import { appStrings } from '../src/renderer/i18n/strings-app'
 import { dialogStrings } from '../src/renderer/i18n/strings-dialogs'
 import { createSearchSkill } from '../src/renderer/ai/search-skill'
+import { createWorkbookSkill } from '../src/renderer/ai/workbook-skill'
+import type { SheetsSkillDeps } from '../src/renderer/ai/tools'
 
 function readPrompt(relPath: string): string {
   return readFileSync(new URL(`../src/renderer/ai/prompts/${relPath}`, import.meta.url), 'utf8')
@@ -118,6 +120,12 @@ describe('sheets i18n coverage for Stage 5 and reliability strings', () => {
 })
 
 describe('sheets AI prompts, guides, and search skill guidance', () => {
+  it('names the shortcut keys of this computer', () => {
+    const prompt = createWorkbookSkill({} as SheetsSkillDeps).systemPrompt
+    expect(prompt.endsWith(MAC_SHORTCUT_PROMPT_NOTE)).toBe(true)
+    if (process.platform === 'win32') expect(prompt).toContain('save is Ctrl+S and undo is Ctrl+Z')
+  })
+
   it('strengthens anti-fabrication and lists interactive dashboard tools in base.md', () => {
     const base = readPrompt('base.md')
     expect(base).toContain('get_workbook_context')
