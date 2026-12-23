@@ -255,3 +255,55 @@ test('HWP font and size chosen at the caret outlive deleting the first word', as
     await closeAndSaveVideo(launched, 'wordpad2-hwp-first-word')
   }
 })
+
+test('HWP font size is picked from a list, or typed', async () => {
+  test.setTimeout(180_000)
+  const launched = await launchShell({ onboardingSeen: true, lang: 'ko', recordVideo: false })
+  try {
+    const home = await launched.app.firstWindow()
+    await home.waitForFunction(() => 'aiOffice' in window)
+    await home.evaluate(() =>
+      (window as never as { aiOffice: { newHwp(): Promise<void> } }).aiOffice.newHwp(),
+    )
+    const hwp = await waitForPageWithUrl(launched.app, '://hwp/')
+    await hwp.waitForSelector('.hwp-app[data-phase="ready"]', { timeout: 90_000 })
+    const frame = hwp.frameLocator('.hwp-editor-host iframe')
+    const box = (await hwp.locator('.hwp-editor-host iframe').boundingBox())!
+    const fontSize = frame.locator('#font-size')
+    const list = frame.locator('#font-size-list')
+    await hwp.mouse.click(box.x + 400, box.y + 290)
+    await list.focus()
+    await expect(list).toHaveValue('10')
+    await list.selectOption('24')
+    await expect(fontSize).toHaveValue('24.0')
+    // no click back in the page: the typing goes on there
+    await hwp.keyboard.type('abc')
+    await hwp.waitForTimeout(300)
+    await expect(fontSize).toHaveValue('24.0')
+    // a selection
+    await hwp.keyboard.press('Control+a')
+    await list.selectOption('10.5')
+    await hwp.keyboard.press('ArrowRight')
+    await expect(fontSize).toHaveValue('10.5')
+    await hwp.keyboard.type('d')
+    await hwp.waitForTimeout(300)
+    await expect(fontSize).toHaveValue('10.5')
+    // typed: a size that is not in the list marks none there
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('19')
+    await hwp.keyboard.press('Enter')
+    await expect(fontSize).toHaveValue(/^19/)
+    await list.focus()
+    await expect(list).toHaveValue('')
+    // the arrow at the right end is the list's, the number is the box's
+    const at = await list.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const hit = (x: number) => document.elementFromPoint(x, r.top + r.height / 2)?.id
+      return [hit(r.left + 15), hit(r.right - 8)]
+    })
+    expect(at).toEqual(['font-size', 'font-size-list'])
+    await hwp.screenshot({ path: screenshotPath('wordpad2-hwp-size-list') })
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-hwp-size-list')
+  }
+})

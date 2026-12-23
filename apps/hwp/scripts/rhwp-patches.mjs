@@ -2734,6 +2734,49 @@ const PATCHES = {
       },
     ],
   },
+  // wordpad2 fork: the size box opens a list of common sizes, as the line spacing box does, in
+  // place of its 1pt up and down buttons. A size can still be typed in it.
+  'studio-wordpad2-font-size-list': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/,
+    edits: [
+      {
+        find: '    // 크기 증감 버튼 (char-shape-dialog.ts의 fontSize 범위 100~409600과 동일한 1~4096pt로 clamp)',
+        replace: [
+          '    // wordpad2 fork: the list lies under the whole box, so it opens at its left edge',
+          '    {',
+          "      const group = this.fontSize.closest<HTMLElement>('.sb-size-group');",
+          "      const list = document.createElement('select');",
+          "      list.id = 'font-size-list';",
+          '      list.title = this.fontSize.title;',
+          "      list.setAttribute('aria-label', this.fontSize.title);",
+          '      for (const pt of [7, 8, 9, 10, 10.5, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 44, 48, 54, 60, 66, 72, 80, 96]) {',
+          '        list.add(new Option(String(pt), String(pt)));',
+          '      }',
+          '      // the size at the caret is the one marked; a size not in the list marks none',
+          '      const sync = () => { list.value = String(parseFloat(this.fontSize.value)); };',
+          "      list.addEventListener('pointerdown', sync);",
+          "      list.addEventListener('focus', sync);",
+          "      list.addEventListener('change', () => {",
+          '        const pt = Number(list.value);',
+          '        this.fontSize.value = pt.toFixed(1);',
+          "        this.eventBus.emit('format-char', { fontSize: Math.round(pt * 100) } as CharProperties);",
+          '      });',
+          "      const style = document.createElement('style');",
+          '      style.textContent = `',
+          '        #style-bar .sb-size-group { position: relative; }',
+          '        #style-bar .sb-size-group .sb-size-arrows { display: none; }',
+          '        #style-bar .sb-size-group .sb-size, #style-bar .sb-size-group .sb-size-unit { position: relative; z-index: 1; background: var(--color-surface); }',
+          '        #style-bar .sb-size-group .sb-size-unit { margin-right: 20px; border-left: 0; }',
+          '        #font-size-list { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 2px; border: 0; background: var(--color-surface); color: var(--color-text); font-size: var(--font-size-sm); cursor: pointer; }`;',
+          '      document.head.appendChild(style);',
+          '      group?.prepend(list);',
+          '    }',
+          '',
+          '    // 크기 증감 버튼 (char-shape-dialog.ts의 fontSize 범위 100~409600과 동일한 1~4096pt로 clamp)',
+        ].join('\n'),
+      },
+    ],
+  },
   // wordpad2 fork: a font or size chosen without a selection waits for the next typed text. A click
   // in the page then showed the old font again in the boxes, and dropped the choice when the caret
   // moved. Now the boxes show what waits, and the first click after choosing takes it along; once
@@ -2807,6 +2850,15 @@ const PATCHES = {
           '          ) {',
           '            this.advancePendingCharShapeAnchor(beforePos, newPos); // wordpad2 fork',
           '          }',
+        ].join('\n'),
+      },
+      // A selection given another format: what was chosen for typing before it is over, or the
+      // text typed at its end would go back to that.
+      {
+        find: '    const cmd = new ApplyCharFormatCommand(sel.start, sel.end, props);',
+        replace: [
+          '    this.pendingCharShape = null; // wordpad2 fork',
+          '    const cmd = new ApplyCharFormatCommand(sel.start, sel.end, props);',
         ].join('\n'),
       },
       // Composing 한 replaces ㅎ, 하, 한 in place. From the second step on the choice waits at the
@@ -5086,6 +5138,7 @@ export const STUDIO_PATCHES = /** @type {const} */ ([
   'studio-wordpad2-caret-format-name', // wordpad2 fork
   'studio-wordpad2-font-ui', // wordpad2 fork
   'studio-wordpad2-line-spacing', // wordpad2 fork
+  'studio-wordpad2-font-size-list', // wordpad2 fork
   'studio-wordpad2-free-fonts', // wordpad2 fork
   'studio-wordpad2-free-fonts-local', // wordpad2 fork
   'studio-wordpad2-free-fonts-dialog', // wordpad2 fork

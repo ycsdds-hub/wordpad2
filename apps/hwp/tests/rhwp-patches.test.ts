@@ -801,13 +801,30 @@ describe('wordpad2 font menu and size box patch', () => {
     expect(applyPatch('studio-wordpad2-font-ui', toolbar.replaceAll('\n', '\r\n'))).toContain(
       "    this.fontMenuCategory = 'all'; // wordpad2 fork\r\n",
     )
-    expect(() =>
-      applyPatch('studio-wordpad2-font-ui', toolbar.replace('크기 입력', 'x')),
-    ).toThrow(/studio-wordpad2-font-ui/)
+    expect(() => applyPatch('studio-wordpad2-font-ui', toolbar.replace('크기 입력', 'x'))).toThrow(
+      /studio-wordpad2-font-ui/,
+    )
     expect(STUDIO_PATCHES).toContain('studio-wordpad2-font-ui')
     // a format waiting at the caret: three files, all in the build
     for (const suffix of ['', '-click', '-name'])
       expect(STUDIO_PATCHES).toContain(`studio-wordpad2-caret-format${suffix}`)
+  })
+})
+
+// wordpad2 fork
+describe('wordpad2 font size list patch', () => {
+  const line =
+    '    // 크기 증감 버튼 (char-shape-dialog.ts의 fontSize 범위 100~409600과 동일한 1~4096pt로 clamp)'
+
+  it('adds the list, fails when the text is gone, and is in the studio build', () => {
+    const patched = applyPatch('studio-wordpad2-font-size-list', line)
+    expect(patched).toContain("list.id = 'font-size-list'")
+    expect(patched).toContain('fontSize: Math.round(pt * 100)')
+    expect(patched.endsWith(line)).toBe(true)
+    expect(() => applyPatch('studio-wordpad2-font-size-list', 'x')).toThrow(
+      /studio-wordpad2-font-size-list/,
+    )
+    expect(STUDIO_PATCHES).toContain('studio-wordpad2-font-size-list')
   })
 })
 
