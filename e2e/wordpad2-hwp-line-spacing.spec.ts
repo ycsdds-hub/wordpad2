@@ -33,15 +33,13 @@ test('HWP line spacing sits with the paragraph buttons, named, and works', async
         host.style.width = `${w}px`
         host.style.maxWidth = 'none'
       }, width)
-      await expect
-        .poll(shape)
-        .toEqual({
-          width,
-          fits: true,
-          oneRow: true,
-          afterColor: true,
-          named: ![970, 840].includes(width),
-        })
+      await expect.poll(shape).toEqual({
+        width,
+        fits: true,
+        oneRow: true,
+        afterColor: true,
+        named: ![970, 840].includes(width),
+      })
       await hwp.screenshot({ path: screenshotPath(`wordpad2-hwp-line-spacing-${width}`) })
     }
     await box.selectOption('200')
