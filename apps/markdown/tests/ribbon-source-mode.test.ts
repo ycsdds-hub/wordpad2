@@ -93,8 +93,8 @@ describe('Ribbon source mode', () => {
     // the backlinks and graph buttons, which are markdown-only views like the
     // source-view toggle, plus the copy-block-link button beside the link one,
     // plus the markdown-only split toggle (decision 0228), plus the calculation
-    // table button (wordpad2 fork).
-    expect(markdown.iconButtons).toBe(25)
+    // table button and the spreadsheet button (wordpad2 fork).
+    expect(markdown.iconButtons).toBe(26)
     // source mode keeps exactly two: the spellcheck toggle (the withhold
     // toggle gates the block editor's marks, which source mode does not carry)
     // and the paper-theme picker (the paper exists in source view too)
@@ -149,7 +149,7 @@ describe('Ribbon source mode', () => {
     // 20 here too: the source-view toggle is present here and absent above,
     // the withhold toggle, the image-host button, the paper-theme picker and
     // the backlinks and graph buttons are present in both; the split toggle too, and
-    // the calculation table button (wordpad2 fork)
-    expect(iconButtons).toBe(25)
+    // the calculation table and spreadsheet buttons (wordpad2 fork)
+    expect(iconButtons).toBe(26)
   })
 })

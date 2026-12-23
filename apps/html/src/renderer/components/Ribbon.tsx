@@ -47,7 +47,7 @@ import {
   IconWand,
   IconCalcTable, // wordpad2 fork
 } from './icons'
-import { calcText, openCalc } from '@genoffice/ui/calc' // wordpad2 fork
+import { calcText, openCalc, openSheet } from '@genoffice/ui/calc' // wordpad2 fork
 
 export type ViewMode = 'preview' | 'split' | 'source'
 
@@ -525,6 +525,17 @@ export const Ribbon = memo(function Ribbon(p: Props) {
             >
               <IconCalcTable size={ICON} />
               <span>{calcText(lang, 'insertCalc')}</span>
+            </button>
+            <button
+              type="button"
+              className="rb-btn rb-view"
+              data-tip={calcText(lang, 'insertSheet')}
+              disabled={insertOff}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={openSheet}
+            >
+              <IconCalcTable size={ICON} />
+              <span>{calcText(lang, 'insertSheet')}</span>
             </button>
             <div className="rb-menu-wrap" ref={moreRef}>
               <button

@@ -1113,6 +1113,9 @@
         return
       }
       if (mode !== 'inspect' || editing) return
+      // wordpad2 fork: the host opens a picture that carries a spreadsheet
+      if (e.target.tagName === 'IMG' && sidOf(e.target) !== null)
+        post({ type: 'gx:openSheet', sid: sidOf(e.target) })
       const el = targetOf(e.target)
       if (!el || !TEXT_TAGS.has(el.tagName.toLowerCase())) return
       e.preventDefault()

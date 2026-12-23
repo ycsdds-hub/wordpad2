@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/core'
 import { Image } from '@tiptap/extension-image'
 import { Link } from '@tiptap/extension-link'
 import { Paragraph } from '@tiptap/extension-paragraph'
+import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { clipboardPictureIsRendering } from '@genoffice/ui/clipboard-picture'
 import { MAX_PASTED_IMAGE_BYTES } from '../../shared/ipc'
@@ -126,6 +127,14 @@ let chapterPictures: ChapterPictures | null = null
 export function setChapterPictureHandler(handler: ChapterPictures | null): void {
   chapterPictures = handler
 }
+
+/** wordpad2 fork: opens a picture that carries a spreadsheet, and calls `view` for any other */
+type SheetPictureOpener = (pos: number, node: PMNode, view: () => void) => void
+let openSheetPicture: SheetPictureOpener | null = null
+export function setSheetPictureOpener(opener: SheetPictureOpener | null): void {
+  openSheetPicture = opener
+}
+
 const pictureFilesIn = (data: DataTransfer | null): File[] =>
   Array.from(data?.files ?? []).filter((f) => f.type.startsWith('image/'))
 
@@ -253,7 +262,9 @@ export const LocalImage = Image.extend({
         default: null,
         parseHTML: (element) => element.getAttribute('title'),
         renderHTML: (attrs) =>
-          attrs.title == null || parseLayers(String(attrs.title)) ? {} : { title: String(attrs.title) },
+          attrs.title == null || parseLayers(String(attrs.title))
+            ? {}
+            : { title: String(attrs.title) },
       },
     }
   },
@@ -275,11 +286,15 @@ export const LocalImage = Image.extend({
       new Plugin({
         key: new PluginKey('localImageUpload'),
         props: {
-          handleDoubleClickOn(_view, _pos, node, _nodePos, event) {
+          handleDoubleClickOn(_view, _pos, node, nodePos, event) {
             if (node.type.name !== 'image') return false
             const src = (event.target as HTMLImageElement | null)?.currentSrc
             if (!src) return false
-            window.dispatchEvent(new CustomEvent(VIEW_IMAGE_EVENT, { detail: { src } }))
+            const view = () =>
+              window.dispatchEvent(new CustomEvent(VIEW_IMAGE_EVENT, { detail: { src } }))
+            // wordpad2 fork: a spreadsheet's picture opens the spreadsheet
+            if (openSheetPicture) openSheetPicture(nodePos, node, view)
+            else view()
             return true
           },
           handlePaste(view, event) {

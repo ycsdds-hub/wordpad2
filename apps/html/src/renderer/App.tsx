@@ -102,8 +102,9 @@ import {
   type CanvasMode,
   type ViewMode,
 } from './components/Ribbon'
-import { CALC_OPEN_EVENT } from '@genoffice/ui/calc' // wordpad2 fork
+import { CALC_OPEN_EVENT, SHEET_OPEN_EVENT } from '@genoffice/ui/calc' // wordpad2 fork
 import { HtmlCalc } from './calc/HtmlCalc' // wordpad2 fork
+import { HtmlSheetPicture } from './calc/HtmlSheetPicture' // wordpad2 fork
 import { AiMark, CropDialog, CutoutDialog, type ImageDialogLabels } from '@genoffice/ui'
 import { FloatToolbar } from './components/FloatToolbar'
 import { RedactDialog } from './components/RedactDialog'
@@ -947,6 +948,10 @@ export default function App() {
         case 'gx:openCalc':
           if (Number.isSafeInteger(msg.sid))
             window.dispatchEvent(new CustomEvent(CALC_OPEN_EVENT, { detail: msg.sid }))
+          return
+        case 'gx:openSheet':
+          if (Number.isSafeInteger(msg.sid))
+            window.dispatchEvent(new CustomEvent(SHEET_OPEN_EVENT, { detail: msg.sid }))
           return
         case 'gx:ready': {
           previewRef.current?.post({ type: 'gx:theme', dark: isDarkTheme() })
@@ -2687,6 +2692,17 @@ export default function App() {
         canEdit={() => canvasModeRef.current === 'edit'}
         run={runManual}
         onNoBody={() => setNotice(t('insertNoBody'))}
+      />
+      <HtmlSheetPicture
+        getText={() => textRef.current}
+        getMap={getMap}
+        flush={flushPending}
+        selectedSid={() => selectedSidRef.current}
+        canEdit={() => canvasModeRef.current === 'edit'}
+        saved={() => pathRef.current !== null}
+        load={loadImageDataUrl}
+        run={runManual}
+        onNotice={setNotice}
       />
       {redactDialog && (
         <RedactDialog

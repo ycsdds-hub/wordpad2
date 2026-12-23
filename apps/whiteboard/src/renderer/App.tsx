@@ -43,6 +43,7 @@ import type {
 } from '../shared/ipc'
 import { WhiteboardAiDock, useWhiteboardAiOpen } from './ai/AiDock'
 import { WhiteboardCalc } from './calc/WhiteboardCalc' // wordpad2 fork
+import { WhiteboardSheetPicture } from './calc/WhiteboardSheetPicture' // wordpad2 fork
 import { WhiteboardEditor, type WhiteboardEditorMenuAction } from './components/WhiteboardEditor'
 import { WhiteboardPrintDialog } from './PrintDialog'
 import { WhiteboardSession } from './document/session'
@@ -126,7 +127,9 @@ export default function App(): ReactElement {
 
   useEffect(() => {
     if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), TOAST_MS)
+    // wordpad2 fork: a long message stays until it can be read
+    const shownMs = Math.max(TOAST_MS, toast.length * 70)
+    const timer = window.setTimeout(() => setToast(null), shownMs)
     return () => window.clearTimeout(timer)
   }, [toast])
 
@@ -590,6 +593,7 @@ export default function App(): ReactElement {
       />
       {/* wordpad2 fork */}
       <WhiteboardCalc session={session} onFailed={showToast} />
+      <WhiteboardSheetPicture session={session} onNotice={showToast} />
       {printDialogOpen && (
         <WhiteboardPrintDialog
           api={window.whiteboardApi}

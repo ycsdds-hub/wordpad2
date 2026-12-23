@@ -272,6 +272,16 @@ export function IconMore(props: IconProps) {
   )
 }
 
+/** wordpad2 fork: a sheet with its tab, for a spreadsheet put in as a picture */
+export function IconSheetPicture(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M1.8 11V3.6a.8.8 0 0 1 .8-.8h10.8a.8.8 0 0 1 .8.8V11z" />
+      <path d="M1.8 5.6h12.4M1.8 8.3h12.4M6 2.8V11M10.1 2.8V11M3 11v2.4h4.6V11" />
+    </Svg>
+  )
+}
+
 /** wordpad2 fork: a table with a sum sign, for the calculation table */
 export function IconCalcTable(props: IconProps) {
   return (

@@ -1,4 +1,4 @@
-import { openCalc } from '@genoffice/ui/calc' // wordpad2 fork
+import { calcText, openCalc, openSheet } from '@genoffice/ui/calc' // wordpad2 fork
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import type { Editor } from '@tiptap/core'
@@ -58,6 +58,7 @@ import {
   IconSpellcheck,
   IconTable,
   IconCalcTable,
+  IconSheetPicture,
   IconTaskList,
   IconUndo,
   IconPalette,
@@ -945,6 +946,9 @@ export function Ribbon({
               {/* wordpad2 fork: a table that calculates */}
               <IconBtn title={t('insertCalc')} disabled={off} onClick={openCalc}>
                 <IconCalcTable size={ICON} />
+              </IconBtn>
+              <IconBtn title={calcText(lang, 'insertSheet')} disabled={off} onClick={openSheet}>
+                <IconSheetPicture size={ICON} />
               </IconBtn>
               <IconBtn
                 title={t('insertImage')}

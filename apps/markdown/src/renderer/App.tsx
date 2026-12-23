@@ -83,6 +83,7 @@ import { ChapterTools, CodesBand } from './manuscript/ChapterTools' // wordpad2 
 import { useFocusMode } from './manuscript/useFocusMode' // wordpad2 fork
 import { ChapterPaste } from './manuscript/ChapterPaste' // wordpad2 fork
 import { ChapterSpelling } from './manuscript/ChapterSpelling' // wordpad2 fork
+import { MarkdownSheetPicture } from './calc/MarkdownSheetPicture' // wordpad2 fork
 import { MarkdownCalc } from './calc/MarkdownCalc' // wordpad2 fork
 import { ManuscriptPaint, insertDrawing, type PaintTarget } from './manuscript/ManuscriptPaint' // wordpad2 fork
 import { storeFromBridge } from './manuscript/session' // wordpad2 fork
@@ -1822,6 +1823,13 @@ export default function App() {
         )}
         {/* wordpad2 fork: the spreadsheet window of a calculation table */}
         {!sourceMode && <MarkdownCalc editor={editor} />}
+        {!sourceMode && (
+          <MarkdownSheetPicture
+            editor={editor}
+            filePath={filePath}
+            chapter={inChapter ? window.wordpad2Manuscript : undefined}
+          />
+        )}
         {/* wordpad2 fork: width and wrap of a selected chapter picture */}
         <ImageBar
           editor={editor}

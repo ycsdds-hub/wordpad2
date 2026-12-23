@@ -23,7 +23,8 @@ export function ToastHost() {
       raf = window.requestAnimationFrame(() => {
         raf = window.requestAnimationFrame(() => setVisible(true))
       })
-      const shownMs = next.kind === 'error' ? 4000 : 2000
+      // wordpad2 fork: a long message stays until it can be read
+      const shownMs = Math.max(next.kind === 'error' ? 4000 : 2000, next.text.length * 70)
       hideTimer = window.setTimeout(() => setVisible(false), shownMs)
       // keep the node mounted through the fade-out transition
       clearTimer = window.setTimeout(() => setToast(null), shownMs + 200)

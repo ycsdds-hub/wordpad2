@@ -14,6 +14,7 @@ import { FREE_SOLAR_BRIDGE_KEY, freeSolarBridge } from '@genoffice/electron-util
 import { VERSION_TIMELINE_BRIDGE_KEY } from '@genoffice/electron-utils/version-timeline-channels'
 import { versionTimelineBridge } from '@genoffice/electron-utils/version-timeline-bridge'
 import { generateEditorBridge } from '@genoffice/electron-utils/generate-editor-bridge'
+import { sheetPictureBridge } from '@genoffice/electron-utils/sheet-picture-bridge' // wordpad2 fork
 import { connectorAttachBridge } from '@genoffice/electron-utils/connector-attach-bridge'
 import { CONNECTOR_ATTACH_BRIDGE_KEY } from '@genoffice/electron-utils/connector-attach-channels'
 import { docAttachBridge } from '@genoffice/electron-utils/doc-attach-bridge'
@@ -256,5 +257,6 @@ contextBridge.exposeInMainWorld('aiOfficeOutbound', outboundBridge())
 contextBridge.exposeInMainWorld(ACP_TOOL_BRIDGE_KEY, acpToolBridge())
 contextBridge.exposeInMainWorld(VERSION_TIMELINE_BRIDGE_KEY, versionTimelineBridge())
 contextBridge.exposeInMainWorld('aiOfficeGenerateEditor', generateEditorBridge())
+contextBridge.exposeInMainWorld('wordpad2SheetPicture', sheetPictureBridge()) // wordpad2 fork
 
 installDropOpenBridge()

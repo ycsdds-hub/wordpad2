@@ -27,6 +27,7 @@ import { FREE_SOLAR_BRIDGE_KEY, freeSolarBridge } from '@genoffice/electron-util
 import { VERSION_TIMELINE_BRIDGE_KEY } from '@genoffice/electron-utils/version-timeline-channels'
 import { versionTimelineBridge } from '@genoffice/electron-utils/version-timeline-bridge'
 import { generateEditorBridge } from '@genoffice/electron-utils/generate-editor-bridge'
+import { sheetPictureBridge } from '@genoffice/electron-utils/sheet-picture-bridge' // wordpad2 fork
 import { AI_CHANNELS, HTML_CHANNELS } from '../shared/ipc'
 import { HTML_HANDOFF_CHANNELS } from '../shared/ipc'
 import type {
@@ -282,6 +283,7 @@ contextBridge.exposeInMainWorld('projectApi', projectApi)
 contextBridge.exposeInMainWorld(PROJECT_FOLDER_BRIDGE_KEY, projectFolderBridge(ipcRenderer))
 contextBridge.exposeInMainWorld(VERSION_TIMELINE_BRIDGE_KEY, versionTimelineBridge())
 contextBridge.exposeInMainWorld('aiOfficeGenerateEditor', generateEditorBridge())
+contextBridge.exposeInMainWorld('wordpad2SheetPicture', sheetPictureBridge()) // wordpad2 fork
 
 // open documents dragged from the OS onto this tab as a new shell tab
 installDropOpenBridge()

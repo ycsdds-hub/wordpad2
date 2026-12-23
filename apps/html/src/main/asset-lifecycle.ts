@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { lstat, mkdir, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { copyFileExclusive } from '@genoffice/electron-utils/copy-file'
+import { workbookOf } from '@genoffice/electron-utils/sheet-picture' // wordpad2 fork
 import { atomicWriteFile } from './atomic-write'
 
 export const ASSET_MANIFEST_FILENAME = '.genoffice-assets.json'
@@ -1217,6 +1218,13 @@ export async function resolveSourcePendingAfterSaveAs(
   return resolvePendingOwnedAssets(sourceDocumentPath, pendingAtSaveStart)
 }
 
+/**
+ * wordpad2 fork: the files the documents named since the app started. Undo after a save can name one
+ * of them again, and the only copy of a spreadsheet is in its picture: such a file outlives the save
+ * that drops it, and the first save after the next start deletes it.
+ */
+const namedInThisRun = new Set<string>()
+
 export async function reconcileOwnedAssets(
   documentPath: string,
   imageSources: readonly string[],
@@ -1261,6 +1269,9 @@ export async function reconcileOwnedAssets(
         }
       }
       manifest.files = validRecords
+      // wordpad2 fork
+      for (const names of [manifest.documents, manifest.pending].flatMap(Object.values<string[]>))
+        for (const name of names) namedInThisRun.add(join(assetsDir, name))
 
       const ownedNames = new Set(validRecords.map((record) => record.name))
       for (const k of Object.keys(manifest.documents)) {
@@ -1312,6 +1323,11 @@ export async function reconcileOwnedAssets(
             info.isSymbolicLink() ||
             (await sha256File(path)) !== record.sha256
           ) {
+            result.preserved.push(record.name)
+            continue
+          }
+          // wordpad2 fork
+          if (namedInThisRun.has(path) && workbookOf(await readFile(path))) {
             result.preserved.push(record.name)
             continue
           }

@@ -121,6 +121,7 @@ import {
 import { renderPageToSvg, richTextPlain } from '../export/render-svg'
 import { t as tGlobal, useI18n } from '../i18n/locale'
 import { openTableCalc } from '../calc/WhiteboardCalc' // wordpad2 fork
+import { openSheetPicture, readBoardSheet } from '../calc/WhiteboardSheetPicture' // wordpad2 fork
 import { calcText } from '@genoffice/ui/calc'
 import { ContextMenu } from './ContextMenu'
 import { Minimap } from './Minimap'
@@ -184,6 +185,7 @@ import {
   StickyIcon,
   StraightRouteIcon,
   CalcTableIcon,
+  SheetPictureIcon,
   TableIcon,
   TemplateIcon,
   TextBgIcon,
@@ -1261,6 +1263,7 @@ export function WhiteboardEditor({
     (obj: BoardObject, clickClient?: Point) => {
       if (isObjectLocked(obj)) return
       if (obj.kind === 'table' && obj.wpCalc) return openTableCalc(obj.id) // wordpad2 fork
+      if (readBoardSheet(session, obj)) return openSheetPicture(obj.id) // wordpad2 fork
       if (obj.kind === 'table') {
         const tp = obj.props as unknown as TableProps
         const rows = tp.rowIds?.length || 1
@@ -1293,7 +1296,7 @@ export function WhiteboardEditor({
       setEditingId(obj.id)
       setEditingText(richTextPlain(p.text))
     },
-    [clientToBoard],
+    [clientToBoard, session],
   )
 
   // Quick-flow: Tab while editing a sticky commits it and creates a sibling sticky to its right.
@@ -3182,6 +3185,22 @@ export function WhiteboardEditor({
               }
             >
               <CalcTableIcon size={20} />
+            </button>
+            {/* wordpad2 fork */}
+            <button
+              type="button"
+              className="wb-tool-btn"
+              aria-label={calcText(lang, 'insertSheet')}
+              data-tip={calcText(lang, 'insertSheet')}
+              onClick={() =>
+                openSheetPicture(
+                  selectedObj?.kind === 'image' && !isObjectLocked(selectedObj)
+                    ? selectedObj.id
+                    : null,
+                )
+              }
+            >
+              <SheetPictureIcon size={20} />
             </button>
             <button
               type="button"

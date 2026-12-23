@@ -4,6 +4,7 @@ import type { AiPanelPrefs } from '@genoffice/ui'
 import { contextBridge, ipcRenderer, webFrame } from 'electron'
 import { driveAiBridge } from '@genoffice/electron-utils/drive-ai-bridge'
 import { generateEditorBridge } from '@genoffice/electron-utils/generate-editor-bridge'
+import { sheetPictureBridge } from '@genoffice/electron-utils/sheet-picture-bridge' // wordpad2 fork
 import { mcpToolsBridge } from '@genoffice/electron-utils/mcp-tools-bridge'
 import { outboundBridge } from '@genoffice/electron-utils/outbound-bridge'
 import { ACP_TOOL_BRIDGE_KEY } from '@genoffice/electron-utils/acp-tool-channels'
@@ -317,5 +318,6 @@ contextBridge.exposeInMainWorld('projectApi', projectApi)
 contextBridge.exposeInMainWorld(PROJECT_FOLDER_BRIDGE_KEY, projectFolderBridge(ipcRenderer))
 
 contextBridge.exposeInMainWorld('aiOfficeGenerateEditor', generateEditorBridge())
+contextBridge.exposeInMainWorld('wordpad2SheetPicture', sheetPictureBridge()) // wordpad2 fork
 // open documents dragged from the OS onto this tab as a new shell tab
 installDropOpenBridge()

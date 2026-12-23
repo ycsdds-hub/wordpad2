@@ -3514,9 +3514,7 @@ div.tiptap-mathematics-render {
     opacity 0.18s ease,
     transform 0.18s ease;
   max-width: 60vw;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: max-content; /* wordpad2 fork: a long message wraps */
 }
 
 .app-toast.show {

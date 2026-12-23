@@ -103,6 +103,24 @@ export function savePastedPicture(
   })
 }
 
+/**
+ * Saves a spreadsheet's picture as a listed picture, not a drawing: drawing on it then makes a new
+ * file and the workbook inside this one stays. Returns the file.
+ */
+export function saveSheetFile(
+  store: ProjectStore,
+  png: Uint8Array,
+  size: { width: number; height: number },
+): Promise<string> {
+  return queued(store, async () => {
+    const list = await readList(store)
+    const asset = newAsset(list, 'png', size, false)
+    await store.writeBytes(asset.file, png)
+    await store.write(ASSETS_FILE, serializeAssets({ assets: [...list.assets, asset] }))
+    return asset.file
+  })
+}
+
 /** the pictures the paint window's list shows (the pasted originals, not the drawings) */
 export const listPictures = async (store: ProjectStore): Promise<Asset[]> =>
   listedAssets(await readList(store))

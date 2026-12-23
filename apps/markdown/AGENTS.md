@@ -35,6 +35,7 @@ Markdown 에디터다. 일반 `.md` 파일 위에서 TipTap 블록 편집기를 
 - **AI 끄기(설정 › 편집기와 AI, 결정 0143).** preload는 선택의 읽기·구독(`get`, `onChange`)만 내보내고 바꾸기·모두 멈추기는 내보내지 않는다. 화면은 `renderer/ai-visibility.tsx`(`aiVisible(useAppChoice(...))`)로 AI 창과 리본의 AI 입구를 그리지 않는다. 대화는 공용 `ai:stream`이 거절·작업 등록을 맡고, 이 뒷단의 그림 생성·미디어 분석은 AI가 꺼져 있으면 거절하고 도는 동안 `registerAiJob`으로 올린다(`markdown-main.ts`).
 
 - **계산표(wordpad2 포크).** 표 노드의 `calc` 속성이 파일에서는 표 바로 위의 `<!-- wp-calc {...} -->` 한 줄이다(`editor/calcTable.ts`). 이 줄에는 칸의 값이 한 번 더 들어 있으므로 모델에게 가는 글에서는 `redactJson`이 뺀다. 계산 엔진(`packages/ui/src/calc/calcEngine.ts`)은 동적 import로만 부른다. 정적으로 import하면 편집기가 켜질 때 10MB를 더 읽는다.
+- **스프레드시트 넣기(wordpad2 포크, `renderer/calc/MarkdownSheetPicture.tsx`).** 시트는 xlsx를 품은 PNG 파일이고 본문에는 보통 그림으로 선다. 보통 문서는 `assets/`에 두고 `<img width>`로, 원고의 장은 원고의 `assets/`와 `assets.json`(그림판이 아니라 "그림 N")에 두고 `이름|너비`로 크기를 적는다. 고치면 늘 새 파일이 된다. 저장할 때 안 쓰는 자산을 지우는 `reconcileOwnedAssets`는 앱을 켠 뒤 문서가 쓴 시트 그림만은 남긴다(되돌리기로 돌아올 수 있고, 시트는 그 파일에만 있다). 다음에 앱을 켜서 처음 저장할 때 지운다.
 
 ## 이 모듈의 방식
 

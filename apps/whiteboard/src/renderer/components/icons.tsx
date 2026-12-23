@@ -98,6 +98,13 @@ export const CalcTableIcon = makeIcon(
     <path d="M3.5 9.5h17M9.5 4.5v15M20 13h-6.5l3.2 3.3-3.2 3.3H20" />
   </>,
 )
+/** wordpad2 fork: a sheet with its tab, for a spreadsheet put in as a picture */
+export const SheetPictureIcon = makeIcon(
+  <>
+    <path d="M3.5 16.5V6A1.5 1.5 0 0 1 5 4.5h14A1.5 1.5 0 0 1 20.5 6v10.5z" />
+    <path d="M3.5 8.5h17M3.5 12.5h17M9 4.5v12M15 4.5v12M5.5 16.5v3.5h7v-3.5" />
+  </>,
+)
 export const StickerToolIcon = makeIcon(
   <path d="M12 3.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" />,
 )

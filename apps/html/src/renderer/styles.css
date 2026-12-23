@@ -2396,6 +2396,25 @@ button.status-item[aria-pressed='true'] {
   color: var(--text);
 }
 
+/* wordpad2 fork: what a spreadsheet put in as a picture carries along */
+.sheet-carried {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  width: max-content;
+  max-width: 60vw;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: var(--hx-pop-shadow);
+  pointer-events: none;
+}
+
 /* Pending marker chip left in the stream while a card waits on the person */
 .ai-wait-chip {
   align-self: flex-start;

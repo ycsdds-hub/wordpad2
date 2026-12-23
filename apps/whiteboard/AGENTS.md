@@ -21,6 +21,7 @@
   - `timeline/whiteboard-timeline-adapter.ts`·`tweaks/`: 영구 버전 타임라인(`commitDocument` 단일 실행 취소 복원·SVG 미리보기)과 AI 없이 동작하는 스타일 미세 조정 패널(`WhiteboardTweaksPanel`, AI 끄기 상태에서도 사용 가능).
   - `i18n/`: 22개 언어(`app/`·`ai/` 각 22개 파일).
 - **계산표(wordpad2 포크, `src/renderer/calc/`).** 표는 보통 표이고 수식은 개체의 `wpCalc`(`"r1:c1"` → `[친 것, 보이는 글, 형식]`)에 둔다. 엔진은 개체의 모르는 항목은 보존하지만 표 `props`의 모르는 항목은 표를 고칠 때 버리므로 `props`에 넣지 않는다. 넣기는 `WhiteboardSession.setTableCalc` 하나로 되돌리기 한 단계다.
+- **스프레드시트 넣기(wordpad2 포크, `calc/WhiteboardSheetPicture.tsx`, `session.putSheetPicture`).** 시트는 xlsx를 품은 PNG 자원이고 보드에는 보통 그림 개체로 선다. 고치면 새 자원이 된다. 엔진은 안 쓰는 자원을 지우지 않으므로 고치기 전의 시트와 지운 시트도 `.whiteboard` 파일 안에 남는다(모든 그림이 원래 그렇다).
 
 ## 맡지 않는 것 (경계)
 

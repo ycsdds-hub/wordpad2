@@ -99,6 +99,8 @@ export type FromInspectorBody =
   | { type: 'gx:editMath'; sid: number }
   /** wordpad2 fork: a cell of a calculation table was double-clicked */
   | { type: 'gx:openCalc'; sid: number }
+  /** wordpad2 fork: a picture was double-clicked; it may carry a spreadsheet */
+  | { type: 'gx:openSheet'; sid: number }
   | { type: 'gx:ready'; title: string; docHeight: number }
   /** the window scrolled (coalesced per frame); the host hands it back after a reload */
   | { type: 'gx:scroll'; y: number }
@@ -170,6 +172,7 @@ export type FromInspectorBody =
 const KNOWN_FROM_INSPECTOR = new Set([
   'gx:editMath',
   'gx:openCalc', // wordpad2 fork
+  'gx:openSheet', // wordpad2 fork
   'gx:ready',
   'gx:scroll',
   'gx:hover',

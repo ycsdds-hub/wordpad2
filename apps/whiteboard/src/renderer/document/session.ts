@@ -19,6 +19,7 @@ import {
   type EditError,
   type EditPlanResult,
   type ExcalidrawImportSummary,
+  type ImageProps,
   type Page,
   type PageBackground,
   type PageFormat,
@@ -732,6 +733,36 @@ export class WhiteboardSession implements WhiteboardAiHost {
     if (JSON.stringify(nextDoc) === JSON.stringify(this.doc)) return true
     this.commitDocument(nextDoc)
     this.setSelection([table.id])
+    return true
+  }
+
+  /**
+   * wordpad2 fork: puts a spreadsheet's picture on the page, or in place of the image `id` at the
+   * scale that one stood at. One undo step.
+   */
+  putSheetPicture(
+    id: string | null,
+    picture: { png: Uint8Array; width: number; height: number },
+    alt: string,
+  ): boolean {
+    const old = id === null ? undefined : this.doc.objects.find((o) => o.id === id)
+    const before = old && this.doc.resources[(old.props as unknown as ImageProps).resourceId]
+    if (id !== null && !before) return false
+    const { resourceId, meta } = this.addImageResource(picture.png)
+    const scale = old && before ? old.width / before.width : picture.width / meta.width
+    const width = meta.width * scale
+    const height = width * (meta.height / meta.width)
+    const op = old
+      ? { op: 'update', id, resourceId, width, height }
+      : { op: 'add', kind: 'image', resourceId, width, height, alt }
+    const res = planBoardEdit(this.doc, [op], {
+      defaultPageId: this.activePageId,
+      mode: 'all_or_nothing',
+    })
+    const made = id ?? (res.ok ? res.created[0] : undefined)
+    if (!res.ok || !made) return false
+    this.commitDocument(res.doc)
+    this.setSelection([made])
     return true
   }
 
