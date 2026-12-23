@@ -1,4 +1,4 @@
-# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-22)
+# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-23)
 
 새 세션은 이 파일부터 읽는다. 그다음 `HANDOFF.md`에서 **"다음에 바로 할 일"** 절만 읽는다.
 나머지 문서(`migration-plan.md`, `DESIGN.md`, `docs/`)는 필요한 절만 `grep -n '^#'`으로 찾아 읽는다. 통째로 읽지 않는다.
@@ -6,7 +6,7 @@
 ## 1. 맨 처음 할 일 (순서대로)
 
 1. 세션 제목을 `YYYY-MM-DD wordpad2 …`로 바꾼다 (`set_session_title`, 사용자 규칙).
-2. 메모리 `wordpad2-project`를 읽는다 (메모리 도구 `memory_read`). Obsidian은 `C:\Users\Chan\Desktop\obvault\A folder\Claude\2026-12-22 wordpad2 전체 정리 (여기부터 보기).md`를 본다.
+2. 메모리 `wordpad2-project`를 읽는다 (메모리 도구 `memory_read`). Obsidian은 `C:\Users\Chan\Desktop\obvault\A folder\Claude\2026-12-23 wordpad2 전체 정리 (여기부터 보기).md`를 본다.
 3. 저장소 상태를 확인한다: `git fetch -q && git status --short`, 그리고 브랜치마다 로컬과 원격이 같은지 본다.
 4. 할 일을 task list(`update_plan`)에 올리고 시작한다.
 
@@ -33,8 +33,8 @@
     ```bash
     cp -r /c/Users/Chan/Documents/wordpad "<scratchpad>/ms-copy"
     ```
-  - 끝나면 원본 `wordpad.json`의 md5가 `409827d350994f7aab793cb40f35dee2` 그대로인지 확인한다.
-- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** main은 `521a8cd29`(12-23 기본 글꼴 변경)까지다. 그 뒤의 20pt 고침과 추가 글꼴은 `feat/paint`에만 있다. 작업 브랜치는 **feat/paint** 그대로다.
+  - 끝나면 원본 `wordpad.json`의 md5가 `409827d350994f7aab793cb40f35dee2` 그대로인지 확인한다. 사용자가 앱으로 원고를 쓰면 바뀔 수 있다. 다르면 고치거나 되돌리지 말고 알린다.
+- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 12-23까지의 고침은 모두 main에 있다. 지금 어디까지인지는 `git log --oneline origin/main..feat/paint`로 본다(비어 있으면 모두 합쳐진 것). 작업 브랜치는 **feat/paint** 그대로다.
 - 앱을 끌 때는 내가 띄운 pid만 끈다. 다시 설치하기 전에 사용자가 앱을 켜 두었는지 확인한다 (`Get-CimInstance Win32_Process -Filter "Name='wordpad2.exe'"`). 켜져 있으면 묻는다.
 - 역슬래시나 한글이 든 코드는 Write/Edit 도구로 쓴다. 바꿀 곳이 정확히 한 번 나올 때만 `node -e`의 `rep()`(한 번인지 검사)를 쓴다.
 - 커밋은 내가 바꾼 파일만 한다. stash·reset·남의 브랜치 바꾸기는 하지 않는다. 커밋 끝에 그 세션이 알려 주는 `Co-Authored-By` 줄을 붙인다.
@@ -77,6 +77,8 @@
 - 같은 이름의 그림 파일을 다시 쓰면 화면이 바뀌지 않는다 (캐시). `localImage.ts`의 `bumpImageVersion`으로 주소에 `?v=N`을 붙인다.
 - Windows에서 `wordpad.json`을 바꿔 쓸 때 EPERM이 난다. `renameRetrying`을 쓴다.
 - 원고 목록(manifest)은 `manifestQueue`로, 세션 쓰기는 main에서 차례로 처리한다 (동시에 바꾸면 사라진다).
+- 한글 편집기의 글꼴·크기 시험은 사람이 치는 방식대로 한다(CDP `Input.imeSetComposition` 조합, 지우고 다시 치기, 고른 뒤 이어 치기). 글자를 한 번에 넣는 시험은 예약 서식(`pendingCharShape`)이 풀리는 버그를 놓친다.
+- 백그라운드 명령 끝에 `grep -c`를 붙이면 0건일 때 코드 1로 끝나 실패로 보인다. 빌드 성공은 `dist exit 0`으로 판단한다.
 - 반복 e2e에는 `timeout 240`을 붙인다. 12-19에 한 번 출력 없이 2시간 넘게 멈췄다.
 - 한글 studio 패치 시험(`rhwp-patches.test.ts`)은 패치마다 **원본에 따로** 적용한다. 그래서 다른 패치가 넣은 줄을 기준으로 삼으면 안 된다. 새 대상 파일은 시험의 `files` 목록에 더한다.
 - **e2e는 반드시 `E2E_NO_VIDEO=1`로 돌린다.** 이 PC에서는 화면 녹화를 켜면 앱이 시작에서 멈춰 전부 시간 초과가 난다.
@@ -95,7 +97,7 @@
 
 ## 6. 지금 단계 (자세한 것은 HANDOFF)
 
-- **계획한 단계 0~6은 모두 끝났다 (12-22).** 최종 앱이 설치되어 있고, 사용자가 써 보는 단계다.
+- **계획한 단계 0~6은 모두 끝났다 (12-22).** 써 보기에서 나온 문제도 12-23까지 모두 고쳐 설치했다. 사용자가 계속 써 보는 단계다.
 - 다음: 사용자가 말한 문제를 고치거나 새 기능을 넣는다. 순서는 HANDOFF "다음에 바로 할 일"에 있다. 말이 없으면 새 일을 스스로 만들지 않는다.
 - 사용자가 정할 것: 옛 wordpad 대신 쓸지, 새 작업을 main에 합칠 때("합쳐").
 - 옛 wordpad 코드는 `C:\Users\Chan\Desktop\claude작업문서\wordpad\src`에 있다. 읽기만 한다.
