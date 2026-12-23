@@ -63,8 +63,12 @@
 - 바탕화면 앱 다시 설치 (빌드 5~13분, 백그라운드로. 빌드 중에는 소스를 고치지 않는다):
   1. `export PATH="$HOME/.cargo/bin:$PATH"; npm run dist:win -- -- --publish never --dir`
   2. 앱이 꺼져 있는지 확인한다.
-  3. `rm -rf /c/Users/Chan/Programs/wordpad2 && cp -r apps/shell/release/win-unpacked /c/Users/Chan/Programs/wordpad2`
-     - `--dir` 빌드에는 `resources/app-update.yml`과 `elevate.exe`가 없다. 옛 폴더를 `wordpad2-old`로 옮겨 두고 새 폴더를 넣은 뒤, 두 파일을 옛 폴더에서 `resources/`로 옮긴다. 확인이 끝나면 옛 폴더를 지운다.
+  3. 옛 폴더를 지우지 말고 옆으로 옮긴 뒤 새 폴더를 넣는다 (`wordpad2-old`가 이미 있으면 멈추고 안을 먼저 본다):
+     ```bash
+     P=/c/Users/Chan/Programs
+     test ! -e "$P/wordpad2-old" && mv "$P/wordpad2" "$P/wordpad2-old" && cp -r apps/shell/release/win-unpacked "$P/wordpad2" && cp "$P/wordpad2-old/resources/app-update.yml" "$P/wordpad2-old/resources/elevate.exe" "$P/wordpad2/resources/"
+     ```
+     - `--dir` 빌드에는 `resources/app-update.yml`과 `elevate.exe`가 없어서 옛 폴더에서 가져온다. 4번 확인이 끝난 뒤에만 옛 폴더를 지운다.
   4. 확인: `node tools/wordpad2/check-installed.mjs "$(pwd)" "<scratchpad>/installed.png"`. "name wordpad2 credit 1 title wordpad2"가 나오면 된다.
   - 편집기 화면 코드는 app.asar가 아니라 `resources/modules/<앱>/`에 있다. 새 코드가 들어갔는지는 거기서 grep한다.
 - GitHub는 계정 ycsdds-hub를 쓴다 (`C:\Program Files\GitHub CLI\gh.exe`). 원격은 `origin` = ycsdds-hub/wordpad2, `upstream` = pblsketch/ieumoffice.
