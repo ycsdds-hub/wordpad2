@@ -844,6 +844,14 @@ export interface TableStructureIpcOp {
   before?: boolean
 }
 
+/** wordpad2 fork: a table's cells, each with the formula kept beside its text (계산표) */
+export type TableCalcRows = { text: string; calc: string | null }[][]
+export interface SetTableCalcOp {
+  slideIndex: number
+  sourceId: string
+  rows: { text: string; calc?: string }[][]
+}
+
 /** Merge/split cells (row/col are model coordinates; col is the tc index). */
 export interface TableMergeIpcOp {
   slideIndex: number
@@ -1569,6 +1577,9 @@ export interface SlidesApi {
   tableStructure: (
     op: TableStructureIpcOp,
   ) => Promise<{ slide: RenderSlide; sourceId: string } | null>
+  /** wordpad2 fork: null for a table a sheet cannot stand for */
+  readTableCalc: (slideIndex: number, sourceId: string) => Promise<TableCalcRows | null>
+  setTableCalc: (op: SetTableCalcOp) => Promise<{ slide: RenderSlide; sourceId: string } | null>
   /** Merge/split cells */
   tableMerge: (op: TableMergeIpcOp) => Promise<{ slide: RenderSlide; sourceId: string } | null>
   /** Drag-resize column width (element id stable) */

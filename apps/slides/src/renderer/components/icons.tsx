@@ -417,6 +417,17 @@ export function IconTable(props: IconProps) {
   )
 }
 
+/** wordpad2 fork: a table that calculates */
+export function IconCalcTable(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M 9.51 18.84 H 5.53 a 1 1 0 0 1 -1 -1 V 6.15 a 1 1 0 0 1 1 -1 h 12.94 a 1 1 0 0 1 1 1 V 10" />
+      <path d="M 4.53 9.76 h 14.94 M 9.51 5.15 v 13.69" />
+      <path d="M 19.4 12.6 h -6 l 3 3.2 l -3 3.2 h 6" />
+    </Svg>
+  )
+}
+
 export function IconPicture(props: IconProps) {
   return (
     <Svg {...props}>

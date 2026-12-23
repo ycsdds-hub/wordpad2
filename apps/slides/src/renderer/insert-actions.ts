@@ -122,9 +122,13 @@ export async function insertImage(ctx: ActionCtx): Promise<void> {
   ctx.setSelectedIds([r.sourceId])
 }
 
-export async function insertTable(ctx: ActionCtx, rows: number, cols: number): Promise<void> {
+export async function insertTable(
+  ctx: ActionCtx,
+  rows: number,
+  cols: number,
+): Promise<string | null> {
   const { slide, current } = ctx
-  if (!slide) return
+  if (!slide) return null
   const spec = tableInsertSpec(slide, rows)
   const r = await window.slidesApi.addTable({
     slideIndex: current,
@@ -142,6 +146,7 @@ export async function insertTable(ctx: ActionCtx, rows: number, cols: number): P
     ctx.setSelectedIds([r.sourceId])
     ctx.setStatus(t('appStatusTableInserted', { rows, cols }))
   }
+  return r?.sourceId ?? null // wordpad2 fork
 }
 
 /** Icons: SVG rasterized to PNG then inserted as an image (embedded PNG has the best pptx compatibility). */

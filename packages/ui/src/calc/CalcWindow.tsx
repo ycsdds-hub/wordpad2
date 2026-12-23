@@ -27,6 +27,7 @@ export function CalcWindow(props: {
   kept?: CalcSheet
   /** most columns the document's tables can have */
   maxColumns?: number
+  maxRows?: number
   cancelText: string
   lang: Lang
   onDone: (sheet: CalcSheet) => void
@@ -80,8 +81,12 @@ export function CalcWindow(props: {
     try {
       const result = await engine.current.read()
       const width = result.rows[0]?.length ?? 0
-      // shortcut: too many columns gets the message about cells; give it its own words if anyone meets it
-      if (result.rows.length * width > MAX_CALC_CELLS || width > (props.maxColumns ?? Infinity)) {
+      // shortcut: too many columns or rows gets the message about cells; give it its own words if anyone meets it
+      if (
+        result.rows.length * width > MAX_CALC_CELLS ||
+        width > (props.maxColumns ?? Infinity) ||
+        result.rows.length > (props.maxRows ?? Infinity)
+      ) {
         setProblem(calcText(lang, 'calcTooLarge', { n: MAX_CALC_CELLS }))
         setState('ready')
       } else props.onDone(result)

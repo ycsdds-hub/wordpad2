@@ -159,6 +159,7 @@ import {
   BUILTIN_LAYOUT_PREFIX,
   getSections,
   normalizeSections,
+  readTableCalc, // wordpad2 fork
   type SectionInfo,
   type ElementClipboardItem,
   type OpenedPptx,
@@ -267,6 +268,7 @@ import type {
   PasteElementsOp,
   DuplicateElementsOp,
   EditTableCellOp,
+  SetTableCalcOp,
   EditTableStyleOp,
   EditChartOp,
   SetTableColWidthOp,
@@ -3673,6 +3675,30 @@ export function registerSlidesIpc(): void {
           kind: op.kind,
           index: op.index,
           ...(op.before ? { before: true } : {}),
+        },
+      ],
+    })
+    if (!r) return null
+    const rebuilt = rebuildSlide(session, op.slideIndex)
+    return rebuilt
+      ? { slide: rebuilt, sourceId: (r.records![0]!.after as { elementId: string }).elementId }
+      : null
+  })
+
+  // wordpad2 fork: calculation tables (계산표)
+  ipcMain.handle('slides:read-table-calc', (e, slideIndex: number, sourceId: string) => {
+    const slide = sessions.get(e.sender.id)?.opened.deck.slides[slideIndex]
+    return slide ? readTableCalc(slide, sourceId) : null
+  })
+  ipcMain.handle('slides:set-table-calc', (e, op: SetTableCalcOp) => {
+    const session = sessions.get(e.sender.id)
+    if (!session) return null
+    const r = sessionTxn(session, {
+      ops: [
+        {
+          op: 'setTableCalc',
+          target: { slide: op.slideIndex, el: op.sourceId },
+          rows: op.rows,
         },
       ],
     })

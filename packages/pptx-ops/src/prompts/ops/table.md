@@ -83,6 +83,13 @@ Common mistakes
 
 - Tables with merged cells refuse row/column surgery: split the merges first (`tableMerge` with `kind:"split"`).
 
+### setTableCalc (not-ai-callable)
+
+`{rows:[[{text,calc?}]]} — use setTableCell and tableStructure instead`
+
+Puts the calculation table window's sheet into a table: size, texts, and the
+formulas kept beside them.
+
 ### setTableRowHeight
 
 `{row,hEmu}`

@@ -2,6 +2,7 @@
 import type { InsertKind } from '../../shared/ipc'
 import { platformShortcuts } from '@genoffice/i18n'
 import { WORDART_PRESETS, wordArtStrokePx } from '@genoffice/ui'
+import { calcText, openCalc } from '@genoffice/ui/calc' // wordpad2 fork
 import {
   CHART_GALLERY,
   ICON_COLORS,
@@ -9,7 +10,7 @@ import {
   SHAPE_GALLERY,
   SMARTART_GALLERY,
 } from '../insert-presets'
-import type { StringKey } from '../i18n/locale'
+import { useI18n, type StringKey } from '../i18n/locale'
 import { ChartKindThumb } from './ChartTypeDialog'
 import { TableInsertDialog } from './InsertDialogs'
 import { ShapePreview, SmartArtPreview } from './gallery-previews'
@@ -30,6 +31,7 @@ import {
   IconShapes,
   IconSmartArt,
   IconTable,
+  IconCalcTable, // wordpad2 fork
   IconTextBox,
   IconVideo,
   IconWordArt,
@@ -96,6 +98,7 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
     tableHover,
     tableOpen,
   } = rb
+  const { lang } = useI18n() // wordpad2 fork
   return (
     <>
       <Group label={t('ribbonGroupSlides')}>
@@ -205,6 +208,18 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
             />
           )}
         </div>
+        {/* wordpad2 fork: a table that calculates */}
+        <button
+          className="rb-big"
+          disabled={!hasDoc}
+          data-tip={calcText(lang, 'insertCalc')}
+          onClick={openCalc}
+        >
+          <span className="rb-big-icon">
+            <IconCalcTable size={BIG} />
+          </span>
+          <span>{calcText(lang, 'insertCalc')}</span>
+        </button>
       </Group>
       <div className="ribbon-sep" />
       <Group label={t('ribbonGroupImages')}>

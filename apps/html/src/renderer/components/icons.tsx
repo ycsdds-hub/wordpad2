@@ -30,6 +30,7 @@ export {
   IconSearch,
   IconSparkle,
   IconTable,
+  IconCalcTable, // wordpad2 fork
   IconTrash,
   IconUndo,
   IconWand,

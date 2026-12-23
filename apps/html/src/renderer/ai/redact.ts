@@ -1,4 +1,4 @@
-import type { ParseMap } from '../document/parse-map'
+import { ancestorsOf, type ParseMap } from '../document/parse-map'
 
 /**
  * Withholding part of an HTML page from the model, without changing the page.
@@ -150,6 +150,18 @@ export function collectWithheld(source: string, map: ParseMap): WithheldSpan[] {
         kind: 'content',
         where: `<${e.tag}> content`,
       })
+      // wordpad2 fork: a calculation table's cell says its value again in an attribute of its own
+      const cell = [e, ...ancestorsOf(map, e.sid)].find((a) => a.tag === 'td' || a.tag === 'th')
+      const calc =
+        cell && attrValueRange(source.slice(...cell.startTag), cell.startTag[0], 'data-wp-calc')
+      if (calc)
+        out.push({
+          rawFrom: calc[0],
+          rawTo: calc[1],
+          label: source.slice(own[0], own[1]),
+          kind: 'attr',
+          where: `<${cell.tag} data-wp-calc>`,
+        })
     }
 
     // data-gx-redact-<attr>="label" → that one attribute's value. The label is

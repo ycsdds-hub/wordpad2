@@ -66,6 +66,46 @@ export function cellFromText(text: string): CalcCell {
 export const lastFilled = <T>(list: T[], filled: (item: T) => boolean): number =>
   list.reduce((n, item, i) => (filled(item) ? i + 1 : n), 0)
 
+/**
+ * How big the document's table becomes. The sheet comes back without its empty end; the table's own
+ * empty end stays.
+ */
+export function tableSize(old: CalcCell[][], sheet: CalcSheet): { height: number; width: number } {
+  const filled = (cell: CalcCell) => shownText(cell) !== ''
+  const size = (now: number, used: number, total: number) =>
+    now >= used ? Math.max(now, total) : total - (used - now)
+  const usedWidth = Math.max(0, ...old.map((row) => lastFilled(row, filled)))
+  return {
+    height: size(
+      sheet.rows.length,
+      lastFilled(old, (row) => row.some(filled)),
+      old.length,
+    ),
+    width: size(sheet.rows[0]!.length, usedWidth, old[0]!.length),
+  }
+}
+
+/** what a table cell's text cannot say by itself, for the document to keep; null when it says it all */
+export function cellToKeep(cell: CalcCell): string | null {
+  const full = Array.isArray(cell) ? cell : [cell, String(cell), '']
+  return !isFormula(cell) && JSON.stringify(cellFromText(String(full[1]))) === JSON.stringify(cell)
+    ? null
+    : JSON.stringify(full)
+}
+
+/** the cell kept beside a table cell's text; the text wins where someone changed it (`lost`: a formula went) */
+export function keptCell(json: string | null, text: string): { cell: CalcCell; lost: boolean } {
+  let cell: unknown = null
+  try {
+    if (json) cell = JSON.parse(json)
+  } catch {
+    // not ours, or damaged: the text is all there is
+  }
+  if (!isCell(cell) || !Array.isArray(cell)) return { cell: cellFromText(text), lost: false }
+  if (sameText(cell[1], text)) return { cell, lost: false }
+  return { cell: cellFromText(text), lost: isFormula(cell) }
+}
+
 export const columnName = (c: number): string =>
   (c >= 26 ? columnName(Math.floor(c / 26) - 1) : '') + String.fromCharCode(65 + (c % 26))
 

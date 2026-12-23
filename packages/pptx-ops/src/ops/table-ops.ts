@@ -12,6 +12,9 @@ import {
   ensureTableStylePart,
   markChartEditable,
   mergeTableCells,
+  readTableCalc,
+  resizeTable,
+  setTableCellCalc,
   setTableCellAnchor,
   setTableColWidth,
   setTableRowHeight,
@@ -149,6 +152,89 @@ register({
       )
     }
     return { op, after: { elementId: r.elementId } }
+  },
+})
+
+/** wordpad2 fork: as many rows or columns as the insert dialog makes at most */
+const MAX_CALC_SIDE = 75
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** wordpad2 fork: the calculation table window's result, put into a table in one step */
+register({
+  name: 'setTableCalc',
+  validate(op, ctx) {
+    const { slide, el } = resolveElement(ctx, op, { types: ['table'] })
+    const rows = op.rows as { text?: unknown; calc?: unknown }[][]
+    const width = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0].length : 0
+    if (
+      !width ||
+      width > MAX_CALC_SIDE ||
+      rows.length > MAX_CALC_SIDE ||
+      !rows.every(
+        (row) =>
+          Array.isArray(row) &&
+          row.length === width &&
+          row.every(
+            (cell) =>
+              typeof cell?.text === 'string' &&
+              (cell.calc === undefined || typeof cell.calc === 'string'),
+          ),
+      )
+    ) {
+      throw new GuidedError(
+        `op "setTableCalc" needs "rows": up to ${MAX_CALC_SIDE} equally long rows of { text, calc? }.`,
+      )
+    }
+    if (!readTableCalc(slide, el.id)) {
+      throw new GuidedError(
+        'op "setTableCalc": the table has merged cells or partly withheld text.',
+      )
+    }
+  },
+  apply(op, ctx): OpRecord {
+    const { slide, index, el } = resolveElement(ctx, op, { types: ['table'] })
+    const rows = op.rows as { text: string; calc?: string }[][]
+    const before = el as TableElement
+    const looks = before.rows.map((row) => row.map((cell) => cell.text?.paragraphs ?? []))
+    const totalWidth = before.colWidths.reduce((sum, w) => sum + w, 0)
+    const [oldRows, oldCols] = [before.rows.length, before.colWidths.length]
+    const [newRows, newCols] = [rows.length, rows[0]!.length]
+    let id = el.id
+    const step = (kind: TableStructureOp['kind'], at: number) => {
+      const r = editTableStructure(ctx.opened, index, id, { kind, index: at } as TableStructureOp)
+      if (!r) throw new GuidedError(`op "setTableCalc": ${kind} at index ${at} failed.`)
+      id = r.elementId
+    }
+    for (let r = oldRows; r > newRows; r--) step('delete-row', r - 1)
+    for (let c = oldCols; c > newCols; c--) step('delete-col', c - 1)
+    for (let r = oldRows; r < newRows; r++) step('insert-row', r - 1)
+    for (let c = oldCols; c < newCols; c++) step('insert-col', c - 1)
+    const now = ctx.opened.deck.slides[index] ?? slide
+    // more columns share the width the table had, so that it stays on the slide
+    if (newCols > oldCols) {
+      const table = now.elements.find((e) => e.id === id) as TableElement
+      resizeTable(
+        now,
+        id,
+        totalWidth,
+        table.rowHeights.reduce((sum, h) => sum + h, 0),
+      )
+    }
+    const cells = readTableCalc(now, id)!
+    rows.forEach((row, r) =>
+      row.forEach(({ text, calc = null }, c) => {
+        const cell = cells[r]![c]!
+        if (oneLine(cell.text) !== oneLine(text)) {
+          const isNew = r >= oldRows || c >= oldCols
+          const look = looks[Math.min(r, oldRows - 1)]![Math.min(c, oldCols - 1)]!
+          const own = isNew ? { redact: '', link: null } : {}
+          const paragraphs = text.split('\n').map((line) => ({ runs: [{ text: line, ...own }] }))
+          editTableCellText(now, id, r, c, applyEditParagraphs(look, paragraphs))
+        }
+        if (cell.calc !== calc) setTableCellCalc(now, id, r, c, calc)
+      }),
+    )
+    return { op, after: { elementId: id } }
   },
 })
 

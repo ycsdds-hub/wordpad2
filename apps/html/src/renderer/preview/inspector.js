@@ -1103,6 +1103,15 @@
   document.addEventListener(
     'dblclick',
     (e) => {
+      // wordpad2 fork: a table that calculates opens as a sheet
+      const cell = mode === 'inspect' && e.target.closest ? e.target.closest('td, th') : null
+      if (cell && sidOf(cell) !== null && cell.closest('table')?.querySelector('[data-wp-calc]')) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (editing) finishEdit(true)
+        post({ type: 'gx:openCalc', sid: sidOf(cell) })
+        return
+      }
       if (mode !== 'inspect' || editing) return
       const el = targetOf(e.target)
       if (!el || !TEXT_TAGS.has(el.tagName.toLowerCase())) return

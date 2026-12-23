@@ -29,7 +29,7 @@ export function nextCellSession(): number {
 
 /** Serialize async table cell writes so a blur commit finishes before a subsequent edit lands. */
 let cellCommitTail: Promise<unknown> = Promise.resolve()
-function enqueueCellWrite<T>(fn: () => Promise<T>): Promise<T> {
+export function enqueueCellWrite<T>(fn: () => Promise<T>): Promise<T> {
   const run = cellCommitTail.then(fn, fn)
   cellCommitTail = run.then(
     () => undefined,

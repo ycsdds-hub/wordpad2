@@ -57,6 +57,7 @@ import type {
   PasteElementsOp,
   DuplicateElementsOp,
   EditTableCellOp,
+  SetTableCalcOp,
   EditTableStyleOp,
   EditChartOp,
   EditPictureSrcRectOp,
@@ -353,6 +354,10 @@ const api: SlidesApi = {
   setElementName: (op: { slideIndex: number; sourceId: string; name: string }) =>
     ipcRenderer.invoke('slides:set-element-name', op),
   editTableCell: (op: EditTableCellOp) => ipcRenderer.invoke('slides:edit-table-cell', op),
+  // wordpad2 fork: calculation tables
+  readTableCalc: (slideIndex: number, sourceId: string) =>
+    ipcRenderer.invoke('slides:read-table-calc', slideIndex, sourceId),
+  setTableCalc: (op: SetTableCalcOp) => ipcRenderer.invoke('slides:set-table-calc', op),
   tableStructure: (op: TableStructureIpcOp) => ipcRenderer.invoke('slides:table-structure', op),
   tableMerge: (op: TableMergeIpcOp) => ipcRenderer.invoke('slides:table-merge', op),
   setTableColWidth: (op: SetTableColWidthOp) =>

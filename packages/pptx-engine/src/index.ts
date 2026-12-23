@@ -232,6 +232,7 @@ export {
   type ThemeSpec,
 } from './theme-apply'
 export { escapeXmlText, escapeXmlAttr } from './xml-utils'
+import { dropCellCalc, readCellCalc, writeCellCalc } from './table-calc' // wordpad2 fork
 export {
   custGeomXml,
   parseCustGeom,
@@ -3751,7 +3752,8 @@ function tableHasMerges(xml: string): boolean {
 
 /** Clear the text of every tc in a table XML fragment (keeping tcPr formatting), used when cloning a reference row/column. */
 function clearTcText(xml: string): string {
-  return xml.replace(
+  // wordpad2 fork: a new row or column does not take the formulas of the one it copies
+  return dropCellCalc(xml).replace(
     /<a:txBody(\s[^>]*)?>[\s\S]*?<\/a:txBody>/g,
     '<a:txBody><a:bodyPr/><a:lstStyle/><a:p/></a:txBody>',
   )
@@ -4189,6 +4191,62 @@ export function setTableCellAnchor(
   el.dirtyPPr = undefined
   el.anchor.originalXml = xml
   if (cell.text) cell.text.anchor = anchor
+  slide.structureDirty = true
+  return true
+}
+
+/**
+ * wordpad2 fork: the text of each cell and the value kept beside it (table-calc.ts), row by row;
+ * null for a table with merged cells, or one where a rewrite would lose a cell's hidden words.
+ */
+export function readTableCalc(
+  slide: Slide,
+  elementId: string,
+): { text: string; calc: string | null }[][] | null {
+  const el = slide.elements.find((e) => e.id === elementId)
+  if (!el || el.type !== 'table') return null
+  const xml = patchedElementXml(el)
+  if (tableHasMerges(xml)) return null
+  const { rows } = el as TableElement
+  const hidden = rows.some((row) =>
+    row.some((cell) => {
+      const runs = cell.text?.paragraphs.flatMap((p) => p.runs) ?? []
+      return runs.length > 1 && runs.some((run) => run.redact)
+    }),
+  )
+  if (hidden) return null
+  const kept = [...xml.matchAll(/<a:tr(?:\s[^>]*)?>[\s\S]*?<\/a:tr>/g)].map((tr) =>
+    [...tr[0].matchAll(/<a:tc(?:\s[^>]*)?>[\s\S]*?<\/a:tc>/g)].map((tc) => readCellCalc(tc[0])),
+  )
+  return rows.map((row, r) =>
+    row.map((cell, c) => ({
+      text: (cell.text?.paragraphs ?? [])
+        .map((p) => p.runs.map((run) => run.text).join(''))
+        .join('\n'),
+      calc: kept[r]?.[c] ?? null,
+    })),
+  )
+}
+
+/** wordpad2 fork: keep a value beside a cell's text, or none for null */
+export function setTableCellCalc(
+  slide: Slide,
+  elementId: string,
+  row: number,
+  col: number,
+  value: string | null,
+): boolean {
+  const el = slide.elements.find((e) => e.id === elementId)
+  if (!el || el.type !== 'table') return false
+  const xml = patchedElementXml(el)
+  const tr = nthTagSpan(xml, 'a:tr', row)
+  const tc = tr && nthTagSpan(xml.slice(tr.start, tr.end), 'a:tc', col)
+  if (!tr || !tc) return false
+  const [from, to] = [tr.start + tc.start, tr.start + tc.end]
+  el.dirty = el.dirtyTransform = el.dirtyFill = el.dirtyStroke = false
+  el.dirtyPPr = undefined
+  el.anchor.originalXml =
+    xml.slice(0, from) + writeCellCalc(xml.slice(from, to), value) + xml.slice(to)
   slide.structureDirty = true
   return true
 }

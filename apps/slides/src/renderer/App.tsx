@@ -36,6 +36,7 @@ import { mergeBroadcastUpdate, mergeSlideUpdate, setDeckRefresh } from '../share
 import { SlideCanvas, selectionChromeColor, type SlideCanvasHandle } from './SlideCanvas'
 import { tableCellOverlayBox } from './table-hit'
 import { isCellSelected, type TableCellSelection } from './table-selection'
+import { SlidesCalc } from './calc/SlidesCalc' // wordpad2 fork
 import { ZOOM_PREVIEW_EVENT } from './zoom-preview'
 import {
   ZOOM_MAX,
@@ -1300,6 +1301,8 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('[data-slide-template-gallery]')) return
+      // wordpad2 fork: the calculation table window has the keys while it is open
+      if (document.querySelector('.wp-calc')) return
       handleGlobalKeydown(ctxRef.current, e)
     }
     window.addEventListener('keydown', onKey)
@@ -5153,6 +5156,8 @@ export function App() {
         />
       )}
 
+      {/* wordpad2 fork: the spreadsheet window of a calculation table */}
+      <SlidesCalc ctxRef={ctxRef} />
       {linkDialog && (
         <LinkDialog
           initial={linkDialog.initial}

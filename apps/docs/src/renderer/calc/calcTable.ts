@@ -7,12 +7,13 @@ import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/st
 import { removeColumn, removeRow, TableMap, type TableRect } from '@tiptap/pm/tables'
 import {
   cellFromText,
+  cellToKeep,
   columnName,
   isCell,
   isFormula,
-  lastFilled,
   MAX_CALC_CELLS,
   shownText,
+  tableSize,
   type CalcCell,
   type CalcSheet,
 } from '@genoffice/ui/calc-sheet'
@@ -40,17 +41,11 @@ const WORD_FIELD = /^(=[^\\"]*?)\s*(?:\\#\s*(?:"([#0,.]*)"|([#0,.]+))\s*)?$/
 
 /** the field instruction that keeps the cell; null when its text alone says it all */
 export function fieldOfCell(cell: CalcCell, sheet: CalcSheet): string | null {
-  if (!Array.isArray(cell)) {
-    return JSON.stringify(cellFromText(String(cell))) === JSON.stringify(cell)
-      ? null
-      : ADDIN + JSON.stringify([cell, String(cell), ''])
+  if (!Array.isArray(cell) || !isFormula(cell)) {
+    const kept = cellToKeep(cell)
+    return kept && ADDIN + kept
   }
   const [input, , pattern] = cell
-  if (!isFormula(cell)) {
-    return JSON.stringify(cellFromText(cell[1])) === JSON.stringify(cell)
-      ? null
-      : ADDIN + JSON.stringify(cell)
-  }
   // Word reads "10%" as 10, so a sheet with percentages is not left to it
   const percent = sheet.rows.some((row) => row.some((c) => shownText(c).trim().endsWith('%')))
   if (!percent && WORD_FORMULA.test(String(input)) && /^[#0,.]*$/.test(pattern))
@@ -181,10 +176,6 @@ function cellContent(schema: Schema, cell: PmNode, text: string, instr: string |
     .map((line) => block.type.create(block.attrs, line ? schema.text(line, look) : null))
 }
 
-/** the sheet comes back without its empty end; the table's own empty end stays */
-const newSize = (now: number, filled: number, total: number) =>
-  now >= filled ? Math.max(now, total) : total - (filled - now)
-
 const wholeTable = (tr: Transaction, pos: number): TableRect => {
   const table = tr.doc.nodeAt(pos)!
   const map = TableMap.get(table)
@@ -270,16 +261,8 @@ export function putCalcTable(
   const height = sheet.rows.length
   const width = sheet.rows[0]!.length
   if (target) {
-    const old = readCalcTable(target.node)!.sheet.rows
-    const filled = (cell: CalcCell | undefined) => cell !== undefined && shownText(cell) !== ''
-    const oldHeight = lastFilled(old, (row) => row.some(filled))
-    const oldWidth = Math.max(0, ...old.map((row) => lastFilled(row, filled)))
-    resize(
-      tr,
-      target.pos,
-      newSize(height, oldHeight, old.length),
-      newSize(width, oldWidth, old[0]!.length),
-    )
+    const size = tableSize(readCalcTable(target.node)!.sheet.rows, sheet)
+    resize(tr, target.pos, size.height, size.width)
     writeCells(tr, target.pos, sheet)
     return tr
   }

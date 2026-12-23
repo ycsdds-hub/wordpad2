@@ -97,6 +97,8 @@ export type FromInspector = { version: number } & FromInspectorBody
 
 export type FromInspectorBody =
   | { type: 'gx:editMath'; sid: number }
+  /** wordpad2 fork: a cell of a calculation table was double-clicked */
+  | { type: 'gx:openCalc'; sid: number }
   | { type: 'gx:ready'; title: string; docHeight: number }
   /** the window scrolled (coalesced per frame); the host hands it back after a reload */
   | { type: 'gx:scroll'; y: number }
@@ -167,6 +169,7 @@ export type FromInspectorBody =
 /** Message tags the instrumented inspector can emit; anything else is forged. */
 const KNOWN_FROM_INSPECTOR = new Set([
   'gx:editMath',
+  'gx:openCalc', // wordpad2 fork
   'gx:ready',
   'gx:scroll',
   'gx:hover',

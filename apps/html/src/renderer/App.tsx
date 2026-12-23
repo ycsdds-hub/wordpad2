@@ -102,6 +102,8 @@ import {
   type CanvasMode,
   type ViewMode,
 } from './components/Ribbon'
+import { CALC_OPEN_EVENT } from '@genoffice/ui/calc' // wordpad2 fork
+import { HtmlCalc } from './calc/HtmlCalc' // wordpad2 fork
 import { AiMark, CropDialog, CutoutDialog, type ImageDialogLabels } from '@genoffice/ui'
 import { FloatToolbar } from './components/FloatToolbar'
 import { RedactDialog } from './components/RedactDialog'
@@ -941,6 +943,11 @@ export default function App() {
           if (canvasModeRef.current === 'edit' && Number.isSafeInteger(msg.sid))
             openMathRef.current(msg.sid, msg.version)
           return
+        // wordpad2 fork
+        case 'gx:openCalc':
+          if (Number.isSafeInteger(msg.sid))
+            window.dispatchEvent(new CustomEvent(CALC_OPEN_EVENT, { detail: msg.sid }))
+          return
         case 'gx:ready': {
           previewRef.current?.post({ type: 'gx:theme', dark: isDarkTheme() })
           previewRef.current?.post({ type: 'gx:setMode', mode: frameMode(canvasModeRef.current) })
@@ -1569,6 +1576,7 @@ export default function App() {
   // F5: fullscreen presentation; Ctrl/Shift+F5: present inside this view; Esc ends either.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      if (document.querySelector('.wp-calc')) return // wordpad2 fork
       const action = presentationKeyOf(e, canvasMode === 'present')
       if (!action) return
       e.preventDefault()
@@ -1986,6 +1994,8 @@ export default function App() {
       }, 0)
     })
     const onKeyDown = (event: KeyboardEvent) => {
+      // wordpad2 fork: the calculation table window has the keys while it is open
+      if (document.querySelector('.wp-calc')) return
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return
       const key = shortcutLetterOf(event) ?? event.key.toLowerCase()
       if (key === 's') {
@@ -2668,6 +2678,16 @@ export default function App() {
           queueFull={editQueue.length >= EDIT_QUEUE_MAX}
         />
       )}
+      {/* wordpad2 fork: the spreadsheet window of a calculation table */}
+      <HtmlCalc
+        getText={() => textRef.current}
+        getMap={getMap}
+        flush={flushPending}
+        selectedSid={() => selectedSidRef.current}
+        canEdit={() => canvasModeRef.current === 'edit'}
+        run={runManual}
+        onNoBody={() => setNotice(t('insertNoBody'))}
+      />
       {redactDialog && (
         <RedactDialog
           seed={redactDialog.seed}

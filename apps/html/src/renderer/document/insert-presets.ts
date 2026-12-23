@@ -51,7 +51,7 @@ export interface InsertLabels {
   tableCell: string
 }
 
-const CELL_STYLE = 'border: 1px solid #d0d5dd; padding: 8px; text-align: left;'
+export const CELL_STYLE = 'border: 1px solid #d0d5dd; padding: 8px; text-align: left;'
 
 /** ribbon choices that shape the starter markup */
 export interface InsertOptions {
