@@ -30,6 +30,7 @@
 - 앱 UI 글꼴: 폴더 `ui-fonts/`(`PretendardVariable.woff2`, `Pretendard-OFL.txt`, `README.md`)와 그 목록 `src/ui-fonts.ts`(`@genoffice/ui/ui-fonts`). `src/` 밖에 두어 설치 파일에 `resources/ui-fonts`로 한 번만 들어가고(`apps/shell/electron-builder.cjs`), `installRendererProtocol`과 다이어그램 세션이 `genoffice-app://ui-fonts/<file>`로 내준다. `tokens.css`가 문서 글꼴(`Pretendard`)과 겹치지 않는 전용 이름(`'UI Pretendard'`, 한글 범위 전용 `'UI Pretendard Hangul'`)으로 `@font-face`를 선언해 한국어 UI 전체와 AI 패널에 적용한다. `'UI Pretendard'` 선언에는 `font-feature-settings: 'ss05', 'ss06'`(한글 높이 괄호·쌍점, I·l·1 구분)이 들어 있다. 요소에 걸면 문서 영역으로 이어지므로 글꼴 선언에만 둔다(`tests/ui-fonts.test.ts`가 지킨다).
 - 고급 인쇄의 공용 화면(결정 0141): 쪽 배치 칸(`src/print-layout/PrintLayoutPanel.tsx`), 프린터·매수·한 벌씩·양면 칸(`src/print-layout/PrintJobFields.tsx`, `usePrintJob`), 배치도, 결과 미리 보기, HTML·마인드맵·다이어그램·화이트보드의 작은 인쇄 창(`SimplePrintDialog`), 양면·한 벌씩 맞추기 같은 도우미(`model.ts`, `hooks.ts`), 문구(`strings-print-layout/`, 22개 언어). 화면은 `@genoffice/print-layout/plan`만 값으로 가져온다.
 - 창 나누기(`src/live-split.ts`, 결정 0228): DOM 편집기의 한 문서를 두 칸에 보이는 `LiveSplit`. 편집기의 스크롤 상자가 편집 칸이고, 옆 칸은 바뀐 뒤 입력이 150ms 멈추면 복사한 편집할 수 없는 사본이다(계속 치는 동안에도 1초, 복사가 무거우면 그 여섯 배마다 한 번은 복사한다, `liveSplitMaxWait`). 사본 칸을 누르면 두 칸이 자리·스크롤을 맞바꾸고 `placeCaret`으로 커서를 둔다. 워드·마크다운이 쓴다.
+- 계산표(wordpad2 포크): `src/calc/`. 창 `CalcWindow`, 계산 엔진 `calcEngine.ts`(Univer), 자료와 판정 `calcSheet.ts`, 문구 `strings.ts`(22개 언어). 하위 경로 `@genoffice/ui/calc`(창)와 `@genoffice/ui/calc-sheet`(자료만)로만 가져가고 `index.ts`에는 넣지 않는다. 엔진은 동적 import로만 부른다. 문서에 넣고 읽는 일은 각 편집기가 한다(`MarkdownCalc.tsx`, `WordCalc.tsx`).
 
 ## 맡지 않는 것 (경계)
 

@@ -9,6 +9,8 @@
     ".": "./src/index.ts",
     "./ai-panel-prefs": "./src/ai-panel-prefs.ts",
     "./doc-zoom-pref": "./src/doc-zoom-pref.ts",
+    "./calc": "./src/calc/index.ts",
+    "./calc-sheet": "./src/calc/calcSheet.ts",
     "./icons": "./src/icons.tsx",
     "./clipboard-picture": "./src/clipboard-picture.ts",
     "./ai-subscription-login-window": "./src/ai-subscription-login-window.ts",
@@ -56,6 +58,8 @@
     "@genoffice/agent-core": "*",
     "@genoffice/ai-provider": "*",
     "@genoffice/print-layout": "*",
-    "@genoffice/project-store": "*"
+    "@genoffice/project-store": "*",
+    "@univerjs/core": "^0.25.1",
+    "@univerjs/preset-sheets-core": "^0.25.1"
   }
 }

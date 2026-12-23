@@ -1,4 +1,4 @@
-import { openCalc } from '../calc/openCalc' // wordpad2 fork
+import { openCalc } from '@genoffice/ui/calc' // wordpad2 fork
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import type { Editor } from '@tiptap/core'

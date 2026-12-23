@@ -71,8 +71,6 @@
     "wavedrom": "^3.7.0",
     "pdfjs-dist": "^6.2.108",
     "@genoffice/agent-core": "*",
-    "@univerjs/core": "^0.25.1",
-    "@univerjs/preset-sheets-core": "^0.25.1",
     "@wordpad2/manuscript": "*"
   }
 }

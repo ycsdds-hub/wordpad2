@@ -62,6 +62,7 @@ docx 한 파일의 읽기와 쓰기 전부를 맡는다.
   - `parse.ts`: `blipEffectsOf`가 `a:alphaModFix`를 읽고, `hfImages`·`hfGroupPictures`가 머리글 DrawingML 그림의 `effects`·`a:xfrm rot` 및 VML `position:\s*absolute` 공백·불투명도를 읽으며, `vmlImageMeta`가 공백 허용·`imageRelH`/`imageRelV`·VML washout/opacity를 읽는다.
   - 시험: `tests/watermark-opacity-layout.test.ts`.
 - `compare.ts`: 외부 PR #715의 속도 개선은 원본 #3040에, #714의 개선은 원본 #3039에 들어갔다. 스냅샷을 받아올 때 원본 `compare.ts`를 그대로 받으면 된다. 시험은 `tests/compare.test.ts`에 있다.
+- **표 칸의 수식 필드(wordpad2 포크, 2026-12-24 저장소 주인이 허락).** 원본은 표 칸 안의 `=…` 필드를 읽을 때 값만 남기고 버렸다. 이제 `CELL_FORMULA_RE`(`=`과 `ADDIN WPCALC`)에 맞으면 `instrField` 조각으로 읽는다. 본문 문단의 수식은 전처럼 원문 그대로 지나간다. 쓰는 쪽은 바꾸지 않았다. 시험은 `tests/cell-formula-field.test.ts`.
 
 ## 테스트
 

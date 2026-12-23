@@ -16,7 +16,7 @@ export const MAX_CALC_CELLS = 5000
 const isInput = (x: unknown): x is CalcInput =>
   typeof x === 'string' || typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x))
 
-const isCell = (x: unknown): x is CalcCell =>
+export const isCell = (x: unknown): x is CalcCell =>
   typeof x === 'string' ||
   (typeof x === 'number' && Number.isFinite(x)) ||
   (Array.isArray(x) &&
@@ -62,7 +62,11 @@ export function cellFromText(text: string): CalcCell {
   return String(plain) === s ? plain : [plain, s, `0${digits}`]
 }
 
-const columnName = (c: number): string =>
+/** how many of the list are left without the ones at the end that hold nothing */
+export const lastFilled = <T>(list: T[], filled: (item: T) => boolean): number =>
+  list.reduce((n, item, i) => (filled(item) ? i + 1 : n), 0)
+
+export const columnName = (c: number): string =>
   (c >= 26 ? columnName(Math.floor(c / 26) - 1) : '') + String.fromCharCode(65 + (c % 26))
 
 /**

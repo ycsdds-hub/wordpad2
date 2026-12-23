@@ -1,23 +1,11 @@
 // wordpad2 fork: the calculation table window (계산표). It takes a sheet and hands one back; where the
-// sheet comes from and goes to is the caller's (in Markdown: MarkdownCalc.tsx).
+// sheet comes from and goes to is the caller's (MarkdownCalc.tsx, WordCalc.tsx).
 import { useEffect, useRef, useState } from 'react'
 import type { Lang } from '@genoffice/i18n'
 import type { CalcEngine } from './calcEngine'
 import { MAX_CALC_CELLS, type CalcSheet } from './calcSheet'
+import { calcText } from './strings'
 import './calc.css'
-
-export interface CalcTexts {
-  title: string
-  done: string
-  cancel: string
-  loading: string
-  failed: string
-  tooLarge: string
-  format: string
-  general: string
-  /** the button that goes back to the kept sheet, beside `notice` */
-  openKept: string
-}
 
 /** the sample shown in the list is the name of the format */
 const FORMATS: [sample: string, pattern: string][] = [
@@ -27,20 +15,27 @@ const FORMATS: [sample: string, pattern: string][] = [
   ['12.3%', '0.0%'],
 ]
 
+function isDark(): boolean {
+  const theme = document.documentElement.getAttribute('data-theme')
+  return theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 export function CalcWindow(props: {
   sheet: CalcSheet | null
-  /** shown when the text's own edits replaced formulas; `kept` is the sheet from before them */
-  notice?: string
+  /** the formulas the text's own edits replaced; `kept` is the sheet from before them, if there is one */
+  lost?: string[]
   kept?: CalcSheet
-  texts: CalcTexts
+  /** most columns the document's tables can have */
+  maxColumns?: number
+  cancelText: string
   lang: Lang
-  dark: boolean
   onDone: (sheet: CalcSheet) => void
   onCancel: () => void
 }) {
-  const { texts, lang, dark, onCancel } = props
+  const { lang, onCancel } = props
+  const [dark] = useState(isDark)
   const [sheet, setSheet] = useState(props.sheet)
-  const [notice, setNotice] = useState(props.notice)
+  const [lost, setLost] = useState(props.lost ?? [])
   const [state, setState] = useState<'loading' | 'ready' | 'busy' | 'failed'>('loading')
   const [problem, setProblem] = useState('')
   const host = useRef<HTMLDivElement>(null)
@@ -84,33 +79,37 @@ export function CalcWindow(props: {
     setProblem('')
     try {
       const result = await engine.current.read()
-      if (result.rows.length * (result.rows[0]?.length ?? 0) > MAX_CALC_CELLS) {
-        setProblem(texts.tooLarge)
+      const width = result.rows[0]?.length ?? 0
+      // shortcut: too many columns gets the message about cells; give it its own words if anyone meets it
+      if (result.rows.length * width > MAX_CALC_CELLS || width > (props.maxColumns ?? Infinity)) {
+        setProblem(calcText(lang, 'calcTooLarge', { n: MAX_CALC_CELLS }))
         setState('ready')
       } else props.onDone(result)
     } catch (err) {
       console.error('[wordpad2] calculation table not read:', err)
-      setProblem(texts.failed)
+      setProblem(calcText(lang, 'calcFailed'))
       setState('ready')
     }
   }
 
+  const title = calcText(lang, 'insertCalc')
+  const format = calcText(lang, 'calcFormat')
   return (
     <div className="wp-calc-backdrop">
-      <div className="wp-calc" role="dialog" aria-modal="true" aria-label={texts.title}>
+      <div className="wp-calc" role="dialog" aria-modal="true" aria-label={title}>
         <div className="wp-calc-head">
-          <span className="wp-calc-title">{texts.title}</span>
+          <span className="wp-calc-title">{title}</span>
           <select
-            aria-label={texts.format}
-            title={texts.format}
+            aria-label={format}
+            title={format}
             value=""
             disabled={state !== 'ready'}
             onChange={(e) => engine.current?.setFormat(e.target.value.slice(1))}
           >
             <option value="" disabled>
-              {texts.format}
+              {format}
             </option>
-            <option value="=">{texts.general}</option>
+            <option value="=">{calcText(lang, 'calcFormatGeneral')}</option>
             {FORMATS.map(([sample, pattern]) => (
               <option key={pattern} value={`=${pattern}`}>
                 {sample}
@@ -119,10 +118,12 @@ export function CalcWindow(props: {
           </select>
           <span className="wp-calc-message" role="status">
             {problem ||
-              (state === 'loading' ? texts.loading : state === 'failed' ? texts.failed : '')}
+              (state === 'loading' || state === 'failed'
+                ? calcText(lang, state === 'loading' ? 'calcLoading' : 'calcFailed')
+                : '')}
           </span>
           <button type="button" onClick={onCancel}>
-            {texts.cancel}
+            {props.cancelText}
           </button>
           <button
             type="button"
@@ -130,21 +131,23 @@ export function CalcWindow(props: {
             disabled={state !== 'ready'}
             onClick={() => void done()}
           >
-            {texts.done}
+            {calcText(lang, 'calcDone')}
           </button>
         </div>
-        {notice && (
+        {lost.length > 0 && (
           <div className="wp-calc-notice" role="alert">
-            <span>{notice}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setNotice(undefined)
-                setSheet(props.kept ?? null)
-              }}
-            >
-              {texts.openKept}
-            </button>
+            <span>{calcText(lang, 'calcFormulasLost', { cells: lost.join(', ') })}</span>
+            {props.kept && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLost([])
+                  setSheet(props.kept ?? null)
+                }}
+              >
+                {calcText(lang, 'calcOpenKept')}
+              </button>
+            )}
           </div>
         )}
         <div className="wp-calc-body" ref={host} />

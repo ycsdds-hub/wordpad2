@@ -5,17 +5,10 @@ import type { Editor } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { calcTableAt, putCalcTable, tableText } from '../editor/calcTable'
 import { useI18n } from '../i18n/locale'
-import { CalcWindow } from './CalcWindow'
-import { CALC_OPEN_EVENT } from './openCalc'
-import { MAX_CALC_CELLS, parseCalcSheet, withTextEdits } from './calcSheet'
+import { CALC_OPEN_EVENT, CalcWindow, parseCalcSheet, withTextEdits } from '@genoffice/ui/calc'
 
 interface CalcTarget {
   table: { pos: number; node: PMNode } | null
-}
-
-function isDark(): boolean {
-  const theme = document.documentElement.getAttribute('data-theme')
-  return theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
 export function MarkdownCalc({ editor }: { editor: Editor | null }) {
@@ -62,22 +55,9 @@ export function MarkdownCalc({ editor }: { editor: Editor | null }) {
     <CalcWindow
       sheet={opened?.sheet ?? null}
       kept={opened?.kept}
-      notice={
-        opened?.lost.length ? t('calcFormulasLost', { cells: opened.lost.join(', ') }) : undefined
-      }
-      texts={{
-        title: t('insertCalc'),
-        done: t('calcDone'),
-        cancel: t('redactCancel'),
-        loading: t('calcLoading'),
-        failed: t('calcFailed'),
-        tooLarge: t('calcTooLarge', { n: MAX_CALC_CELLS }),
-        format: t('calcFormat'),
-        general: t('calcFormatGeneral'),
-        openKept: t('calcOpenKept'),
-      }}
+      lost={opened?.lost}
+      cancelText={t('redactCancel')}
       lang={lang}
-      dark={isDark()}
       onDone={(sheet) => {
         if (!editor.isDestroyed) putCalcTable(editor, sheet, target.table)
         close()

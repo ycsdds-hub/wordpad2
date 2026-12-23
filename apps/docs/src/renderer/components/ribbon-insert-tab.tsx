@@ -16,9 +16,11 @@ import {
 import { startShapeDrawMode } from '../editor/shape-draw'
 import { useI18n, type StringKey } from '../i18n/locale'
 import { odtOffProps, useOdtSession } from '../odt-gate'
+import { calcText, openCalc } from '@genoffice/ui/calc' // wordpad2 fork
 import { useModalKeys } from './modal-keys'
 import {
   IconBook,
+  IconCalcTable,
   IconCaret,
   IconClose,
   IconComment,
@@ -711,7 +713,7 @@ export function InsertTab({
   commentsAllowed,
   onTableInserted,
 }: InsertTabProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   /** ODT document: the features ODT switches off are disabled (odt-gate.ts) */
   const odtOff = useOdtSession()
   const [grid, setGrid] = useState<{ r: number; c: number }>({ r: 0, c: 0 })
@@ -853,6 +855,19 @@ export function InsertTab({
               </div>
             )}
           </div>
+          {/* wordpad2 fork: a table that calculates */}
+          <button
+            className="rb-big"
+            disabled={!hasDoc}
+            data-tip={calcText(lang, 'insertCalc')}
+            {...odtOffProps(odtOff)}
+            onClick={openCalc}
+          >
+            <span className="rb-big-icon">
+              <IconCalcTable size={BIG} />
+            </span>
+            <span>{calcText(lang, 'insertCalc')}</span>
+          </button>
         </div>
         <div className="ribbon-group-label">{t('ribbonGroupTables')}</div>
       </div>

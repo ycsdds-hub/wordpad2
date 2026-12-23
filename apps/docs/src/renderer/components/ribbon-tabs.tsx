@@ -332,19 +332,24 @@ export const MAX_TABLE_COLS = 63
 /** row cap keeps a single insert from freezing layout (Word allows 32767) */
 export const MAX_TABLE_ROWS = 200
 
-export function insertTableAt(editor: Editor, rows: number, cols: number): void {
-  rows = Math.min(MAX_TABLE_ROWS, Math.max(1, Math.round(rows)))
-  cols = Math.min(MAX_TABLE_COLS, Math.max(1, Math.round(cols)))
+/** wordpad2 fork: apart from insertTableAt so that the calculation table makes the same table */
+export function blankTableModel(rows: number, cols: number) {
   // Word default single 0.5pt borders: also what generateTableModelXml writes on
   // save — without them the freshly inserted table renders invisible until reload
   const line = { style: 'single', szEighths: 4, color: 'auto' }
-  const table = {
+  return {
     rows: Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ paras: [''] }))),
     colWidthsPct: Array.from({ length: cols }, () => 100 / cols),
     widthPct: 100,
     autoFit: 'window' as const,
     borders: { top: line, bottom: line, left: line, right: line, insideH: line, insideV: line },
   }
+}
+
+export function insertTableAt(editor: Editor, rows: number, cols: number): void {
+  rows = Math.min(MAX_TABLE_ROWS, Math.max(1, Math.round(rows)))
+  cols = Math.min(MAX_TABLE_COLS, Math.max(1, Math.round(cols)))
+  const table = blankTableModel(rows, cols)
   // inside a cell a top-level docTable insert would split the outer table
   // — Word semantics is a nested child table at the end of the cell
   const { $from } = editor.state.selection

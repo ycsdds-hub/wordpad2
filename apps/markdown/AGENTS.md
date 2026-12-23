@@ -34,7 +34,7 @@ Markdown 에디터다. 일반 `.md` 파일 위에서 TipTap 블록 편집기를 
 - 미리 보기와 내보내기의 문서 스타일은 문서 내용이다. 크롬 색 토큰은 리본·패널 같은 UI에만 쓴다.
 - **AI 끄기(설정 › 편집기와 AI, 결정 0143).** preload는 선택의 읽기·구독(`get`, `onChange`)만 내보내고 바꾸기·모두 멈추기는 내보내지 않는다. 화면은 `renderer/ai-visibility.tsx`(`aiVisible(useAppChoice(...))`)로 AI 창과 리본의 AI 입구를 그리지 않는다. 대화는 공용 `ai:stream`이 거절·작업 등록을 맡고, 이 뒷단의 그림 생성·미디어 분석은 AI가 꺼져 있으면 거절하고 도는 동안 `registerAiJob`으로 올린다(`markdown-main.ts`).
 
-- **계산표(wordpad2 포크).** 표 노드의 `calc` 속성이 파일에서는 표 바로 위의 `<!-- wp-calc {...} -->` 한 줄이다(`editor/calcTable.ts`). 이 줄에는 칸의 값이 한 번 더 들어 있으므로 모델에게 가는 글에서는 `redactJson`이 뺀다. 계산 엔진(`renderer/calc/calcEngine.ts`)은 동적 import로만 부른다. 정적으로 import하면 편집기가 켜질 때 10MB를 더 읽는다.
+- **계산표(wordpad2 포크).** 표 노드의 `calc` 속성이 파일에서는 표 바로 위의 `<!-- wp-calc {...} -->` 한 줄이다(`editor/calcTable.ts`). 이 줄에는 칸의 값이 한 번 더 들어 있으므로 모델에게 가는 글에서는 `redactJson`이 뺀다. 계산 엔진(`packages/ui/src/calc/calcEngine.ts`)은 동적 import로만 부른다. 정적으로 import하면 편집기가 켜질 때 10MB를 더 읽는다.
 
 ## 이 모듈의 방식
 

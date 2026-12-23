@@ -35,7 +35,11 @@ export function posAfterText(
     return { pos: chars[end]! + 1 }
   }
   if (splits) {
-    const label = splits.type.name === 'refField' ? `REF ${splits.attrs.name}` : splits.attrs.instr
+    // wordpad2 fork: a calculation table's field holds the value of its cell, which may be redacted
+    const label =
+      splits.type.name === 'refField'
+        ? `REF ${splits.attrs.name}`
+        : String(splits.attrs.instr).replace(/^(ADDIN WPCALC) .*$/s, '$1')
     return {
       error: `afterText "${afterText}" ends inside the field { ${label} }; include the whole field result or choose text outside it`,
     }

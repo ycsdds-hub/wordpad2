@@ -384,6 +384,12 @@ export const SIMPLE_INLINE_FIELD_RE =
   /^\s*(DATE|TIME|CREATEDATE|SAVEDATE|NUMPAGES|FILENAME|AUTHOR|PAGEREF|PAGE)\b/
 
 /**
+ * wordpad2 fork: a table formula (`=SUM(ABOVE)`), and the calculation table's own field for one Word
+ * cannot calculate. Not in SIMPLE_INLINE_FIELD_RE: a body paragraph with a formula stays passthrough.
+ */
+export const CELL_FORMULA_RE = /^\s*(?:=|ADDIN WPCALC\b)/
+
+/**
  * Mail-merge fields. Word resolves the result from a data source when the user
  * merges, so an unmerged main document usually caches nothing and the display
  * text falls back to the guillemet placeholder. The name is captured quoted

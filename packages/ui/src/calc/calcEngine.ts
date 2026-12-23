@@ -13,7 +13,7 @@ import { FUniver } from '@univerjs/core/lib/facade'
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core'
 import '@univerjs/preset-sheets-core/lib/index.css'
 import type { Lang } from '@genoffice/i18n'
-import type { CalcCell, CalcInput, CalcSheet } from './calcSheet'
+import { lastFilled, type CalcCell, type CalcInput, type CalcSheet } from './calcSheet'
 
 type LocalePack = Promise<{ default: unknown }>
 /** Univer has no pack for the languages missing here (tr, th, cs, nl, ms, he, hi): they get English */
@@ -38,7 +38,7 @@ const ENGLISH: [LocaleType, () => LocalePack] = [
   () => import('@univerjs/preset-sheets-core/locales/en-US'),
 ]
 
-/** right-click entries for things a Markdown table cannot keep */
+/** right-click entries for things a table in the text cannot keep */
 const HIDDEN_MENUS = [
   'sheet.contextMenu.permission',
   'sheet.menu.sheet-frozen',
@@ -83,7 +83,7 @@ export async function startCalcEngine(
   const preset = UniverSheetsCorePreset({
     container,
     header: true,
-    toolbar: false, // fonts, colours, borders and merging do not reach a Markdown table
+    toolbar: false, // fonts, colours, borders and merging do not reach the table in the text
     formulaBar: true,
     footer: false,
     contextMenu: true,
@@ -153,8 +153,8 @@ export async function startCalcEngine(
         }),
       )
       const filled = (cell: CalcCell | undefined) => cell !== '' && cell !== undefined
-      const height = cells.findLastIndex((row) => row.some(filled)) + 1
-      const width = Math.max(0, ...cells.map((row) => row.findLastIndex(filled) + 1))
+      const height = lastFilled(cells, (row) => row.some(filled))
+      const width = Math.max(0, ...cells.map((row) => lastFilled(row, filled)))
       return { v: 1, rows: cells.slice(0, height).map((row) => row.slice(0, width)) }
     },
     dispose: () => univer.dispose(),

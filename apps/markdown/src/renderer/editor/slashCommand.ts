@@ -9,7 +9,7 @@ import { MERMAID_TEMPLATE } from './mermaid'
 import { WAVEDROM_TEMPLATE } from './wavedrom'
 import { insertFootnote } from './footnote'
 import { uiOp, type MdOp } from './ops'
-import { openCalc } from '../calc/openCalc' // wordpad2 fork
+import { openCalc } from '@genoffice/ui/calc' // wordpad2 fork
 
 export interface SlashItem {
   id: string

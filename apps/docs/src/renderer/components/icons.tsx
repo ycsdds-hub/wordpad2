@@ -408,6 +408,17 @@ export function IconTable(props: IconProps) {
   )
 }
 
+/** wordpad2 fork: a table with a sum sign, for the calculation table */
+export function IconCalcTable(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6 13.2H2.6a.8.8 0 0 1-.8-.8V3.6a.8.8 0 0 1 .8-.8h10.8a.8.8 0 0 1 .8.8V6" />
+      <path d="M1.8 6h12.4M6 2.8v10.4" />
+      <path d="M13.8 8.4H9l2.4 2.6L9 13.6h4.8" />
+    </Svg>
+  )
+}
+
 export function IconPicture(props: IconProps) {
   return (
     <Svg {...props}>

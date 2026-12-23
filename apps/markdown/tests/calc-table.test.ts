@@ -6,7 +6,7 @@ import {
   parseCalcSheet,
   withTextEdits,
   type CalcSheet,
-} from '../src/renderer/calc/calcSheet'
+} from '@genoffice/ui/calc-sheet'
 import { calcTableAt, putCalcTable, tableText } from '../src/renderer/editor/calcTable'
 import { buildExtensions } from '../src/renderer/editor/extensions'
 import { redactJson } from '../src/renderer/editor/redact'

@@ -10,7 +10,7 @@ import { Table } from '@tiptap/extension-table'
 import { closeHistory } from '@tiptap/pm/history'
 import { TextSelection } from '@tiptap/pm/state'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { parseCalcSheet, sameText, shownText, type CalcSheet } from '../calc/calcSheet'
+import { parseCalcSheet, sameText, shownText, type CalcSheet } from '@genoffice/ui/calc-sheet'
 
 /** the blank line is what formatters such as Prettier put after a comment */
 const COMMENT = /^<!-- wp-calc (\{.*\}) -->[ \t]*\n(?:[ \t]*\n)?/

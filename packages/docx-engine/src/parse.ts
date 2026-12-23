@@ -170,6 +170,7 @@ import {
   IMAGE_RUN_CHILDREN,
   JC_ALIGN,
   MERGEFIELD_INSTR_RE,
+  CELL_FORMULA_RE,
   SIMPLE_INLINE_FIELD_RE,
   ZOTERO_INLINE_FIELD_RE,
   activeCharIndents,
@@ -4657,7 +4658,7 @@ function extractRuns(
               },
               rev,
             )
-          } else if (SIMPLE_INLINE_FIELD_RE.test(fieldInstr)) {
+          } else if (SIMPLE_INLINE_FIELD_RE.test(fieldInstr) || CELL_FORMULA_RE.test(fieldInstr)) {
             // an unformatted result run would drop to the paragraph default size
             pushRun(
               {

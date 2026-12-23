@@ -147,6 +147,7 @@ import {
   selectedWordCount,
 } from './word-count'
 import { CommentsPanel } from './components/CommentsPanel'
+import { WordCalc } from './calc/WordCalc' // wordpad2 fork
 import { EquationModal, type MathEditTarget } from './components/EquationModal'
 import { HeaderFooterArea } from './components/HeaderFooterArea'
 import { PageFootnotes, PageEndnotes } from './components/PageNoteAreas'
@@ -5829,6 +5830,8 @@ export function App() {
       return !!(el as HTMLElement).closest('.ProseMirror, td[contenteditable]')
     }
     const handler = (e: KeyboardEvent) => {
+      // wordpad2 fork: the calculation table window has the keys while it is open
+      if (document.querySelector('.wp-calc')) return
       const canEdit = !!editor?.isEditable && focusInEditor()
       if ((e.metaKey || e.ctrlKey) && isCommandLetter(e, 'o')) {
         e.preventDefault()
@@ -8410,6 +8413,8 @@ export function App() {
           onSubmit={(instr) => setFieldInstr(editor, fieldEdit, instr, fieldValue(instr))}
         />
       )}
+      {/* wordpad2 fork: the spreadsheet window of a calculation table */}
+      <WordCalc editor={editor} />
       {showTableModal && (
         <TableInsertModal
           editor={editor}
