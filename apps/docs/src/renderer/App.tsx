@@ -148,6 +148,7 @@ import {
 } from './word-count'
 import { CommentsPanel } from './components/CommentsPanel'
 import { WordCalc } from './calc/WordCalc' // wordpad2 fork
+import { WordSheetPicture } from './calc/WordSheetPicture' // wordpad2 fork
 import { EquationModal, type MathEditTarget } from './components/EquationModal'
 import { HeaderFooterArea } from './components/HeaderFooterArea'
 import { PageFootnotes, PageEndnotes } from './components/PageNoteAreas'
@@ -8415,6 +8416,7 @@ export function App() {
       )}
       {/* wordpad2 fork: the spreadsheet window of a calculation table */}
       <WordCalc editor={editor} />
+      <WordSheetPicture editor={editor} />
       {showTableModal && (
         <TableInsertModal
           editor={editor}

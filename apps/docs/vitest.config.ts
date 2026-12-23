@@ -32,6 +32,9 @@ export default defineConfig({
       '@genoffice/electron-utils/headless-export': local(
         '../../packages/electron-utils/src/headless-export.ts',
       ),
+      '@genoffice/electron-utils/sheet-picture': local(
+        '../../packages/electron-utils/src/sheet-picture.ts',
+      ),
       '@genoffice/electron-utils/print-cups': local(
         '../../packages/electron-utils/src/print-cups.ts',
       ),

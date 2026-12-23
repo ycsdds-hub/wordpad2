@@ -37,6 +37,7 @@ import { SlideCanvas, selectionChromeColor, type SlideCanvasHandle } from './Sli
 import { tableCellOverlayBox } from './table-hit'
 import { isCellSelected, type TableCellSelection } from './table-selection'
 import { SlidesCalc } from './calc/SlidesCalc' // wordpad2 fork
+import { SlidesSheetPicture } from './calc/SlidesSheetPicture' // wordpad2 fork
 import { ZOOM_PREVIEW_EVENT } from './zoom-preview'
 import {
   ZOOM_MAX,
@@ -5158,6 +5159,7 @@ export function App() {
 
       {/* wordpad2 fork: the spreadsheet window of a calculation table */}
       <SlidesCalc ctxRef={ctxRef} />
+      <SlidesSheetPicture ctxRef={ctxRef} />
       {linkDialog && (
         <LinkDialog
           initial={linkDialog.initial}

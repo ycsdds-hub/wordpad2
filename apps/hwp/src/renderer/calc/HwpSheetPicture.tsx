@@ -1,7 +1,7 @@
 // wordpad2 fork: joins the spreadsheet window to the Hangul editor. The sheet stands in the document
 // as a picture that carries its workbook; the plugin (sheet-picture.mjs) reads and places it.
 import { useEffect, useRef } from 'react'
-import type { SheetPictureBridge } from '@genoffice/electron-utils/sheet-picture'
+import { base64Of, type SheetPictureBridge } from '@genoffice/electron-utils/sheet-picture'
 import type { Lang } from '@genoffice/i18n'
 import { calcText } from '@genoffice/ui/calc-strings'
 import {
@@ -19,13 +19,6 @@ interface Props {
   }
   lang: Lang
   onNotice: (tone: 'info' | 'error', text: string) => void
-}
-
-function base64Of(bytes: Uint8Array): string {
-  let text = ''
-  for (let at = 0; at < bytes.length; at += 0x8000)
-    text += String.fromCharCode(...bytes.subarray(at, at + 0x8000))
-  return btoa(text)
 }
 
 export function HwpSheetPicture({ frame, bridge, lang, onNotice }: Props) {

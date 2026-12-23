@@ -813,6 +813,8 @@ export interface DesktopApi {
   /** copy an embedded picture to the OS clipboard as a real bitmap + <img>
    *  html (r136: copying an image exported only the protected placeholder) */
   copyImageToClipboard(dataUrl: string, metaJson?: string): Promise<boolean>
+  /** wordpad2 fork: the file of a picture still in the opened document, when it carries a sheet */
+  sheetPicture(url: string): Promise<Uint8Array | null>
   /** read a slice of the extracted text of an attachment */
   readAttachment(path: string, offset: number, maxChars: number): Promise<AttachmentReadResult>
   /** read an image attachment as base64 for multimodal input (≤5MB) */

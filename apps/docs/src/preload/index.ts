@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { driveAiBridge } from '@genoffice/electron-utils/drive-ai-bridge'
 import { generateEditorBridge } from '@genoffice/electron-utils/generate-editor-bridge'
+import { sheetPictureBridge } from '@genoffice/electron-utils/sheet-picture-bridge' // wordpad2 fork
 import { mcpToolsBridge } from '@genoffice/electron-utils/mcp-tools-bridge'
 import { outboundBridge } from '@genoffice/electron-utils/outbound-bridge'
 import { ACP_TOOL_BRIDGE_KEY } from '@genoffice/electron-utils/acp-tool-channels'
@@ -316,6 +317,8 @@ const api: DesktopApi = {
     ipcRenderer.invoke('files:add-pasted-image', data, ext),
   copyImageToClipboard: (dataUrl: string, metaJson?: string) =>
     ipcRenderer.invoke('docs:copy-image-to-clipboard', dataUrl, metaJson),
+  // wordpad2 fork
+  sheetPicture: (url: string) => ipcRenderer.invoke('docs:sheet-picture', url),
   readAttachment: (path: string, offset: number, maxChars: number) =>
     ipcRenderer.invoke('files:read', path, offset, maxChars),
   readAttachmentImage: (path: string) => ipcRenderer.invoke('files:read-image', path),
@@ -458,5 +461,7 @@ contextBridge.exposeInMainWorld(APP_CHOICE_BRIDGE_KEY, {
 })
 
 contextBridge.exposeInMainWorld('aiOfficeGenerateEditor', generateEditorBridge())
+// wordpad2 fork: a spreadsheet in the document as a picture
+contextBridge.exposeInMainWorld('wordpad2SheetPicture', sheetPictureBridge())
 // open documents dragged from the OS onto this tab as a new shell tab
 installDropOpenBridge()

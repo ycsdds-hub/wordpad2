@@ -279,6 +279,7 @@ import {
   saveAsTarget,
 } from './save-as-formats'
 import { copyImageDisplaySize, validCopyImageDataUrl } from './copy-image-guard'
+import { workbookOf } from '@genoffice/electron-utils/sheet-picture' // wordpad2 fork
 import {
   printJobOptions,
   printPaperOption,
@@ -6294,6 +6295,12 @@ export function registerDocsIpc(): void {
         : { accepted: [], rejected: [tm('errNotImage')] }
     },
   )
+
+  // wordpad2 fork: a spreadsheet in the document as a picture
+  ipcMain.handle('docs:sheet-picture', async (_event, url: unknown) => {
+    const media = typeof url === 'string' ? await readLazyMedia(url) : null
+    return media && workbookOf(media.body) ? media.body : null
+  })
 
   // r136: copying an embedded picture must yield a real bitmap for external
   // apps (Gmail pasted blank) plus plain <img> html for cross-document paste

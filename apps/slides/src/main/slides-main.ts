@@ -85,6 +85,7 @@ import {
   type RecoveryOpenFileRequest,
   type RecoveryOpenUntitledRequest,
 } from '@genoffice/electron-utils'
+import { workbookOf } from '@genoffice/electron-utils/sheet-picture' // wordpad2 fork
 import {
   resolveGroupChildId,
   runTxn,
@@ -3689,6 +3690,13 @@ export function registerSlidesIpc(): void {
   ipcMain.handle('slides:read-table-calc', (e, slideIndex: number, sourceId: string) => {
     const slide = sessions.get(e.sender.id)?.opened.deck.slides[slideIndex]
     return slide ? readTableCalc(slide, sourceId) : null
+  })
+  ipcMain.handle('slides:read-sheet-picture', (e, slideIndex: number, sourceId: string) => {
+    const opened = sessions.get(e.sender.id)?.opened
+    const el = opened?.deck.slides[slideIndex]?.elements.find((x) => x.id === sourceId)
+    if (!opened || el?.type !== 'picture' || !el.mediaRef) return null
+    const bytes = opened.archive.readBytes(el.mediaRef)
+    return bytes && workbookOf(bytes) ? bytes : null
   })
   ipcMain.handle('slides:set-table-calc', (e, op: SetTableCalcOp) => {
     const session = sessions.get(e.sender.id)

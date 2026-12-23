@@ -2,7 +2,7 @@
 import type { InsertKind } from '../../shared/ipc'
 import { platformShortcuts } from '@genoffice/i18n'
 import { WORDART_PRESETS, wordArtStrokePx } from '@genoffice/ui'
-import { calcText, openCalc } from '@genoffice/ui/calc' // wordpad2 fork
+import { calcText, openCalc, openSheet } from '@genoffice/ui/calc' // wordpad2 fork
 import {
   CHART_GALLERY,
   ICON_COLORS,
@@ -219,6 +219,17 @@ export function RibbonInsertTab({ rb }: { rb: RibbonTabCtx }) {
             <IconCalcTable size={BIG} />
           </span>
           <span>{calcText(lang, 'insertCalc')}</span>
+        </button>
+        <button
+          className="rb-big"
+          disabled={!hasDoc}
+          data-tip={calcText(lang, 'insertSheet')}
+          onClick={openSheet}
+        >
+          <span className="rb-big-icon">
+            <IconCalcTable size={BIG} />
+          </span>
+          <span>{calcText(lang, 'insertSheet')}</span>
         </button>
       </Group>
       <div className="ribbon-sep" />

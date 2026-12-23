@@ -45,6 +45,20 @@ export interface SheetWindowBridge {
   onAsk(callback: () => void): () => void
 }
 
+export function base64Of(bytes: Uint8Array): string {
+  let text = ''
+  for (let at = 0; at < bytes.length; at += 0x8000)
+    text += String.fromCharCode(...bytes.subarray(at, at + 0x8000))
+  return btoa(text)
+}
+
+export const bytesOf = (base64: string): Uint8Array =>
+  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+
+/** in the picture's own pixels */
+export const pngWidth = (png: Uint8Array): number =>
+  new DataView(png.buffer, png.byteOffset).getUint32(16)
+
 /** the workbook a picture carries, or null */
 export function workbookOf(png: Uint8Array): Uint8Array | null {
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength)

@@ -13506,7 +13506,7 @@ tr > .page-gap-cut {
     opacity 0.18s ease,
     transform 0.18s ease;
   max-width: 60vw;
-  white-space: nowrap;
+  width: max-content; /* wordpad2 fork: a long message wraps */
   overflow: hidden;
   text-overflow: ellipsis;
 }

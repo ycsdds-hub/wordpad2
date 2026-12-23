@@ -22,6 +22,7 @@ import { FREE_SOLAR_BRIDGE_KEY, freeSolarBridge } from '@genoffice/electron-util
 import { VERSION_TIMELINE_BRIDGE_KEY } from '@genoffice/electron-utils/version-timeline-channels'
 import { versionTimelineBridge } from '@genoffice/electron-utils/version-timeline-bridge'
 import { generateEditorBridge } from '@genoffice/electron-utils/generate-editor-bridge'
+import { sheetPictureBridge } from '@genoffice/electron-utils/sheet-picture-bridge' // wordpad2 fork
 import type { IpcRendererEvent } from 'electron'
 import type { ProjectApi } from '@genoffice/project-store'
 import { installDropOpenBridge } from '@genoffice/electron-utils/drop-open'
@@ -358,6 +359,8 @@ const api: SlidesApi = {
   readTableCalc: (slideIndex: number, sourceId: string) =>
     ipcRenderer.invoke('slides:read-table-calc', slideIndex, sourceId),
   setTableCalc: (op: SetTableCalcOp) => ipcRenderer.invoke('slides:set-table-calc', op),
+  readSheetPicture: (slideIndex: number, sourceId: string) =>
+    ipcRenderer.invoke('slides:read-sheet-picture', slideIndex, sourceId),
   tableStructure: (op: TableStructureIpcOp) => ipcRenderer.invoke('slides:table-structure', op),
   tableMerge: (op: TableMergeIpcOp) => ipcRenderer.invoke('slides:table-merge', op),
   setTableColWidth: (op: SetTableColWidthOp) =>
@@ -637,6 +640,8 @@ contextBridge.exposeInMainWorld(APP_CHOICE_BRIDGE_KEY, {
 })
 contextBridge.exposeInMainWorld(VERSION_TIMELINE_BRIDGE_KEY, versionTimelineBridge())
 contextBridge.exposeInMainWorld('aiOfficeGenerateEditor', generateEditorBridge())
+// wordpad2 fork: a spreadsheet in the document as a picture
+contextBridge.exposeInMainWorld('wordpad2SheetPicture', sheetPictureBridge())
 
 // open documents dragged from the OS onto this tab as a new shell tab
 installDropOpenBridge()
