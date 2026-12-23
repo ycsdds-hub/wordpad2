@@ -1,4 +1,4 @@
-# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-23)
+# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-24)
 
 새 세션은 이 파일부터 읽는다. 그다음 `HANDOFF.md`에서 **"다음에 바로 할 일"** 절만 읽는다.
 나머지 문서(`migration-plan.md`, `DESIGN.md`, `docs/`)는 필요한 절만 `grep -n '^#'`으로 찾아 읽는다. 통째로 읽지 않는다.
@@ -6,7 +6,7 @@
 ## 1. 맨 처음 할 일 (순서대로)
 
 1. 세션 제목을 `YYYY-MM-DD wordpad2 …`로 바꾼다 (`set_session_title`, 사용자 규칙).
-2. 메모리 `wordpad2-project`를 읽는다 (메모리 도구 `memory_read`). Obsidian은 `C:\Users\Chan\Desktop\obvault\A folder\Claude\2026-12-23 wordpad2 전체 정리 (여기부터 보기).md`를 본다.
+2. 메모리 `wordpad2-project`를 읽는다 (메모리 도구 `memory_read`). Obsidian은 `C:\Users\Chan\Desktop\obvault\A folder\Claude\2026-12-24 wordpad2 전체 정리 (여기부터 보기).md`를 본다.
 3. 저장소 상태를 확인한다: `git fetch -q && git status --short`, 그리고 브랜치마다 로컬과 원격이 같은지 본다.
 4. 할 일을 task list(`update_plan`)에 올리고 시작한다.
 
