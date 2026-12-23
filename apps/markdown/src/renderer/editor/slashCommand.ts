@@ -9,6 +9,7 @@ import { MERMAID_TEMPLATE } from './mermaid'
 import { WAVEDROM_TEMPLATE } from './wavedrom'
 import { insertFootnote } from './footnote'
 import { uiOp, type MdOp } from './ops'
+import { openCalc } from '../calc/openCalc' // wordpad2 fork
 
 export interface SlashItem {
   id: string
@@ -105,6 +106,16 @@ export function buildSlashItems(extra?: { insertImage?: () => void }): SlashItem
       labelKey: 'insertTable',
       keywords: ['grid'],
       run: slashOp({ op: 'insertTable', after: 'selection' }),
+    },
+    {
+      // wordpad2 fork: a table that calculates
+      id: 'calc',
+      labelKey: 'insertCalc',
+      keywords: ['spreadsheet', 'formula', 'sum', 'excel'],
+      run: (e, r) => {
+        clear(e, r)
+        openCalc()
+      },
     },
     {
       id: 'hr',

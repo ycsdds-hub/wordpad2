@@ -84,6 +84,9 @@ function walk(node: unknown, insideMarked: boolean): unknown {
   const out: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(obj)) {
     out[key] = key === 'content' ? walk(value, insideMarked) : value
+    // wordpad2 fork: a calculation table keeps its cells a second time here, withheld ones included
+    if (key === 'attrs' && value && typeof value === 'object' && 'calc' in value)
+      out[key] = { ...value, calc: null }
   }
   return out
 }

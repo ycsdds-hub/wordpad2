@@ -1,3 +1,4 @@
+import { openCalc } from '../calc/openCalc' // wordpad2 fork
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import type { Editor } from '@tiptap/core'
@@ -56,6 +57,7 @@ import {
   IconGraph,
   IconSpellcheck,
   IconTable,
+  IconCalcTable,
   IconTaskList,
   IconUndo,
   IconPalette,
@@ -939,6 +941,10 @@ export function Ribbon({
                 onClick={() => editor && uiOp(editor, { op: 'insertTable', after: 'selection' })}
               >
                 <IconTable size={ICON} />
+              </IconBtn>
+              {/* wordpad2 fork: a table that calculates */}
+              <IconBtn title={t('insertCalc')} disabled={off} onClick={openCalc}>
+                <IconCalcTable size={ICON} />
               </IconBtn>
               <IconBtn
                 title={t('insertImage')}

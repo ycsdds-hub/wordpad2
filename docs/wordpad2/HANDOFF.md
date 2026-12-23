@@ -34,6 +34,15 @@
 
 ## 다음에 바로 할 일 (12-23, 써 보기 단계)
 
+**계산표 1단계 (12-23 밤, `feat/paint`에만 있음. main 합치기와 앱 다시 설치는 사용자가 말할 때):** 사용자가 모든 편집기의 문서 안에 계산되는 표를 넣고 싶어 한다. 정한 순서는 ① 마크다운·원고(이번에 끝) ② 워드 ③ 파워포인트·HTML ④ 한글과 나머지이고 PDF는 뺀다. ②부터는 사용자가 시작하라고 할 때 한다.
+
+- **쓰는 법:** 리본의 표 단추 옆 "계산표"나 `/계산표` → 작은 엑셀 창 → "문서에 넣기". 표를 두 번 누르면(또는 표 안에 커서를 두고 단추를 누르면) 다시 열린다.
+- **파일 모양 (사용자가 12-23에 고름):** 계산된 값이 든 보통 표 바로 위에 `<!-- wp-calc {"v":1,"rows":[...]} -->` 한 줄. 따로 파일(`assets/`)을 두지 않아 .md만 옮기거나 스냅샷으로 되돌려도 수식이 따라간다. 칸은 `값` 또는 `[친 것, 보이는 글, 숫자 형식]`이다.
+- **본문 표를 직접 고치면 본문이 이긴다.** 고친 값은 창을 열 때 가져온다. 수식 칸을 고쳤거나 줄·칸 수가 바뀌면 그 수식은 값이 되고, 창이 어느 칸인지 알리며 "원래 계산표로 열기"를 내놓는다. 본문에서 값만 고치면 합계는 창을 열어 다시 넣을 때 바뀐다.
+- **옮기는 것은 글·값·숫자 형식까지다.** 글꼴·색·테두리·셀 합치기는 마크다운 표에 담을 수 없어 창에서 뺐다. 본문에서 준 굵게·정렬은 글이 그대로인 칸에 남는다. 최대 5,000칸.
+- **AI로는 표만 나간다.** 숨긴 줄에는 가린 칸의 원래 값도 들어 있어 `redactJson`이 뺀다.
+- **무게:** 계산 엔진 10.6MB(언어 묶음까지 앱이 약 16MB 커짐)는 창을 열 때만 불러온다. 문서 여는 시간은 그대로(6번씩 재서 평균 전 1.49초, 뒤 1.40초), 창은 처음에 1~2초.
+
 **지금 상태 (12-23):** 바탕화면 wordpad2(`C:\Users\Chan\Programs\wordpad2`)는 `feat/paint` `9aa0e3324`로 다시 설치되어 있다. **계획한 단계가 모두 들어간 최종 앱이다.** 설치 파일은 `apps/shell/release/wordpad2-Setup-*.exe`(git에는 없음). 들어 있는 것: 원고, 이름·로고, 2단계 그림 전부(2a~2e), 한글 조합 중 자동 저장, 장 이름 두 번 클릭·Tab 고침, 상용구·자동 고침, 맞춤법, 변경 추적, 글자 수·원고지, 원고 내보내기(Word·PDF·한글), Word 가져오기, 글 도구(대소문자·정렬·서식 복사·서식 코드), 쪽 수 맞추기, 모든 장 찾기·바꾸기와 바꾸기 묶음, 집중 모드(F11), 원고 도움말(F1), 한글 글꼴 메뉴·크기 칸, 글꼴 목록(윈도우 기본 + 사용자가 추가한 글꼴만, 모든 편집기와 draw.io), 한글의 줄 간격 칸과 글자 크기 목록. 12-23에 이 앱의 코드까지 모두 main에 합쳤다. **남은 요청은 없다.** 사용자가 말하는 문제나 새 기능부터 시작한다.
 
 **사용자 계획 (12-22 바뀜):** 단계 사이에는 써 보지 않고, 모든 단계가 끝난 최종 앱을 써 본다. 이제 그때다. 새 세션은 **사용자가 말한 문제를 먼저** 실제 원고 사본으로 재현해 고친다. 옛 wordpad 대신 쓸지는 사용자가 정한다.
@@ -141,6 +150,7 @@
   - 폴더 허가, 장 열기, 탭 제목 훅, 다시 켜기 기억(`userData/wordpad2-manuscript-session.json`), 그림 허가(`manuscriptImageRoots`)
 - `apps/markdown/src/main/manuscript-fs.ts`: 원고 폴더 안 경로만 허용, 원자적 쓰기, `renameRetrying`
 - `apps/markdown/src/renderer/manuscript/`: 원고 화면 전부. 목차 창, 스냅샷, 코르크보드, 그림판, 글쓰기 도구, 맞춤법, 변경 추적, 내보내기·가져오기, 글 도구, 모든 장 찾기, 집중 모드, 도움말, 문자열(ko·en)
+- `apps/markdown/src/renderer/calc/`: 계산표 창. `CalcWindow.tsx`·`calcEngine.ts`(Univer)·`calcSheet.ts`(자료와 판정)는 마크다운을 모른다. 다른 편집기에 넣을 때 이 셋을 옮겨 쓴다. 마크다운 연결은 `MarkdownCalc.tsx`와 `editor/calcTable.ts`
 - 원본 파일은 연결 몇 줄만 고쳤다. 고친 곳에는 모두 `wordpad2 fork` 주석이 있다 (`grep -rn "wordpad2 fork"`).
   - 주요 곳: `markdown-main.ts`, `App.tsx`, `Ribbon.tsx`, `localImage.ts`, 셸 `index.ts`·`tab-manager.ts`, `Onboarding.tsx`, `SettingsModal.tsx`, `product.ts`
 - 로고 원본: `apps/shell/build/brand/*.svg` → `node tools/gen-brand-assets.mjs`
@@ -160,6 +170,10 @@
 3. 앱을 닫고 `apps/shell/release/win-unpacked`를 `C:\Users\Chan\Programs\wordpad2`에 덮어쓴다.
 
 ## 겪은 함정 (다시 하지 않기)
+
+- 표의 마크다운 해석기(`Table.config.markdownTokenizer`)는 보통 표에 `undefined`를 돌려주고 marked에 맡긴다. 감쌀 때는 `lexer.blockTokens`로 직접 풀어야 한다.
+- Univer는 `Rendered` 단계 전에 친 글자를 잃는다. `Steady`는 그보다 3초쯤 늦으니 기다리지 않는다. 치던 수식을 읽으려면 `endEditingAsync` 뒤에 `onCalculationResultApplied`를 먼저 걸고 `executeCalculation`을 부른다.
+- 편집기가 화면에 붙을 때 `editor.view.dom`이 바뀐다. 거기에 바로 건 이벤트는 문서를 다시 연 뒤 듣지 않는다. `window`에 걸고 안쪽인지 본다.
 
 - 이어 붙이는 문자열 줄 끝에 `//` 주석을 달면 다음 줄의 `(`가 함수 호출로 읽힌다 (TS2349).
 - Windows에서 읽는 중인 파일 위로 rename하면 EPERM이 난다. 그래서 `renameRetrying`을 둔다.

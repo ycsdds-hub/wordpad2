@@ -1,0 +1,77 @@
+/* wordpad2 fork: the calculation table window */
+.wp-calc-backdrop {
+  --wp-calc-dim: rgb(0 0 0 / 35%);
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wp-calc-dim);
+}
+.wp-calc {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 94vw);
+  height: min(560px, 88vh);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.wp-calc-head,
+.wp-calc-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.wp-calc-title {
+  font-weight: 600;
+}
+.wp-calc-message {
+  flex: 1;
+  color: var(--text-muted);
+}
+.wp-calc-notice {
+  background: var(--accent-soft);
+}
+.wp-calc-notice span {
+  flex: 1;
+}
+.wp-calc-head button,
+.wp-calc-head select,
+.wp-calc-notice button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.wp-calc-head button:hover:not(:disabled),
+.wp-calc-notice button:hover {
+  background: var(--hover);
+}
+.wp-calc-head button:disabled {
+  opacity: 0.5;
+}
+.wp-calc-head .wp-calc-done,
+.wp-calc-head .wp-calc-done:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--brand-on-accent);
+}
+.wp-calc-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.wp-calc-holder {
+  position: absolute;
+  inset: 0;
+}

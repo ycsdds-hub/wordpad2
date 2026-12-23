@@ -1,6 +1,7 @@
 import type { AnyExtension } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Table, TableKit } from '@tiptap/extension-table'
+import { CalcTable, calcTokenizer, withCalcComment } from './calcTable' // wordpad2 fork
 import { OrderedList, TaskList } from '@tiptap/extension-list'
 import { LooseBulletList, LooseOrderedList, LooseTaskList } from './looseLists'
 import { CodeBlock } from '@tiptap/extension-code-block'
@@ -136,9 +137,14 @@ export function buildExtensions(options: BuildExtensionsOptions): AnyExtension[]
     // column widths are not expressible in GFM tables — no resizable columns;
     // the wrapper div gives wide tables a horizontal scrollbar
     TableKit.configure({ table: false }),
-    Table.extend({
-      markdownTokenizer: boundTable(Table.config.markdownTokenizer!),
-      renderMarkdown: (node, h, ctx) => withTableRendering(() => renderTable(node, h, ctx)),
+    // wordpad2 fork: a table may carry the formulas of a calculation table (계산표)
+    CalcTable.extend({
+      markdownTokenizer: calcTokenizer(boundTable(Table.config.markdownTokenizer!)),
+      renderMarkdown: (node, h, ctx) =>
+        withCalcComment(
+          node,
+          withTableRendering(() => renderTable(node, h, ctx)),
+        ),
     }).configure({
       resizable: false,
       renderWrapper: true,
