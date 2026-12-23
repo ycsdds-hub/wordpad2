@@ -2649,6 +2649,45 @@ const PATCHES = {
       },
     ],
   },
+  // wordpad2 fork: the line spacing box sat after the font size with no name and read as a zoom.
+  // In the one-row bar it moves beside the paragraph buttons, with its name where there is room;
+  // the two-row bar (828px is its widest, in English) keeps it, having no width to spare there.
+  'studio-wordpad2-line-spacing': {
+    file: /[\\/]rhwp-studio[\\/]src[\\/]ui[\\/]toolbar\.ts$/,
+    edits: [
+      {
+        find: '    this.setupLineSpacingDropdown();',
+        replace: [
+          '    this.setupLineSpacingDropdown();',
+          '    // wordpad2 fork: line spacing beside the paragraph buttons',
+          "    const spacing = this.lsSelect.closest<HTMLElement>('.sb-field');",
+          "    const grid = spacing?.closest<HTMLElement>('.sb-field-grid');",
+          "    const paragraph = container.querySelector<HTMLElement>('.sb-overflow-host');",
+          '    if (spacing && grid && paragraph) {',
+          "      const style = document.createElement('style');",
+          '      style.textContent = `',
+          '        #style-bar .sb-field-ribbon-group.ieum-ls-out { flex-basis: auto; width: auto; min-width: 0; }',
+          '        #style-bar .ieum-ls-out .sb-field-grid { width: auto; }',
+          '        #style-bar .sb-command-track > .sb-field { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border-right: 1px solid var(--ui-border); }',
+          '        #style-bar .sb-command-track > .sb-field .sb-ls-select { width: 62px; }',
+          '        #style-bar .sb-command-track > .sb-field .sb-field-label { display: none; white-space: nowrap; font-size: var(--font-size-sm); color: var(--color-text-secondary); }',
+          '        @media (min-width: 1080px) { #style-bar .sb-command-track > .sb-field .sb-field-label { display: inline; } }',
+          '        @media (min-width: 856px) and (max-width: 961px), (min-width: 1000px) { html[lang="ko"] #style-bar .sb-command-track > .sb-field .sb-field-label { display: inline; } }`;',
+          '      document.head.appendChild(style);',
+          "      const oneRow = window.matchMedia('(min-width: 828px)');",
+          '      const place = () => {',
+          '        if (oneRow.matches) paragraph.before(spacing);',
+          '        else grid.appendChild(spacing);',
+          "        grid.parentElement?.classList.toggle('ieum-ls-out', oneRow.matches);",
+          "        grid.style.gridTemplateColumns = oneRow.matches ? `88px ${document.documentElement.lang === 'en' ? 84 : 64}px 136px 86px` : '';",
+          '      };',
+          "      oneRow.addEventListener('change', place);",
+          '      place();',
+          '    }',
+        ].join('\n'),
+      },
+    ],
+  },
   // wordpad2 fork: the font menu opens on all fonts (its document tab showed only the
   // document's two 함초롬 fonts, which read as "the font cannot be changed"), and a typed size
   // applies when the box is left by a click in the text or Tab, not only on Enter
@@ -5021,6 +5060,7 @@ export const STUDIO_PATCHES = /** @type {const} */ ([
   'studio-wordpad2-caret-format-click', // wordpad2 fork
   'studio-wordpad2-caret-format-name', // wordpad2 fork
   'studio-wordpad2-font-ui', // wordpad2 fork
+  'studio-wordpad2-line-spacing', // wordpad2 fork
   'studio-wordpad2-free-fonts', // wordpad2 fork
   'studio-wordpad2-free-fonts-local', // wordpad2 fork
   'studio-wordpad2-free-fonts-dialog', // wordpad2 fork
