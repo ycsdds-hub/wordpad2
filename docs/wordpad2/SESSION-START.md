@@ -34,7 +34,7 @@
     cp -r /c/Users/Chan/Documents/wordpad "<scratchpad>/ms-copy"
     ```
   - 끝나면 원본 `wordpad.json`의 md5가 `409827d350994f7aab793cb40f35dee2` 그대로인지 확인한다. 사용자가 앱으로 원고를 쓰면 바뀔 수 있다. 다르면 고치거나 되돌리지 말고 알린다.
-- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 12-23까지의 고침은 모두 main에 있다. 지금 어디까지인지는 `git log --oneline origin/main..feat/paint`로 본다(비어 있으면 모두 합쳐진 것). 작업 브랜치는 **feat/paint** 그대로다.
+- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 12-24의 계산표 네 단계까지 모두 main에 있다. 지금 어디까지인지는 `git log --oneline origin/main..feat/paint`로 본다(비어 있으면 모두 합쳐진 것). 작업 브랜치는 **feat/paint** 그대로다.
 - 앱을 끌 때는 내가 띄운 pid만 끈다. 다시 설치하기 전에 사용자가 앱을 켜 두었는지 확인한다 (`Get-CimInstance Win32_Process -Filter "Name='wordpad2.exe'"`). 켜져 있으면 묻는다.
 - 역슬래시나 한글이 든 코드는 Write/Edit 도구로 쓴다. 바꿀 곳이 정확히 한 번 나올 때만 `node -e`의 `rep()`(한 번인지 검사)를 쓴다.
 - 커밋은 내가 바꾼 파일만 한다. stash·reset·남의 브랜치 바꾸기는 하지 않는다. 커밋 끝에 그 세션이 알려 주는 `Co-Authored-By` 줄을 붙인다.
