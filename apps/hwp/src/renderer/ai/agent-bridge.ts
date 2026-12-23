@@ -163,6 +163,8 @@ const METHODS = [
   'stopMacroRecording',
   'getMacroRecordingState',
   'installMacroMenu',
+  'installCalcTable', // wordpad2 fork
+  'saveCalcTable',
   'syncMacroSlots',
   'reserveMenuSpace',
 ] as const satisfies readonly (keyof AgentPluginSurface)[]

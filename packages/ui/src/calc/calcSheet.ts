@@ -139,3 +139,43 @@ export function withTextEdits(
   )
   return { sheet: { v: 1, rows }, lost }
 }
+
+/** a document's table: the text of each cell and the value kept beside it */
+export type CalcRows = { text: string; calc: string | null }[][]
+
+export interface OpenedCalc {
+  rows: CalcRows
+  sheet: CalcSheet
+  /** formulas that text typed over them replaced */
+  lost: string[]
+}
+
+export function readCalcRows(rows: CalcRows): OpenedCalc {
+  const lost: string[] = []
+  const sheet: CalcSheet = {
+    v: 1,
+    rows: rows.map((row, r) =>
+      row.map(({ text, calc }, c) => {
+        const kept = keptCell(calc, text)
+        if (kept.lost) lost.push(`${columnName(c)}${r + 1}`)
+        return kept.cell
+      }),
+    ),
+  }
+  return { rows, sheet, lost }
+}
+
+/** the table's new cells; `old` is the sheet it had, whose empty end it keeps */
+export function calcRowsOf(
+  sheet: CalcSheet,
+  old: CalcSheet | null,
+): { text: string; calc?: string }[][] {
+  const { height, width } = tableSize((old ?? sheet).rows, sheet)
+  return Array.from({ length: height }, (_, r) =>
+    Array.from({ length: width }, (_, c) => {
+      const cell = sheet.rows[r]?.[c] ?? ''
+      const calc = cellToKeep(cell)
+      return { text: shownText(cell).trim(), ...(calc ? { calc } : {}) }
+    }),
+  )
+}

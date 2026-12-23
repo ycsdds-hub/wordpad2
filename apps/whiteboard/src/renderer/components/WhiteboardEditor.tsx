@@ -120,6 +120,8 @@ import {
 } from '../export/pdf-import'
 import { renderPageToSvg, richTextPlain } from '../export/render-svg'
 import { t as tGlobal, useI18n } from '../i18n/locale'
+import { openTableCalc } from '../calc/WhiteboardCalc' // wordpad2 fork
+import { calcText } from '@genoffice/ui/calc'
 import { ContextMenu } from './ContextMenu'
 import { Minimap } from './Minimap'
 import { SearchBar } from './SearchBar'
@@ -181,6 +183,7 @@ import {
   StickerToolIcon,
   StickyIcon,
   StraightRouteIcon,
+  CalcTableIcon,
   TableIcon,
   TemplateIcon,
   TextBgIcon,
@@ -882,6 +885,7 @@ export function WhiteboardEditor({
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('.wp-calc')) return // wordpad2 fork
       const activeEl = document.activeElement as HTMLElement | null
       const typing = isTypingTarget(activeEl)
 
@@ -1256,6 +1260,7 @@ export function WhiteboardEditor({
   const startInlineEdit = useCallback(
     (obj: BoardObject, clickClient?: Point) => {
       if (isObjectLocked(obj)) return
+      if (obj.kind === 'table' && obj.wpCalc) return openTableCalc(obj.id) // wordpad2 fork
       if (obj.kind === 'table') {
         const tp = obj.props as unknown as TableProps
         const rows = tp.rowIds?.length || 1
@@ -3161,6 +3166,22 @@ export function WhiteboardEditor({
               onClick={handleAddTable}
             >
               <TableIcon size={20} />
+            </button>
+            {/* wordpad2 fork */}
+            <button
+              type="button"
+              className="wb-tool-btn"
+              aria-label={calcText(lang, 'insertCalc')}
+              data-tip={calcText(lang, 'insertCalc')}
+              onClick={() =>
+                openTableCalc(
+                  selectedObj?.kind === 'table' && !isObjectLocked(selectedObj)
+                    ? selectedObj.id
+                    : null,
+                )
+              }
+            >
+              <CalcTableIcon size={20} />
             </button>
             <button
               type="button"

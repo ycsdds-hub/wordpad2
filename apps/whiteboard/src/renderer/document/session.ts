@@ -23,6 +23,7 @@ import {
   type PageBackground,
   type PageFormat,
   type Point,
+  type TableProps,
   type TemplateApplyResult,
   type WhiteboardArchiveHandle,
 } from '@genoffice/whiteboard-engine'
@@ -35,6 +36,7 @@ import type {
 import {
   renderPageToSvg,
   renderSvgToPngBytes,
+  richTextPlain,
   uint8ToBase64,
   uint8ToDataUrl,
 } from '../export/render-svg'
@@ -673,6 +675,64 @@ export class WhiteboardSession implements WhiteboardAiHost {
     },
   ): boolean {
     return this.updateObject(id, { tablePatch })
+  }
+
+  /**
+   * wordpad2 fork: puts a calculation table (계산표) on the page, or its new cells into the table
+   * `id`, in one undo step. The formulas stay beside the table's props as `wpCalc`, by cell key;
+   * the engine keeps what it does not know on an object.
+   */
+  setTableCalc(id: string | null, rows: { text: string; calc?: string }[][]): boolean {
+    const size = { rows: rows.length, cols: rows[0]?.length ?? 0 }
+    const old = id === null ? undefined : this.doc.objects.find((o) => o.id === id)
+    if (id !== null && old?.kind !== 'table') return false
+    const props = old?.props as unknown as TableProps | undefined
+    const op = props
+      ? {
+          op: 'update',
+          id,
+          // the rows and columns stay as large as they were
+          width: (old!.width / props.colIds.length) * size.cols,
+          height: (old!.height / props.rowIds.length) * size.rows,
+          tablePatch: {
+            ...size,
+            cells: rows.flatMap((row, r) =>
+              row.flatMap(({ text }, c) => {
+                const now = props.cells[`${props.rowIds[r]}:${props.colIds[c]}`]
+                return richTextPlain(now).trim() === text ? [] : [{ row: r, col: c, text }]
+              }),
+            ),
+          },
+        }
+      : {
+          op: 'add',
+          kind: 'table',
+          width: 130 * size.cols,
+          height: 58 * size.rows,
+          ...size,
+          headerRow: true,
+          fontSize: 15,
+          data: rows.map((row) => row.map((cell) => cell.text)),
+        }
+    const res = planBoardEdit(this.doc, [op], {
+      defaultPageId: this.activePageId,
+      mode: 'all_or_nothing',
+    })
+    if (!res.ok) return false
+    const made = id ?? res.created[0]
+    const nextDoc = structuredClone(res.doc)
+    const table = nextDoc.objects.find((o) => o.id === made)
+    if (!table) return false
+    const { rowIds, colIds } = table.props as unknown as TableProps
+    const kept = rows.flatMap((row, r) =>
+      row.flatMap(({ calc }, c) => (calc ? [[`${rowIds[r]}:${colIds[c]}`, calc]] : [])),
+    )
+    if (kept.length) table.wpCalc = Object.fromEntries(kept)
+    else delete table.wpCalc
+    if (JSON.stringify(nextDoc) === JSON.stringify(this.doc)) return true
+    this.commitDocument(nextDoc)
+    this.setSelection([table.id])
+    return true
   }
 
   /** Toggles or sets `locked` extra metadata on the given object IDs in a single undo step. */

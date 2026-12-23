@@ -91,6 +91,13 @@ export const TableIcon = makeIcon(
     <path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15M15 4.5v15" />
   </>,
 )
+/** wordpad2 fork: a table that calculates */
+export const CalcTableIcon = makeIcon(
+  <>
+    <path d="M9.5 19.5H5a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5h14A1.5 1.5 0 0 1 20.5 6v4.5" />
+    <path d="M3.5 9.5h17M9.5 4.5v15M20 13h-6.5l3.2 3.3-3.2 3.3H20" />
+  </>,
+)
 export const StickerToolIcon = makeIcon(
   <path d="M12 3.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" />,
 )

@@ -134,6 +134,7 @@ import {
   installMacroMenu,
   installWorkpaneMenu,
 } from './workpane-menu.mjs'
+import { installCalcTable, readCalcTable, writeCalcTable } from './calc-table.mjs' // wordpad2 fork
 import { validateMacroSyntax } from './macro-interpreter.mjs'
 import { executeMacroTransaction } from './macro-host.mjs'
 import {
@@ -15700,6 +15701,27 @@ export const agentPlugin = {
 
       /** Register the editor's Tool menu entries for macro recording and management. */
       installMacroMenu: guarded((labels) => installMacroMenu(host, labels)),
+
+      /** wordpad2 fork: the calculation table (계산표), see calc-table.mjs. */
+      installCalcTable: guarded((label) => installCalcTable(host, label)),
+
+      /** Writes the sheet's cells. A table that changed since it was read (`source`) stays as it is. */
+      saveCalcTable: guarded(({ table, at, rows, source }) =>
+        change(
+          'calc-table',
+          (doc) => {
+            const now = table && readCalcTable(doc, table)
+            if (table && JSON.stringify(now) !== source)
+              throw fail('CHANGED', 'the table changed behind the window')
+            const changed = (r, c) => {
+              const { same, text, calc } = rows[r][c]
+              return now?.[r]?.[c] ? !same : text !== '' || calc !== undefined
+            }
+            return { ok: true, table: writeCalcTable(doc, { table, at, rows, changed }) }
+          },
+          { foreign: true },
+        ),
+      ),
 
       /** Validate macro script syntax without opening a transaction or mutating the document. */
       validateMacro: guarded((source) => {

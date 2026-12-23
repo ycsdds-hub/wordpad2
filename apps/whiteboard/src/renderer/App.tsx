@@ -42,6 +42,7 @@ import type {
   WhiteboardHandoff,
 } from '../shared/ipc'
 import { WhiteboardAiDock, useWhiteboardAiOpen } from './ai/AiDock'
+import { WhiteboardCalc } from './calc/WhiteboardCalc' // wordpad2 fork
 import { WhiteboardEditor, type WhiteboardEditorMenuAction } from './components/WhiteboardEditor'
 import { WhiteboardPrintDialog } from './PrintDialog'
 import { WhiteboardSession } from './document/session'
@@ -587,6 +588,8 @@ export default function App(): ReactElement {
         }}
         onClose={() => setTimelineOpen(false)}
       />
+      {/* wordpad2 fork */}
+      <WhiteboardCalc session={session} onFailed={showToast} />
       {printDialogOpen && (
         <WhiteboardPrintDialog
           api={window.whiteboardApi}

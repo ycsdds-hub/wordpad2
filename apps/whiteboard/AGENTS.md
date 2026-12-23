@@ -20,6 +20,7 @@
   - `ai/`: `@genoffice/ui` 공용 AI 패널(`useAiSendGate`, `AiChangesCard`, `AiModelPicker`, `aiVisible`, `AiQuestionCard`, `AiNextSteps`, `AiQualityBadge`), AI 턴 직후 정적 품질 점검(`whiteboard-qc.ts`), `<whiteboard_page>` 텍스트 표 + 비전 지원 모델일 때 밝은 PNG 자동 첨부(미지원 모델은 조용히 텍스트 전용 폴백), 6개 도구(`read_board`, `edit_board`, `apply_template`, `search_images`, `insert_image`, `generate_image`) + `ask_questions`, 도구 1회 호출 = 실행 취소 1단계(all-or-nothing) + 비파괴 강조 표시.
   - `timeline/whiteboard-timeline-adapter.ts`·`tweaks/`: 영구 버전 타임라인(`commitDocument` 단일 실행 취소 복원·SVG 미리보기)과 AI 없이 동작하는 스타일 미세 조정 패널(`WhiteboardTweaksPanel`, AI 끄기 상태에서도 사용 가능).
   - `i18n/`: 22개 언어(`app/`·`ai/` 각 22개 파일).
+- **계산표(wordpad2 포크, `src/renderer/calc/`).** 표는 보통 표이고 수식은 개체의 `wpCalc`(`"r1:c1"` → `[친 것, 보이는 글, 형식]`)에 둔다. 엔진은 개체의 모르는 항목은 보존하지만 표 `props`의 모르는 항목은 표를 고칠 때 버리므로 `props`에 넣지 않는다. 넣기는 `WhiteboardSession.setTableCalc` 하나로 되돌리기 한 단계다.
 
 ## 맡지 않는 것 (경계)
 

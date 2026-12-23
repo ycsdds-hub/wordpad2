@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcRowsOf, readCalcRows } from '../src/renderer/calc/calcRows'
+import { calcRowsOf, readCalcRows } from '@genoffice/ui/calc-sheet'
 
 const SUM = JSON.stringify(['=SUM(A1:A2)', '3,500', '#,##0'])
 

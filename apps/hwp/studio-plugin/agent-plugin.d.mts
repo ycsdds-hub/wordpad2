@@ -35,6 +35,7 @@ import type {
   MacroMenuLabels,
   WorkpaneMenuLabels,
 } from './workpane-menu.mjs'
+import type { CalcSave } from './calc-table.mjs' // wordpad2 fork
 import type { MacroValidateSyntaxResult } from './macro-interpreter.mjs'
 import type { MacroHostOptions, MacroHostResult } from './macro-host.mjs'
 import type { MacroRecorderStateSnapshot, MacroRecorderStopResult } from './macro-recorder.mjs'
@@ -2636,6 +2637,9 @@ export interface AgentPluginSurface {
   getMacroRecordingState(): MacroRecorderStateSnapshot
   /** register Tool menu items for macro recording and management */
   installMacroMenu(labels: MacroMenuLabels): { ok: boolean }
+  /** wordpad2 fork */
+  installCalcTable(label: string): { ok: boolean }
+  saveCalcTable(request: CalcSave): { ok: boolean }
   /** sync occupied macro slots (1..11) so unassigned Alt shortcuts pass through */
   syncMacroSlots(slots: readonly number[]): { ok: true; slots: number[] }
   /**

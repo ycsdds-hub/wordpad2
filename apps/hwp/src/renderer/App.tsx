@@ -47,6 +47,7 @@ import {
   type MacroCommandDetail,
   type MacroRecordingEventDetail,
 } from '../../studio-plugin/workpane-menu.mjs'
+import { HwpCalc } from './calc/HwpCalc' // wordpad2 fork
 import blankHwpUrl from './assets/blank.hwp?url'
 import { bibliographyMenuLabelsFor, translateBiblio } from './i18n/biblio'
 import { t as translateNow, useI18n, type StringKey } from './i18n/locale'
@@ -1912,7 +1913,7 @@ export default function App() {
     }
     const onKey = (event: KeyboardEvent): void => {
       // the preview owns the screen (and its own F5/ Esc handling)
-      if (previewRef.current) return
+      if (previewRef.current || document.querySelector('.wp-calc')) return // wordpad2 fork
       const action = hwpPresentationKeyOf(event, presentingRef.current)
       if (!action) return
       event.preventDefault()
@@ -2093,6 +2094,7 @@ export default function App() {
     }
     const onWorkpaneKeyDown = (event: KeyboardEvent): void => {
       if (presentingRef.current || previewRef.current) return
+      if (document.querySelector('.wp-calc')) return // wordpad2 fork
       if (!isWorkpaneFindShortcut(event)) return
       event.preventDefault()
       event.stopPropagation()
@@ -2512,6 +2514,14 @@ export default function App() {
         />
       )}
       {staleModal && <StalenessModal lang={lang} state={staleModal} dismissLabel={t('dismiss')} />}
+      {/* wordpad2 fork */}
+      <HwpCalc
+        frame={phase === 'ready' ? (editorRef.current?.element.contentWindow ?? null) : null}
+        bridge={pluginBridge}
+        lang={lang}
+        cancelText={t('memoCancel')}
+        onFailed={(text) => setNotice({ tone: 'error', text })}
+      />
       {macroManagerOpen && (
         <MacroManagerModal
           macros={macros}

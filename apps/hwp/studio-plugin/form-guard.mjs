@@ -2,6 +2,8 @@
  * Text and position reads shared by the existing AI guard and the local review.
  * Only the former returns snippets. The latter can also see empty answer slots.
  */
+import { isCalcField } from './calc-table.mjs' // wordpad2 fork
+
 const PLACEHOLDERS = [
   ['○○', /[○◯〇]{2,}/gu],
   ['□□', /□{2,}/gu],
@@ -372,6 +374,8 @@ export function formFieldsOf(doc) {
   // a memo is neither: it never takes an answer and never shifts the numbers
   return JSON.parse(doc.getFieldList()).filter(
     (field) =>
-      field.fieldType !== 'memo' && (field.cellField === true || field.fieldType === 'clickhere'),
+      field.fieldType !== 'memo' &&
+      !isCalcField(field) && // wordpad2 fork: a calculation table's value is no answer either
+      (field.cellField === true || field.fieldType === 'clickhere'),
   )
 }

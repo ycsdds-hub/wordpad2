@@ -7,7 +7,7 @@ import { batched } from '../history-batch'
 import { useI18n } from '../i18n/locale'
 import { insertTable } from '../insert-actions'
 import { enqueueCellWrite } from '../table-actions'
-import { calcRowsOf, readCalcRows, type OpenedCalc } from './calcRows'
+import { calcRowsOf, readCalcRows, type OpenedCalc } from '@genoffice/ui/calc-sheet'
 
 /** the insert dialog's own limit */
 const MAX_SIDE = 75
