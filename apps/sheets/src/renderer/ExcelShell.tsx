@@ -27,6 +27,7 @@ import {
   type AiComposerDocs,
   type AiInlineQuestions,
 } from '@genoffice/ui'
+import { ADD_FONTS_VALUE, addFontsText, openFontSettings } from '@genoffice/ui' // wordpad2 fork
 
 import {
   BorderAllIcon,
@@ -3732,6 +3733,7 @@ export function Ribbon({
     ...fontGroups.common.map((family) => familyOption(family, -1)),
     ...fontGroups.hangul.map(familyOption),
     ...fontGroups.system.map(familyOption),
+    { value: ADD_FONTS_VALUE, label: addFontsText(lang, 'menu'), sep: true },
   ]
   const sizeOptions = fontSizes.includes(echoSize)
     ? fontSizes
@@ -3879,7 +3881,9 @@ export function Ribbon({
                   fontInfo,
                 )
               }
-              onPick={(value) => onCommand(`font-family:${value}`)}
+              onPick={(value) =>
+                value === ADD_FONTS_VALUE ? openFontSettings() : onCommand(`font-family:${value}`)
+              }
               commit={(text) => onCommand(`font-family:${text}`)}
             />
             <EditableMenuSelect

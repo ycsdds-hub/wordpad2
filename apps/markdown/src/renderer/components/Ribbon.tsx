@@ -16,6 +16,7 @@ import {
   type PrintPrinterInfo,
   type QuickPrintPrefStore,
 } from '@genoffice/ui'
+import { ADD_FONTS_VALUE, addFontsText, openFontSettings } from '@genoffice/ui' // wordpad2 fork
 import { useI18n } from '../i18n/locale'
 import { manuscriptText } from '../manuscript/strings' // wordpad2 fork
 import { IconBook } from '../../../../docs/src/renderer/components/icons' // wordpad2 fork
@@ -306,6 +307,7 @@ function EditorFontPicker({
   const options = [
     { value: DEFAULT_FONT, label: t('editorFontDefault') },
     ...choices.map(fontOption),
+    { value: ADD_FONTS_VALUE, label: addFontsText(lang, 'menu') },
   ]
   return (
     <Dropdown
@@ -315,7 +317,11 @@ function EditorFontPicker({
       ariaLabel={t('editorFontTitle')}
       tip={t('editorFontTitle')}
       disabled={disabled}
-      onPick={(value) => onPick(value === DEFAULT_FONT ? null : value)}
+      onPick={(value) =>
+        value === ADD_FONTS_VALUE
+          ? openFontSettings()
+          : onPick(value === DEFAULT_FONT ? null : value)
+      }
     />
   )
 }

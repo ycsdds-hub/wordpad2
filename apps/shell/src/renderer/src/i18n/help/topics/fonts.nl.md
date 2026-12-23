@@ -4,18 +4,14 @@
 
 De lettertypebesturing vind je op het tabblad Start van elke editor.
 
-De lettertypekiezer van elke editor voegt samen: lokaal geïnstalleerde lettertypen + gangbare kandidaten van het platform (de gebruikelijke Windows- en macOS-families, westerse en CJK, inclusief de gelokaliseerde namen die CJK-lettertypen op hun eigen systeem melden). Kan het systeem lokale lettertypen opsommen, dan wordt de lijst gegroepeerd op basis van wat er werkelijk bestaat; anders valt hij terug op de volledige kandidatenlijst.
+De lijsten tonen de lettertypen van het systeem en die u hebt toegevoegd in **Instellingen → Lettertypen**. **Meer lettertypen…** onder aan het lettertypemenu opent die pagina.
 
-Elk lettertype in de lijst is op deze pc geïnstalleerd of wordt met de app meegeleverd. Er wordt niets gedownload.
+## Meer lettertypen
 
-## Een lettertypebestand installeren (Slides)
-
-- Onderaan de lettertypenlijst van Slides voegt **Lettertypebestand installeren…** lettertypebestanden toe die je al hebt: .ttf, .otf, .ttc of .otc.
-- De bestanden worden gekopieerd naar de eigen lettertypemap van de app. Ze werken alleen in deze app; er wordt niets in het systeem geïnstalleerd. Geopende presentaties worden opnieuw opgemaakt met het nieuwe lettertype.
-- Bevatten de bestanden één lettertypefamilie, dan wordt die meteen toegepast op wat je hebt geselecteerd.
-- Een lettertype dat je zo installeert, verschijnt niet in de lijst. Wil je het later gebruiken, typ dan de naam in het lettertypevak.
-- Meerdere gewichten van één familie kunnen naast elkaar worden geïnstalleerd.
-- De app heeft geen opdracht om een zo geïnstalleerd lettertype te verwijderen.
+- **Lettertypen op deze pc**: Vink een lettertype aan om het in de lijsten te zetten, vink het uit om het eruit te halen. Het lettertype blijft geïnstalleerd.
+- **Gratis lettertypen downloaden**: Gedownload van Google Fonts en geïnstalleerd voor uw account. Alle met een vrije licentie (SIL OFL).
+- **Lettertypebestanden toevoegen…** Installeert uw eigen lettertypebestanden. Controleer de gebruiksvoorwaarden bij de maker.
+- Geïnstalleerd. Het verschijnt in de lijsten nadat u het programma opnieuw start.
 
 ## Lettertypen die een document nodig heeft maar die je niet hebt
 

@@ -188,11 +188,11 @@ describe('each bundled face resolves to its own file', () => {
 })
 
 describe('the slides font picker', () => {
-  it('lists every bundled family even when the OS enumeration does not report it', () => {
+  // wordpad2 fork: the bundled families are not offered unasked (Settings > Fonts adds fonts)
+  it('lists the candidates this PC has and no bundled family', () => {
     const { builtin } = pickerFontSections(BUILTIN_FONT_FAMILIES, ['Arial', 'Malgun Gothic'])
-    for (const family of TEMPLATE_FONT_FAMILY_NAMES) expect(builtin).toContain(family)
+    for (const family of TEMPLATE_FONT_FAMILY_NAMES) expect(builtin).not.toContain(family)
     expect(builtin).toContain('Arial')
-    // still a real gate: an absent non-bundled candidate stays hidden
     expect(builtin).not.toContain('Garamond')
   })
 })

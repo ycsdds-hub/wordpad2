@@ -4,18 +4,14 @@
 
 Yazı tipi denetimleri her düzenleyicinin Giriş sekmesinde bulunur.
 
-Her düzenleyicinin yazı tipi seçicisi şunları birleştirir: bu bilgisayarda kurulu yazı tipleri + platformda yaygın olan adaylar (Windows ve macOS’un olağan aileleri, Batı ve CJK, CJK yazı tiplerinin kendi sistemlerinde bildirdiği yerelleştirilmiş adlar dahil). Sistem yerel yazı tiplerini listeleyebiliyorsa liste gerçekten var olanlara göre gruplanır; listeleyemiyorsa tüm aday listesine döner.
+Listelerde sistemin yazı tipleri ve **Ayarlar → Yazı tipleri** bölümünde eklediğiniz yazı tipleri görünür. Yazı tipi menüsünün en altındaki **Daha fazla yazı tipi…** bu sayfayı açar.
 
-Listedeki her yazı tipi ya bu bilgisayarda kuruludur ya da uygulamayla birlikte gelir. Hiçbir şey indirilmez.
+## Daha fazla yazı tipi
 
-## Yazı tipi dosyası kurma (Slides)
-
-- Slides yazı tipi listesinin altındaki **Yazı tipi dosyası kur…** elinizdeki yazı tipi dosyalarını ekler: .ttf, .otf, .ttc veya .otc.
-- Dosyalar uygulamanın kendi yazı tipi klasörüne kopyalanır. Yalnızca bu uygulamada çalışırlar; sisteme hiçbir şey kurulmaz. Açık sunumlar yeni yazı tipiyle yeniden düzenlenir.
-- Dosyalar tek bir yazı tipi ailesi içeriyorsa bu aile seçili olan içeriğe hemen uygulanır.
-- Bu yolla kurulan yazı tipi listede görünmez. Sonradan kullanmak için adını yazı tipi kutusuna yazın.
-- Bir ailenin birkaç kalınlığı yan yana kurulabilir.
-- Uygulamada bu yolla kurulan bir yazı tipini kaldırma komutu yoktur.
+- **Bu bilgisayarda yüklü yazı tipleri**: Yazı tipini listelere eklemek için işaretleyin, çıkarmak için işareti kaldırın. Yazı tipinin kendisi yüklü kalır.
+- **Ücretsiz yazı tipi indir**: Google Fonts’tan indirilir ve hesabınız için yüklenir. Tümü özgür lisanslıdır (SIL OFL).
+- **Yazı tipi dosyası ekle…** Sizdeki yazı tipi dosyalarını yükler. Kullanım koşullarını yazı tipinin yapımcısından öğrenin.
+- Yüklendi. Program yeniden başlatılınca listelerde görünür.
 
 ## Belgenin ihtiyaç duyduğu ama sizde olmayan yazı tipleri
 

@@ -4,18 +4,14 @@
 
 Los controles de fuente están en la pestaña Inicio de cada editor.
 
-El selector de fuentes de cada editor combina: fuentes instaladas en el equipo + los candidatos habituales de la plataforma (las familias habituales de Windows y macOS, tanto latinas como de Asia oriental, incluidos los nombres localizados que las fuentes de Asia oriental declaran en su sistema de origen). Cuando el sistema puede enumerar las fuentes locales, la lista se agrupa por lo que existe realmente; si no, degrada a la lista completa de candidatos.
+Las listas muestran las fuentes del sistema y las añadidas en **Ajustes → Fuentes**. **Más fuentes…**, al final del menú de fuentes, abre esa página.
 
-Todas las fuentes de la lista están instaladas en este PC o vienen con la aplicación. No se descarga nada.
+## Más fuentes
 
-## Instalar un archivo de fuente (Slides)
-
-- Al final de la lista de fuentes de Slides, **Instalar archivo de fuente…** añade archivos de fuente que ya tiene: .ttf, .otf, .ttc u .otc.
-- Los archivos se copian en la carpeta de fuentes propia de la aplicación. Solo funcionan en esta aplicación; no se instala nada en el sistema. Las presentaciones abiertas se vuelven a componer con la nueva fuente.
-- Cuando los archivos contienen una sola familia de fuentes, se aplica de inmediato a lo que tenga seleccionado.
-- Una fuente instalada así no aparece en la lista. Para usarla más adelante, escriba su nombre en el cuadro de fuente.
-- Se pueden instalar a la vez varios grosores de una misma familia.
-- La aplicación no tiene ningún comando para quitar una fuente instalada así.
+- **Fuentes instaladas en este PC**: Marque una fuente para que aparezca en las listas y desmárquela para quitarla. La fuente sigue instalada.
+- **Descargar fuentes gratuitas**: Se descargan de Google Fonts y se instalan para su cuenta. Todas con licencia libre (SIL OFL).
+- **Añadir archivos de fuente…** Instala archivos de fuente propios. Consulte las condiciones de uso con su creador.
+- Instalada. Aparecerá en las listas al reiniciar el programa.
 
 ## Fuentes que un documento necesita pero usted no tiene
 

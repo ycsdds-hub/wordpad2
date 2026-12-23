@@ -131,24 +131,16 @@ describe('shared font list', () => {
   const korean = TEMPLATE_FONTS.filter((f) => f.script === 'korean').map((f) => f.family)
   const latin = TEMPLATE_FONTS.filter((f) => f.script === 'latin').map((f) => f.family)
 
-  it('offers the Korean template families in the Korean group', () => {
+  it('knows the Korean template families as Korean', () => {
     for (const family of korean) expect(KOREAN_FAMILIES).toContain(family)
   })
 
-  it('offers the Latin title families in the Latin group', () => {
-    const en = fontFamiliesFor('en')
-    const firstJapanese = en.indexOf(JAPANESE_FAMILIES[0]!)
-    for (const family of latin) {
-      expect(KOREAN_FAMILIES).not.toContain(family)
-      expect(en.indexOf(family), family).toBeGreaterThanOrEqual(0)
-      expect(en.indexOf(family), family).toBeLessThan(firstJapanese)
-    }
-  })
-
-  it('offers every template family to every UI language without duplicates', () => {
+  // wordpad2 fork: they show in the templates; the lists offer only fonts of the system
+  it('does not offer the template families unasked', () => {
+    for (const family of latin) expect(KOREAN_FAMILIES).not.toContain(family)
     for (const family of TEMPLATE_FONT_FAMILY_NAMES) {
-      expect(BUILTIN_FONT_FAMILIES).toContain(family)
-      expect(fontFamiliesFor('ko')).toContain(family)
+      expect(BUILTIN_FONT_FAMILIES).not.toContain(family)
+      expect(fontFamiliesFor('ko')).not.toContain(family)
     }
     expect(new Set(BUILTIN_FONT_FAMILIES).size).toBe(BUILTIN_FONT_FAMILIES.length)
   })

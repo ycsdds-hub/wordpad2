@@ -43,7 +43,8 @@ describe('projectFolderBridge', () => {
     const { ipc } = fakeIpc()
     const bridge = projectFolderBridge(ipc as unknown as ProjectFolderBridgeIpc)
     const expected = [...Object.keys(PROJECT_FOLDER_CHANNELS), ...EVENT_METHODS].sort()
-    expect(Object.keys(bridge).sort()).toEqual(expected)
+    // wordpad2 fork: openFontSettings rides on this bridge
+    expect(Object.keys(bridge).sort()).toEqual([...expected, 'openFontSettings'].sort())
     for (const name of expected) {
       expect(typeof bridge[name as keyof ProjectFolderApi], name).toBe('function')
     }

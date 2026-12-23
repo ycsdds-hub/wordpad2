@@ -21,7 +21,14 @@ export type ProjectFolderBridgeIpc = Pick<IpcRenderer, 'invoke' | 'on' | 'remove
 
 type RequestMethod = keyof typeof PROJECT_FOLDER_CHANNELS
 
-export function projectFolderBridge(ipc: ProjectFolderBridgeIpc): ProjectFolderApi {
+/** wordpad2 fork: opens Settings > Fonts; here because every editor's preload has this bridge */
+export interface FontSettingsBridge {
+  openFontSettings(): Promise<void>
+}
+
+export function projectFolderBridge(
+  ipc: ProjectFolderBridgeIpc,
+): ProjectFolderApi & FontSettingsBridge {
   // how many listeners each event has in this page; main hears about the first and the last
   const listeners = new Map<ProjectFolderEventMethod, number>()
 
@@ -56,6 +63,7 @@ export function projectFolderBridge(ipc: ProjectFolderBridgeIpc): ProjectFolderA
   }
 
   return {
+    openFontSettings: () => ipc.invoke('fonts:open-settings'),
     ...(requests as unknown as Omit<ProjectFolderApi, ProjectFolderEventMethod>),
     onChatMessageAppended: (listener) => subscribe('onChatMessageAppended', listener),
     onOpenChat: (listener) => subscribe('onOpenChat', listener),

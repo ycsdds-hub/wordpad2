@@ -210,6 +210,7 @@ describe('Settings → Editors and AI: which sections show', () => {
       'AI',
       'Skills',
       'General',
+      'Fonts',
       'Editors and AI',
       'Integrations',
       'About',
@@ -219,7 +220,7 @@ describe('Settings → Editors and AI: which sections show', () => {
 
   it('hides account, AI and skills while AI is off and opens on General', async () => {
     await open(fakeChoice({ aiFeatures: false }))
-    expect(navLabels()).toEqual(['General', 'Editors and AI', 'Integrations', 'About'])
+    expect(navLabels()).toEqual(['General', 'Fonts', 'Editors and AI', 'Integrations', 'About'])
     expect(activeNav()).toBe('General')
     await click(navButton('Editors and AI'))
     expect(activeNav()).toBe('Editors and AI')

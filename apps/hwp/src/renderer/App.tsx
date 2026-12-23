@@ -3,6 +3,7 @@ import { createEditor } from '@rhwp/editor'
 import type { ChromeVisibility, RhwpEditor } from '@rhwp/editor'
 import type { Params } from '@genoffice/i18n'
 import { IconClose } from '@genoffice/ui/icons'
+import { addFontsText, openFontSettings } from '@genoffice/ui' // wordpad2 fork
 import { DocumentPasswordDialog, documentPasswordText } from '@genoffice/ui'
 import type { DocumentPasswordStatus } from '@genoffice/electron-utils/document-password'
 import '@genoffice/ui/image-dialogs.css'
@@ -263,6 +264,12 @@ function bytesOfBase64(text: string): Uint8Array {
 export default function App() {
   const [recoverLateOpen, setRecoverLateOpen] = useState(false)
   const { t, lang } = useI18n()
+  // wordpad2 fork: the studio's font menu reads this (studio-plugin/pc-fonts.mjs moreFontsButton)
+  useEffect(() => {
+    Object.assign(window, {
+      ieumMoreFonts: { label: addFontsText(lang, 'menu'), open: openFontSettings },
+    })
+  }, [lang])
   const appRef = useRef<HTMLDivElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<RhwpEditor | null>(null)

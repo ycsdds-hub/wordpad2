@@ -32,27 +32,27 @@ const LATIN = [
   'Segoe UI',
   'Courier New',
   'Impact',
-  // faces bundled with the design templates (./template-fonts.ts)
-  'Bebas Neue',
-  'Space Grotesk',
-  'Playfair Display',
-  'Archivo Black',
-  'Archivo',
-  'IBM Plex Mono',
-  'Geist Mono',
-  'Source Serif 4',
-  'Poppins',
 ]
 
-export const BUILTIN_FONT_FAMILIES: readonly string[] = [
+// wordpad2 fork: only fonts that come with the system are offered unasked. The others are
+// added in Settings > Fonts, and then reach the lists as fonts of this PC.
+const NOT_OF_THE_SYSTEM = /^(?:Noto |Pretendard|Black Han Sans$|Do Hyeon$|Gowun )/
+const ofTheSystem = (families: readonly string[]): readonly string[] =>
+  families.filter((family) => !NOT_OF_THE_SYSTEM.test(family))
+
+export const BUILTIN_FONT_FAMILIES: readonly string[] = ofTheSystem([
   ...LATIN,
   ...SIMPLIFIED_CJK_FAMILIES,
   ...JAPANESE_FAMILIES,
   ...KOREAN_FAMILIES,
   ...TRADITIONAL_CJK_FAMILIES,
-]
+])
 
 export function fontFamiliesFor(lang: Lang): readonly string[] {
+  return ofTheSystem(candidatesFor(lang))
+}
+
+function candidatesFor(lang: Lang): readonly string[] {
   switch (lang) {
     case 'zh':
       return [

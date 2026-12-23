@@ -473,7 +473,10 @@ let offeredLoad = null
 
 /** Like font-metrics' norm: NFKC, lower case, no spaces, hyphens or underscores. */
 export function fontKey(name) {
-  return String(name ?? '').normalize('NFKC').toLowerCase().replace(/[\s\-_]/g, '')
+  return String(name ?? '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\-_]/g, '')
 }
 
 function defaultAllowedReader() {
@@ -498,13 +501,41 @@ export function loadOfferedFonts(reader = defaultAllowedReader()) {
   offeredLoad ??= Promise.resolve()
     .then(() => reader())
     .then((names) => {
-      offered = new Set(Array.isArray(names) ? names.filter((n) => typeof n === 'string').map(fontKey) : [])
+      offered = new Set(
+        Array.isArray(names) ? names.filter((n) => typeof n === 'string').map(fontKey) : [],
+      )
     })
     .catch((error) => {
       console.warn('[pc-fonts] Offered font list not read; no PC font is offered:', error)
       offered = new Set()
     })
   return offeredLoad
+}
+
+// a font was added or taken off in Settings > Fonts (sent by the main process)
+globalThis.addEventListener?.('ieum-fonts-changed', () => {
+  offeredLoad = null
+  void loadOfferedFonts()
+})
+
+/** The font menu's "More fonts..." button; null without a host. App.tsx names it in the UI language. */
+export function moreFontsButton(close) {
+  let host
+  try {
+    host = globalThis.parent?.ieumMoreFonts
+  } catch {
+    return null
+  }
+  if (!host) return null
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'font-picker-category font-picker-more'
+  button.textContent = host.label
+  button.addEventListener('click', () => {
+    close()
+    host.open()
+  })
+  return button
 }
 
 /** Whether a font list may offer this font. */

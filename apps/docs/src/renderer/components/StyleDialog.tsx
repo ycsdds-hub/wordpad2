@@ -1,7 +1,8 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { StyleInfo, StyleParaProps, StyleRunProps, StyleUpsert } from '@genoffice/docx-engine'
 import { useI18n } from '../i18n/locale'
-import { fontFamiliesFor } from '../font-list'
+import { fontFamiliesFor, partitionFontFamilies } from '../font-list'
+import { useSystemFontFamilies } from '../system-fonts'
 import { cssFontFamily } from '../line-metrics'
 import { styleLabel, type StyleMap } from '../style-gallery'
 import { useModalKeys } from './modal-keys'
@@ -119,13 +120,20 @@ export function StyleDialog({ target, initial, styles, pending, onSubmit, onClos
     setTouched((prev) => new Set(prev).add(f))
   }
   const creating = target === null
+  // wordpad2 fork: the fonts of this PC, as in the ribbon (it listed only the candidates)
+  const { families: systemFamilies, load: loadSystemFonts } = useSystemFontFamilies()
+  useEffect(() => loadSystemFonts(), [loadSystemFonts])
   const fontList = (picked: string) => {
-    const list = [...fontFamiliesFor(lang)]
+    const { builtin, system } = partitionFontFamilies(fontFamiliesFor(lang), systemFamilies)
+    const list = [...builtin, ...system]
     if (picked && !list.includes(picked)) list.unshift(picked)
     return list
   }
-  const fonts = useMemo(() => fontList(values.font), [lang, values.font])
-  const eastAsiaFonts = useMemo(() => fontList(values.eastAsiaFont), [lang, values.eastAsiaFont])
+  const fonts = useMemo(() => fontList(values.font), [lang, values.font, systemFamilies])
+  const eastAsiaFonts = useMemo(
+    () => fontList(values.eastAsiaFont),
+    [lang, values.eastAsiaFont, systemFamilies],
+  )
   const bases = useMemo(
     () =>
       [...styles.values()].filter(

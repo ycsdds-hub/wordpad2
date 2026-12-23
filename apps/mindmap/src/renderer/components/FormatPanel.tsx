@@ -34,6 +34,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Dropdown, type DropdownOption } from '@genoffice/ui'
+import { ADD_FONTS_VALUE, addFontsText, openFontSettings } from '@genoffice/ui' // wordpad2 fork
 import {
   ARROW_SHAPES,
   BOUNDARY_SHAPES,
@@ -559,6 +560,7 @@ function TextSection(p: {
   if (format?.fontFamily && !fonts.some((option) => option.value === format.fontFamily)) {
     fonts.splice(1, 0, { value: format.fontFamily, label: format.fontFamily })
   }
+  fonts.push({ value: ADD_FONTS_VALUE, label: addFontsText(lang, 'menu') })
   const cases: DropdownOption<TextTransform>[] = [
     { value: 'none', label: t('caseNone') },
     { value: 'uppercase', label: t('caseUpper') },
@@ -587,7 +589,11 @@ function TextSection(p: {
           options={fonts}
           ariaLabel={t('formatFont')}
           disabled={off}
-          onPick={(family) => p.onFormat({ fontFamily: family === DEFAULT_FONT ? null : family })}
+          onPick={(family) =>
+            family === ADD_FONTS_VALUE
+              ? openFontSettings()
+              : p.onFormat({ fontFamily: family === DEFAULT_FONT ? null : family })
+          }
         />
       </Group>
 

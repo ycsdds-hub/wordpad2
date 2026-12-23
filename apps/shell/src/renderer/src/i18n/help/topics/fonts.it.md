@@ -4,18 +4,14 @@
 
 I controlli dei caratteri si trovano nella scheda Home di ogni editor.
 
-Il selettore dei caratteri di ogni editor unisce: i caratteri installati localmente + i candidati comuni della piattaforma (le famiglie più diffuse di Windows e macOS, western e CJK, compresi i nomi localizzati con cui i caratteri CJK si presentano sui propri sistemi). Quando il sistema riesce a enumerare i caratteri locali l'elenco viene raggruppato in base a ciò che esiste davvero; in caso contrario ricade sull'elenco completo dei candidati.
+Gli elenchi mostrano i caratteri del sistema e quelli aggiunti in **Impostazioni → Caratteri**. **Altri caratteri…**, in fondo al menu dei caratteri, apre quella pagina.
 
-Ogni carattere dell'elenco è installato su questo PC oppure fornito con l'app. Non viene scaricato nulla.
+## Altri caratteri
 
-## Installare un file di carattere (Slides)
-
-- In fondo all'elenco dei caratteri di Slides, **Installa file di carattere…** aggiunge file di caratteri che hai già: .ttf, .otf, .ttc o .otc.
-- I file vengono copiati nella cartella dei caratteri propria dell'app. Funzionano solo in questa app; nel sistema non viene installato nulla. Le presentazioni aperte vengono reimpaginate con il nuovo carattere.
-- Quando i file contengono una sola famiglia di caratteri, questa viene applicata subito a ciò che hai selezionato.
-- Un carattere installato in questo modo non compare nell'elenco. Per usarlo in seguito, digita il suo nome nella casella del carattere.
-- Più pesi di una stessa famiglia possono essere installati fianco a fianco.
-- L'app non ha un comando per rimuovere un carattere installato in questo modo.
+- **Caratteri installati su questo PC**: Spunta un carattere per farlo comparire negli elenchi, togli la spunta per rimuoverlo. Il carattere resta installato.
+- **Scarica caratteri gratuiti**: Scaricati da Google Fonts e installati per il tuo account. Tutti con licenza libera (SIL OFL).
+- **Aggiungi file di caratteri…** Installa i file di caratteri che possiedi. Verifica le condizioni d’uso con l’autore.
+- Installato. Comparirà negli elenchi dopo il riavvio del programma.
 
 ## Caratteri che un documento richiede ma che non hai
 

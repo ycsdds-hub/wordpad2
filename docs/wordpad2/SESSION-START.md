@@ -12,17 +12,17 @@
 
 ## 2. 쓰는 스킬·도구
 
-| 무엇 | 언제 | 메모 |
-| --- | --- | --- |
-| `token-saver` 스킬 | 모든 작업 시작 때 (사용자 공통 규칙) | 화면 확인은 텍스트 우선, 스크린샷은 꼭 필요할 때만. 명령 출력은 필요한 줄만 (`grep`, `tail`, `head`). 답은 짧게 |
-| `ponytail` (`/ponytail-review`) | 코드를 쓰고 고칠 때 기본, 검토할 때 | 최소한의 동작하는 코드. 입력 검증·오류 처리·보안·접근성은 줄이지 않는다 |
-| `graphify` | 구조·위치를 물을 때 | `graphify-out/`이 있으면 grep보다 먼저. 12-22 현재 이 저장소에는 없다. `/graphify` 실행은 사용자에게 제안만 한다 |
-| context-mode (`ctx_execute`, `ctx_search`) | 출력이 크거나 큰 파일을 볼 때 | 4KB가 넘는 Bash·Read 결과는 잘린다. **한 번에 50줄 안쪽**으로 `sed -n a,bp`, 아니면 `ctx_execute`로 답만 출력 |
-| `pstack:*` (`poteto-mode`, `typescript-best-practices`) | 스킬 목록에 있을 때만 | 12-22 세션의 목록에는 없었다. 없으면 `ponytail`로 한다 |
-| `ui-ux-pro-max`, `design-system` | 화면 만들 때 | **먼저 저장소 `DESIGN.md`**. 색은 토큰만 쓴다 (`npm run check:theme-colors`) |
-| 메모리 도구 (`memory_*`) | 상태가 바뀔 때 | `memory_str_replace`, `memory_append` 모두 된다 (`if_version`에 마지막 버전을 넣는다) |
-| Obsidian 기록 | 작업 단위마다 | `…\Claude\YYYY-MM-DD 제목.md` (frontmatter title/date/tags/aliases). 같은 날이면 덧붙인다. **지우거나 덮어쓰지 않는다** |
-| `/code-review`, `simplify` | main에 합치기 전 | |
+| 무엇                                                    | 언제                                 | 메모                                                                                                                    |
+| ------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `token-saver` 스킬                                      | 모든 작업 시작 때 (사용자 공통 규칙) | 화면 확인은 텍스트 우선, 스크린샷은 꼭 필요할 때만. 명령 출력은 필요한 줄만 (`grep`, `tail`, `head`). 답은 짧게         |
+| `ponytail` (`/ponytail-review`)                         | 코드를 쓰고 고칠 때 기본, 검토할 때  | 최소한의 동작하는 코드. 입력 검증·오류 처리·보안·접근성은 줄이지 않는다                                                 |
+| `graphify`                                              | 구조·위치를 물을 때                  | `graphify-out/`이 있으면 grep보다 먼저. 12-22 현재 이 저장소에는 없다. `/graphify` 실행은 사용자에게 제안만 한다        |
+| context-mode (`ctx_execute`, `ctx_search`)              | 출력이 크거나 큰 파일을 볼 때        | 4KB가 넘는 Bash·Read 결과는 잘린다. **한 번에 50줄 안쪽**으로 `sed -n a,bp`, 아니면 `ctx_execute`로 답만 출력           |
+| `pstack:*` (`poteto-mode`, `typescript-best-practices`) | 스킬 목록에 있을 때만                | 12-22 세션의 목록에는 없었다. 없으면 `ponytail`로 한다                                                                  |
+| `ui-ux-pro-max`, `design-system`                        | 화면 만들 때                         | **먼저 저장소 `DESIGN.md`**. 색은 토큰만 쓴다 (`npm run check:theme-colors`)                                            |
+| 메모리 도구 (`memory_*`)                                | 상태가 바뀔 때                       | `memory_str_replace`, `memory_append` 모두 된다 (`if_version`에 마지막 버전을 넣는다)                                   |
+| Obsidian 기록                                           | 작업 단위마다                        | `…\Claude\YYYY-MM-DD 제목.md` (frontmatter title/date/tags/aliases). 같은 날이면 덧붙인다. **지우거나 덮어쓰지 않는다** |
+| `/code-review`, `simplify`                              | main에 합치기 전                     |                                                                                                                         |
 
 관련 없는 스킬은 켜지 않는다. 서브에이전트는 사용자가 요청할 때만 쓴다.
 
@@ -60,7 +60,7 @@
 - e2e (출력은 scratchpad 파일로 보내고 필요한 줄만 grep):
   - 만든 원고: `E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts e2e/wordpad2-brand.spec.ts e2e/wordpad2-hwp-font.spec.ts e2e/wordpad2-tools.spec.ts e2e/wordpad2-export.spec.ts e2e/wordpad2-diagram-fonts.spec.ts`
   - 실제 원고 사본 (3회 연속 통과가 기준): `WORDPAD2_MS_DIR="<scratchpad>/ms-copy" E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts`
-- 바탕화면 앱 다시 설치 (약 5분, 백그라운드로):
+- 바탕화면 앱 다시 설치 (빌드 5~13분, 백그라운드로. 빌드 중에는 소스를 고치지 않는다):
   1. `export PATH="$HOME/.cargo/bin:$PATH"; npm run dist:win -- -- --publish never --dir`
   2. 앱이 꺼져 있는지 확인한다.
   3. `rm -rf /c/Users/Chan/Programs/wordpad2 && cp -r apps/shell/release/win-unpacked /c/Users/Chan/Programs/wordpad2`
@@ -79,7 +79,9 @@
 - 원고 목록(manifest)은 `manifestQueue`로, 세션 쓰기는 main에서 차례로 처리한다 (동시에 바꾸면 사라진다).
 - 반복 e2e에는 `timeout 240`을 붙인다. 12-19에 한 번 출력 없이 2시간 넘게 멈췄다.
 - 한글 studio 패치 시험(`rhwp-patches.test.ts`)은 패치마다 **원본에 따로** 적용한다. 그래서 다른 패치가 넣은 줄을 기준으로 삼으면 안 된다. 새 대상 파일은 시험의 `files` 목록에 더한다.
-- 글꼴 허용 판정은 `packages/font-metrics/src/font-license.ts`(라이선스 문장, 윈도우 목록, 나눔·구글 이름)에 있다. 화면은 `familyInfo.blocked`로, 한글은 `hwp:allowed-fonts`로, draw.io는 `/__ieum/fonts.js`로 받는다. e2e 개발판은 PC 글꼴 열거가 11개뿐이라, 실제 목록은 설치본에서 확인한다(scratchpad의 probe-installed.mjs 방식).
+- **e2e는 반드시 `E2E_NO_VIDEO=1`로 돌린다.** 이 PC에서는 화면 녹화를 켜면 앱이 시작에서 멈춰 전부 시간 초과가 난다.
+- 단위 시험 여러 묶음을 한꺼번에 돌리면 시간 초과로 수십 개가 실패한다. 실패한 파일만 `--maxWorkers=3`으로 다시 돌려 판단한다.
+- 글꼴 목록에는 윈도우 기본 글꼴과 사용자가 추가한 글꼴(설정 `addedFonts`)만 나온다. 판정은 `packages/font-metrics/src/family-info.ts`(윈도우 목록과 라이선스는 `font-license.ts`)에 있다. 화면은 `familyInfo.blocked`로, 한글은 `hwp:allowed-fonts`로, draw.io는 `/__ieum/fonts.js`로 받는다. e2e 개발판은 PC 글꼴 열거가 11개뿐이라, 실제 목록은 설치본에서 확인한다(scratchpad의 probe-installed.mjs 방식).
 - draw.io 앱판은 `Menus`의 기본 메뉴를 자기 것으로 덮어쓴다. 메뉴를 바꾸려면 `ui.menus.get(이름).funct`를 감싼다.
 - 진짜 한글 입력기 시험: `WORDPAD2_REAL_IME=1 E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-ime.spec.ts -g "real Korean"`. 진짜 키를 보내므로 사용자가 자판을 30초 넘게 안 쓸 때만 시작하고(`tools/wordpad2/send-keys.ps1`), 앞 창이 바뀌면 멈춘다. "in use"로 멈추면 억지로 하지 말고 기다린다.
 - 한글 입력기는 다음 키가 올 때까지 마지막 글자를 조합 중(`view.composing`)으로 둔다. "조합이 끝나면 한다"로 미루는 코드는 손을 멈춘 동안 영영 실행되지 않는다.

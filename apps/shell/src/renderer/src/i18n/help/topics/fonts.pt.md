@@ -4,18 +4,14 @@
 
 Os controlos de tipo de letra ficam no separador Página Inicial de cada editor.
 
-O seletor de tipos de letra de cada editor junta: tipos de letra instalados localmente + candidatos habituais da plataforma (as famílias comuns do Windows e do macOS, ocidentais e CJK, incluindo os nomes localizados que os tipos CJK indicam nos seus próprios sistemas). Quando o sistema consegue enumerar os tipos locais, a lista é agrupada pelo que existe de facto; caso contrário, degrada para a lista completa de candidatos.
+As listas mostram as fontes do sistema e as adicionadas em **Configurações → Fontes**. **Mais fontes…**, no fim do menu de fontes, abre essa página.
 
-Todos os tipos de letra da lista estão instalados neste PC ou vêm com a aplicação. Nada é transferido.
+## Mais fontes
 
-## Instalar um ficheiro de tipo de letra (Slides)
-
-- Ao fundo da lista de tipos de letra do Slides, **Instalar arquivo de fonte…** acrescenta ficheiros de tipos de letra que já tem: .ttf, .otf, .ttc ou .otc.
-- Os ficheiros são copiados para a pasta de tipos de letra da própria aplicação. Só funcionam nesta aplicação; nada é instalado no sistema. As apresentações abertas são dispostas de novo com o novo tipo de letra.
-- Quando os ficheiros contêm uma única família de tipos de letra, ela é aplicada de imediato ao que tem selecionado.
-- Um tipo de letra instalado desta forma não aparece na lista. Para o usar mais tarde, escreva o nome dele na caixa do tipo de letra.
-- Podem instalar-se lado a lado vários pesos de uma mesma família.
-- A aplicação não tem nenhum comando para remover um tipo de letra instalado desta forma.
+- **Fontes instaladas neste PC**: Marque uma fonte para que apareça nas listas e desmarque para retirá-la. A fonte continua instalada.
+- **Baixar fontes gratuitas**: Baixadas do Google Fonts e instaladas para sua conta. Todas com licença livre (SIL OFL).
+- **Adicionar arquivos de fonte…** Instala arquivos de fonte que você tem. Verifique os termos de uso com o criador da fonte.
+- Instalada. Aparecerá nas listas depois de reiniciar o programa.
 
 ## Tipos de letra de que um documento precisa mas que não tem
 

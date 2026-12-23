@@ -9,6 +9,7 @@ import { closeSync, openSync } from 'node:fs'
 import {
   faceOffsets,
   fontDirsGeneration,
+  isExtraFontPath,
   norm,
   readTable,
   readTableDir,
@@ -28,7 +29,7 @@ export interface FamilyInfo {
   ko?: string
   /** the font declares Hangul coverage, or carries a Korean name */
   hangul: boolean
-  /** wordpad2 fork: neither an OS font nor under a free licence, so the pickers leave it out */
+  /** wordpad2 fork: neither an OS font nor one the person added, so the pickers leave it out */
   blocked?: true
 }
 
@@ -160,13 +161,39 @@ export function resolveFamilyInfo(
   return out
 }
 
-// wordpad2 fork: normalized family spellings of the free and OS fonts, filled by the scan
+/** wordpad2 fork: one face's family spellings and where the font comes from */
+interface FontGroup {
+  names: string[]
+  /** the name to show: the Korean one when the font has it */
+  shown: string
+  /** comes with the operating system */
+  os: boolean
+  /** states a free licence, or is known to be free */
+  free: boolean
+}
+
 interface Scan {
   faces: FaceFamily[]
-  allowed: Set<string>
-  allowedNames: Set<string>
-  /** one display name per allowed face family: its Korean name when it has one */
-  allowedFamilies: Set<string>
+  groups: FontGroup[]
+}
+
+// wordpad2 fork: the families the person added (Settings > Fonts), normalized. The pickers
+// offer the OS fonts and these.
+let added: ReadonlySet<string> = new Set()
+
+export function setAddedFonts(families: readonly string[]): void {
+  added = new Set(families.map(norm))
+}
+
+/** Forget the scan, after a font file was installed. */
+export function rescanFonts(): void {
+  scan = null
+}
+
+const isAdded = (group: FontGroup): boolean => group.names.some((name) => added.has(norm(name)))
+
+async function offeredGroups(): Promise<FontGroup[]> {
+  return (await installedScan()).groups.filter((group) => group.os || isAdded(group))
 }
 
 function scanFile(path: string, faces: FaceFamily[], seen: Set<string>, scan?: Scan): void {
@@ -186,23 +213,23 @@ function scanFile(path: string, faces: FaceFamily[], seen: Set<string>, scan?: S
       if (scan) {
         // wordpad2 fork
         const records = parseFamilyNames(name)
-        const free = isOsFontPath(path) || isFreeLicense(parseLicenseText(name))
-        // a Windows font by name: only when its own family (1) is one, so an Office face whose
-        // typographic family is a Windows one (Arial Narrow under Arial) stays out
-        const named = records.some(
-          (r) => (r.id === 1 && isWindowsFamily(r.name)) || isKnownFreeFamily(r.name),
-        )
-        if (free || named) {
-          const own = (id: 1 | 16) => records.filter((r) => r.id === id)
-          const pick = own(16).length > 0 ? own(16) : own(1)
-          const shown = pick.find((r) => r.korean && HANGUL.test(r.name)) ??
-            pick.find((r) => !r.korean && /^[\x20-\x7e]+$/.test(r.name)) ??
-            pick.find((r) => !r.korean)
-          if (shown) scan.allowedFamilies.add(shown.name)
-          for (const r of records) {
-            scan.allowed.add(norm(r.name))
-            scan.allowedNames.add(r.name)
-          }
+        const own = (id: 1 | 16) => records.filter((r) => r.id === id)
+        const pick = own(16).length > 0 ? own(16) : own(1)
+        const shown =
+          pick.find((r) => r.korean && HANGUL.test(r.name)) ??
+          pick.find((r) => !r.korean && /^[\x20-\x7e]+$/.test(r.name)) ??
+          pick.find((r) => !r.korean)
+        if (shown) {
+          scan.groups.push({
+            names: [...new Set(records.map((r) => r.name))],
+            shown: shown.name,
+            // a Windows font by name: only when its own family (1) is one, so an Office face whose
+            // typographic family is a Windows one (Arial Narrow under Arial) stays out
+            os: isOsFontPath(path) || own(1).some((r) => isWindowsFamily(r.name)),
+            free:
+              isFreeLicense(parseLicenseText(name)) ||
+              records.some((r) => isKnownFreeFamily(r.name)),
+          })
         }
       }
       for (const f of faceFamilies(parseFamilyNames(name), hangul)) {
@@ -234,15 +261,16 @@ function installedScan(): Promise<Scan> {
   scan ??= (async () => {
     const result: Scan = {
       faces: [],
-      allowed: new Set(),
-      allowedNames: new Set(),
-      allowedFamilies: new Set(),
+      groups: [],
     }
     const faces = result.faces
     const seen = new Set<string>()
     let n = 0
     for (const path of scannedFontFiles()) {
+      const before = result.groups.length
       scanFile(path, faces, seen, result)
+      // wordpad2 fork: the app's own font files are not fonts of this PC
+      if (isExtraFontPath(path)) result.groups.length = before
       if (++n % 16 === 0) await new Promise<void>((r) => setImmediate(r))
     }
     return result
@@ -259,7 +287,8 @@ export async function familyInfoFor(families: unknown): Promise<Array<[string, F
   const names = families
     .filter((f): f is string => typeof f === 'string' && f.length <= MAX_FAMILY_CHARS)
     .slice(0, MAX_FAMILIES)
-  const { faces, allowed } = await installedScan()
+  const { faces } = await installedScan()
+  const allowed = new Set((await offeredGroups()).flatMap((group) => group.names.map(norm)))
   // wordpad2 fork: mark the families the pickers must not offer
   const out = resolveFamilyInfo(names, faces)
   const byName = new Map(out)
@@ -272,12 +301,37 @@ export async function familyInfoFor(families: unknown): Promise<Array<[string, F
   return out
 }
 
-/** wordpad2 fork: every spelling of the PC's free and OS fonts, for pickers that list names (HWP). */
+/** wordpad2 fork: every spelling of the offered fonts, for pickers that list names (HWP). */
 export async function allowedFontNames(): Promise<string[]> {
-  return [...(await installedScan()).allowedNames]
+  return [...new Set((await offeredGroups()).flatMap((group) => group.names))]
 }
 
-/** wordpad2 fork: one name per OS or free font family, Korean first, for a plain font list (draw.io). */
+/** wordpad2 fork: one name per offered family, Korean first, for a plain font list (draw.io). */
 export async function allowedFontFamilies(): Promise<string[]> {
-  return [...(await installedScan()).allowedFamilies].sort((a, b) => a.localeCompare(b, 'ko'))
+  return sortedNames((await offeredGroups()).map((group) => group.shown))
+}
+
+const sortedNames = (names: readonly string[]): string[] =>
+  [...new Set(names)].sort((a, b) => a.localeCompare(b, 'ko'))
+
+export interface ExtraFont {
+  family: string
+  free: boolean
+  added: boolean
+}
+
+/** wordpad2 fork: the PC's fonts that did not come with it, for the person to choose from. */
+export async function extraFonts(): Promise<ExtraFont[]> {
+  const groups = (await installedScan()).groups.filter((group) => !group.os)
+  return sortedNames(groups.map((group) => group.shown)).map((family) => {
+    const own = groups.filter((group) => group.shown === family)
+    return { family, free: own.every((group) => group.free), added: own.some(isAdded) }
+  })
+}
+
+/** wordpad2 fork: the families in one font file; empty when it is not a readable font. */
+export function fontFileFamilies(path: string): string[] {
+  const file: Scan = { faces: [], groups: [] }
+  scanFile(path, file.faces, new Set(), file)
+  return sortedNames(file.groups.map((group) => group.shown))
 }

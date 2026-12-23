@@ -72,6 +72,7 @@ test('HWP font menu and size box work by mouse', async () => {
       '모든 글꼴',
       '현재 글꼴',
       '시스템 글꼴',
+      '추가 글꼴…',
     ])
     const offered = await menu.locator('.font-picker-option').allTextContents()
     expect(offered.filter((name) => name.includes('◆') || name.includes('함초롬'))).toEqual([])

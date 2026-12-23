@@ -65,7 +65,7 @@ test('says which fonts of a document are not on this PC, and marks them in the f
     await fontBox.dispatchEvent('pointerdown')
     const options = frame.locator('.font-picker-option')
     const categories = frame.locator('.font-picker-category')
-    await expect(categories).toHaveText(['모든 글꼴', '현재 글꼴', '시스템 글꼴'])
+    await expect(categories).toHaveText(['모든 글꼴', '현재 글꼴', '시스템 글꼴', '추가 글꼴…'])
     for (const name of ['현재 글꼴', '시스템 글꼴', '모든 글꼴']) {
       await categories.filter({ hasText: name }).click()
       await expect(categories.filter({ hasText: name })).toHaveClass(/active/)

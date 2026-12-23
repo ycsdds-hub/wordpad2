@@ -3,7 +3,7 @@ import type { ChangeEvent, ReactNode } from 'react'
 import { Dropdown } from '@genoffice/ui'
 import { formatNumber, type CustomNumberingLevel, type StyleInfo } from '@genoffice/docx-engine'
 import { useI18n, type StringKey } from '../i18n/locale'
-import { fontFamiliesFor } from '../font-list'
+import { fontFamiliesFor, partitionFontFamilies } from '../font-list'
 import { useSystemFontFamilies } from '../system-fonts'
 import { useModalKeys } from './modal-keys'
 import { LengthInput } from './LengthInput'
@@ -116,7 +116,9 @@ function MarkerFontFields({
   const { t, lang } = useI18n()
   const { families: systemFamilies, load } = useSystemFontFamilies()
   const fontOptions = useMemo(() => {
-    const names = new Set<string>([...fontFamiliesFor(lang), ...systemFamilies])
+    // wordpad2 fork: a candidate this PC lacks is not offered
+    const { builtin, system } = partitionFontFamilies(fontFamiliesFor(lang), systemFamilies)
+    const names = new Set<string>([...builtin, ...system])
     if (level.font) names.add(level.font)
     return [
       { value: '', label: t('ribbonAuto') },

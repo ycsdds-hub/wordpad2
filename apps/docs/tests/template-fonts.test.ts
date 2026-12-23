@@ -73,10 +73,13 @@ const fileOfSource = (source: string) => templateFontFileOf(/^url\("(.+)"\)$/.ex
 afterAll(() => noteTemplateFontFamilies([]))
 
 describe('template fonts in the font list', () => {
-  it('lists every bundled family in every UI language, whatever the OS reports', () => {
+  // wordpad2 fork: a list offers the system's fonts and those added in Settings > Fonts
+  it('offers no bundled family unasked, in any UI language', () => {
     for (const lang of LANGS) {
       const list = fontFamiliesFor(lang)
-      for (const family of TEMPLATE_FONT_FAMILY_NAMES) expect(list, lang).toContain(family)
+      for (const family of TEMPLATE_FONT_FAMILY_NAMES) {
+        expect(list, lang).not.toContain(family)
+      }
     }
   })
 

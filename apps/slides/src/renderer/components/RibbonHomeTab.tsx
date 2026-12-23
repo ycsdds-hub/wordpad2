@@ -11,12 +11,12 @@ import {
   splitHangulFamilies,
   useScrollWindow,
 } from '@genoffice/ui'
+import { addFontsText, openFontSettings } from '@genoffice/ui' // wordpad2 fork
 import { useI18n } from '../i18n/locale'
 import { saveEditSelection } from '../TextEditOverlay'
 import { armColorInput } from '../color-input'
 import { displayFontFamily } from '../konva-adapter'
 import { pickerFontSections, useSystemFontFamilies } from '../system-fonts'
-import { installLocalFonts } from '../font-manager'
 import {
   IconAiBeautify,
   IconAiFactCheck,
@@ -687,13 +687,12 @@ export function RibbonHomeTab({ rb }: { rb: RibbonTabCtx }) {
                     className="rb-font-install-local"
                     onMouseDown={(e) => {
                       e.preventDefault()
-                      void installLocalFonts().then((families) => {
-                        if (families.length === 1) onFontFamily(families[0]!)
-                        if (families.length) setFontOpen(false)
-                      })
+                      // wordpad2 fork: fonts are installed for the PC, for every editor
+                      setFontOpen(false)
+                      openFontSettings()
                     }}
                   >
-                    {t('ribbonFontInstallLocal')}
+                    {addFontsText(lang, 'menu')}
                   </button>
                 </div>
               )}

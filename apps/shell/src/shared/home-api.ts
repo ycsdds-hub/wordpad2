@@ -218,6 +218,14 @@ export interface HomeToolCapabilities {
   imageGeneration: { available: boolean }
 }
 
+/** wordpad2 fork: what Settings > Fonts shows */
+export interface FontSettings {
+  /** fonts on the PC that did not come with the system */
+  installed: Array<{ family: string; free: boolean; added: boolean }>
+  /** free fonts it can download */
+  free: Array<{ id: string; label: string; megabytes: number }>
+}
+
 export interface HomeApi {
   /** unified recents across document types, newest first (paged) */
   recents(query?: RecentQuery): Promise<RecentPage>
@@ -414,6 +422,13 @@ export interface HomeApi {
   getSlidesAiFonts?(): Promise<SlidesAiFonts>
   /** persist the choice; resolves to the value as stored (unknown parts fall back to the defaults) */
   setSlidesAiFonts?(fonts: SlidesAiFonts): Promise<SlidesAiFonts>
+  /** wordpad2 fork: Settings > Fonts (main/added-fonts.ts) */
+  fontSettings?(): Promise<FontSettings>
+  setFontAdded?(family: string, on: boolean): Promise<void>
+  /** the families installed; empty when none could be */
+  downloadFont?(id: string): Promise<string[]>
+  /** null when the dialog was closed */
+  addFontFiles?(): Promise<string[] | null>
   /** Korean names and similar details of installed families, read from the font files */
   fontFamilyInfo?(
     families: readonly string[],
@@ -683,6 +698,11 @@ export const HOME_CHANNELS = {
   pickHwpBackupDir: 'home:pick-hwp-backup-dir',
   getSlidesAiFonts: 'home:get-slides-ai-fonts',
   setSlidesAiFonts: 'home:set-slides-ai-fonts',
+  // wordpad2 fork
+  fontSettings: 'home:font-settings',
+  setFontAdded: 'home:set-font-added',
+  downloadFont: 'home:download-font',
+  addFontFiles: 'home:add-font-files',
   openGitHubRepo: 'home:open-github-repo',
   openFeedbackSurvey: 'home:open-feedback-survey',
   openLicenseNotices: 'home:open-license-notices',

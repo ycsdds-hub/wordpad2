@@ -28,6 +28,17 @@ export interface SystemFontSource {
   preload(): void
 }
 
+/** wordpad2 fork: sent to every page by the main process (apps/shell/src/main/added-fonts.ts) */
+export const FONTS_CHANGED_EVENT = 'ieum-fonts-changed'
+
+/** wordpad2 fork: Settings > Fonts, where fonts are added to the lists */
+export function openFontSettings(): void {
+  const bridge = (
+    globalThis as { projectFolderApi?: { openFontSettings?: () => Promise<unknown> } }
+  ).projectFolderApi
+  void bridge?.openFontSettings?.()
+}
+
 const NONE: SystemFonts = { families: [], info: new Map() }
 
 function defaultEnv(): SystemFontEnv {
@@ -102,17 +113,26 @@ export function createSystemFontSource(
     return offered.length > 0
   }
 
+  let changed = false
   const load = () => {
     if (loaded || running) return
     running = true
+    changed = false
     void run()
       .then((ok) => {
-        loaded = ok
+        loaded = ok && !changed
       })
       .finally(() => {
         running = false
+        if (changed) load()
       })
   }
+  // wordpad2 fork: a font was added or taken off the lists in Settings > Fonts
+  globalThis.addEventListener?.(FONTS_CHANGED_EVENT, () => {
+    changed = true
+    loaded = false
+    load()
+  })
 
   let preloading = false
   const preload = () => {

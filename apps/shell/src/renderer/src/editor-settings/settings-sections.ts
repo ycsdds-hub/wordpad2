@@ -12,6 +12,7 @@ export const SETTINGS_SECTION_IDS = [
   'aiMedia',
   'skills',
   'general',
+  'fonts', // wordpad2 fork
   'editorChoice',
   'integrations',
   'about',

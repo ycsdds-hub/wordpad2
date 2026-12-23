@@ -58,17 +58,17 @@ const SYSTEM_WITHOUT_TEMPLATES = [
 ]
 
 describe('font list', () => {
-  it('keeps every bundled family in the pickers when the OS does not report it', () => {
+  // wordpad2 fork: bundled fonts show in the templates and are not offered unasked
+  it('offers no bundled family unasked, nor a candidate the machine lacks', () => {
     const groups = fontFamilyGroups(SYSTEM_WITHOUT_TEMPLATES, null)
-    for (const family of TEMPLATE_FONT_FAMILY_NAMES) expect(groups.common).toContain(family)
-    // and still hides a list candidate the machine lacks
+    for (const family of TEMPLATE_FONT_FAMILY_NAMES) expect(groups.common).not.toContain(family)
     expect(groups.common).not.toContain('Hiragino Sans')
   })
 
-  it('keeps the bundled families out of the system section', () => {
+  it('lists such a font once when the person installed and added it', () => {
     const groups = fontFamilyGroups([...SYSTEM_WITHOUT_TEMPLATES, 'Pretendard'], null)
-    expect(groups.system).not.toContain('Pretendard')
-    expect(groups.common.filter((f) => f === 'Pretendard')).toHaveLength(1)
+    const all = [...groups.common, ...groups.hangul, ...groups.system]
+    expect(all.filter((f) => f === 'Pretendard')).toHaveLength(1)
   })
 })
 

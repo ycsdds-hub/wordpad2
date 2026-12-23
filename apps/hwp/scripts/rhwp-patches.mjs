@@ -2534,12 +2534,23 @@ const PATCHES = {
         find: "import { getLocalFonts } from '@/core/local-fonts';",
         replace: [
           "import { getLocalFonts } from '@/core/local-fonts';",
-          `import { fontOffered } from '${PC_FONTS_MODULE}'; // wordpad2 fork`,
+          `import { fontOffered, moreFontsButton } from '${PC_FONTS_MODULE}'; // wordpad2 fork`,
+        ].join('\n'),
+      },
+      {
+        find: '      categories.appendChild(button);\n    }\n',
+        replace: [
+          '      categories.appendChild(button);',
+          '    }',
+          '    const moreFonts = moreFontsButton(() => this.closeFontMenu()); // wordpad2 fork',
+          '    if (moreFonts) categories.appendChild(moreFonts);',
+          '',
         ].join('\n'),
       },
       {
         find: "const BASE_FONTS = ['함초롬바탕', '함초롬돋움', '맑은 고딕', '나눔고딕', '바탕', '돋움', '궁서'];",
-        replace: "const BASE_FONTS = ['맑은 고딕', '나눔고딕', '바탕', '돋움', '궁서']; // wordpad2 fork: no 함초롬",
+        replace:
+          "const BASE_FONTS = ['맑은 고딕', '나눔고딕', '바탕', '돋움', '궁서']; // wordpad2 fork: no 함초롬",
       },
       {
         find: [
@@ -2605,7 +2616,8 @@ const PATCHES = {
       },
       {
         find: '  const fonts = Array.from(REGISTERED_FONTS).sort(compareFontNames);',
-        replace: '  const fonts = Array.from(REGISTERED_FONTS).filter(name => fontOffered(name)).sort(compareFontNames); // wordpad2 fork',
+        replace:
+          '  const fonts = Array.from(REGISTERED_FONTS).filter(name => fontOffered(name)).sort(compareFontNames); // wordpad2 fork',
       },
     ],
   },
@@ -2630,7 +2642,10 @@ const PATCHES = {
       },
       {
         find: '    setupEventListeners();',
-        replace: ['    setupEventListeners();', '    void loadOfferedFonts(); // wordpad2 fork'].join('\n'),
+        replace: [
+          '    setupEventListeners();',
+          '    void loadOfferedFonts(); // wordpad2 fork',
+        ].join('\n'),
       },
     ],
   },

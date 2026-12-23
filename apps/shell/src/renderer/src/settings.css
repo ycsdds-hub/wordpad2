@@ -230,6 +230,17 @@
   min-width: 0;
 }
 
+/* wordpad2 fork: the lists in Settings > Fonts scroll by themselves, so both stay in reach */
+.set-font-list {
+  margin-bottom: 16px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.set-font-list li:not(:last-child) > .set-home-kind {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
 .set-field-desc {
   font-size: 12px;
   line-height: 1.45;

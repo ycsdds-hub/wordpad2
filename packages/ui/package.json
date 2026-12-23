@@ -15,6 +15,7 @@
     "./template-fonts": "./src/template-fonts.ts",
     "./ui-fonts": "./src/ui-fonts.ts",
     "./slides-ai-fonts": "./src/slides-ai-fonts.ts",
+    "./strings-add-fonts": "./src/strings-add-fonts.ts",
     "./tokens.css": "./src/tokens.css",
     "./screentip.css": "./src/screentip.css",
     "./color-picker.css": "./src/color-picker.css",

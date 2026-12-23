@@ -7,7 +7,7 @@ import {
   fontFamiliesFor,
   fontFamilyLabel,
   splitHangulFamilies,
-  systemFamiliesBesidesCandidates,
+  partitionFontFamilies,
 } from '../font-list'
 import { fontSizeLabel, fontSizeOptions, parseFontSize } from '../font-sizes'
 import { useSystemFontFamilies } from '../system-fonts'
@@ -185,7 +185,6 @@ export function FontDialog({
 }) {
   const { t, lang } = useI18n()
   const modalKeys = useModalKeys(onClose)
-  const fontFamilies = fontFamiliesFor(lang)
   const sizeOptions = fontSizeOptions(lang)
   const {
     families: allSystemFontFamilies,
@@ -194,14 +193,14 @@ export function FontDialog({
   } = useSystemFontFamilies()
   // the dialog opens from a click, so activation is still live here
   useEffect(() => loadSystemFonts(), [loadSystemFonts])
-  // every candidate stays listed (the machine may genuinely lack some), so the
-  // system section is the candidates-deduped remainder: no builtin is listed twice
+  // wordpad2 fork: a candidate this PC lacks is not offered (it was, macOS fonts and all)
+  const { builtin: fontFamilies, system: otherFamilies } = partitionFontFamilies(
+    fontFamiliesFor(lang),
+    allSystemFontFamilies,
+  )
   // Korean UI: installed Korean fonts first, each with its Korean name (as in the ribbon)
   const koFontInfo = lang === 'ko' ? fontInfo : undefined
-  const systemSplit = splitHangulFamilies(
-    systemFamiliesBesidesCandidates(fontFamilies, allSystemFontFamilies),
-    koFontInfo,
-  )
+  const systemSplit = splitHangulFamilies(otherFamilies, koFontInfo)
   const systemFontFamilies = [...systemSplit.hangul, ...systemSplit.other]
   const textAttrs = editor.getAttributes('docTextStyle')
   const initialStyle = editor.isActive('bold')

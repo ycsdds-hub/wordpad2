@@ -290,7 +290,7 @@ describe('the default view', () => {
     const labels = [...host.querySelectorAll('.set-nav-item')].map((item) =>
       item.textContent?.trim(),
     )
-    expect(labels).toEqual(['Account', 'AI', 'Skills', 'General', 'Integrations', 'About'])
+    expect(labels).toEqual(['Account', 'AI', 'Skills', 'General', 'Fonts', 'Integrations', 'About'])
   })
 
   it('puts free Solar first in the AI section, above the subscription cards', async () => {

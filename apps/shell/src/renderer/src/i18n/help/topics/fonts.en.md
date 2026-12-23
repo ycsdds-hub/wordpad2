@@ -4,18 +4,14 @@
 
 The font controls live on each editor's Home tab.
 
-Each editor's font picker merges: locally installed fonts + platform-common candidates (the usual Windows and macOS families, Western and CJK, including the localized names CJK fonts report on their home systems). When the system can enumerate local fonts the list groups by what actually exists; otherwise it degrades to the full candidate list.
+The lists show the fonts that come with the system and the ones you added in **Settings → Fonts**. **More fonts…** at the bottom of a font menu opens that page.
 
-Every font in the list is either installed on this PC or shipped with the app. Nothing is downloaded.
+## More fonts
 
-## Installing a font file (Slides)
-
-- At the bottom of the Slides font list, **Install font file…** adds font files you already have: .ttf, .otf, .ttc or .otc.
-- The files are copied into the app's own font folder. They work in this app only; nothing is installed into the system. Open presentations are laid out again with the new font.
-- When the files hold a single font family, it is applied to what you have selected right away.
-- A font installed this way does not show up in the list. To use it later, type its name into the font box.
-- Several weights of one family can be installed side by side.
-- The app has no command for removing a font installed this way.
+- **Fonts installed on this PC**: Tick a font to put it in the lists, clear it to take it out. The font itself stays installed.
+- **Download free fonts**: Downloaded from Google Fonts and installed for your account. All are under a free licence (SIL OFL).
+- **Add font files…** Installs font files you have. Check the terms of use with the font’s maker.
+- Installed. It appears in the font lists after you restart the program.
 
 ## Fonts a document needs but you do not have
 

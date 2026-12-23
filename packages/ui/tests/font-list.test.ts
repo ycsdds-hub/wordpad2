@@ -150,24 +150,18 @@ describe('systemFamiliesBesidesCandidates', () => {
 })
 
 describe('candidate lists', () => {
-  it('carry Windows, macOS and downloadable names for the same script', () => {
+  it('carry Windows and macOS names for the same script', () => {
     const sc = fontFamiliesFor('zh')
     expect(sc).toContain(candidateFor('SimSun')) // Windows
     expect(sc).toContain('PingFang SC') // macOS
     expect(sc).toContain('Songti SC') // macOS serif
-    expect(sc).toContain('Noto Serif SC') // downloadable
   })
 
-  it('offer a serif next to the sans for every CJK script', () => {
-    for (const [lang, sans, serif] of [
-      ['zh', 'Noto Sans SC', 'Noto Serif SC'],
-      ['zh-TW', 'Noto Sans TC', 'Noto Serif TC'],
-      ['ja', 'Noto Sans JP', 'Noto Serif JP'],
-      ['ko', 'Noto Sans KR', 'Noto Serif KR'],
-    ] as const) {
-      const list = fontFamiliesFor(lang)
-      expect(list).toContain(sans)
-      expect(list).toContain(serif)
+  // wordpad2 fork: free fonts are added in Settings > Fonts, not offered unasked
+  it('leave out the fonts that do not come with the system', () => {
+    for (const lang of ['ko', 'en', 'ja', 'zh', 'zh-TW'] as const) {
+      const text = fontFamiliesFor(lang).join('\n')
+      expect(text).not.toMatch(/Noto|Pretendard|Gowun|Do Hyeon|Black Han|Poppins/)
     }
   })
 

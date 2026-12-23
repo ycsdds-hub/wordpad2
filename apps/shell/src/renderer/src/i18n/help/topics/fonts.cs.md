@@ -4,18 +4,14 @@
 
 Ovládání písem najdete na kartě Domů v každém editoru.
 
-Výběr písma v každém editoru spojuje: místně nainstalovaná písma + běžné kandidáty platformy (nejčastější rodiny Windows a macOS, západní i CJK, včetně lokalizovaných názvů, pod jakými se písma CJK hlásí ve svých systémech). Když systém dokáže vypočítat místní písma, seznam se seskupí podle toho, co skutečně existuje; jinak přejde na úplný seznam kandidátů.
+Seznamy zobrazují systémová písma a písma přidaná v **Nastavení → Písma**. Tuto stránku otevře položka **Další písma…** dole v nabídce písem.
 
-Každé písmo v seznamu je buď nainstalované v tomto počítači, nebo se dodává s aplikací. Nic se nestahuje.
+## Další písma
 
-## Instalace souboru písma (Slides)
-
-- Na konci seznamu písem ve Slides přidá položka **Instalovat soubor písma…** soubory písem, které už máte: .ttf, .otf, .ttc nebo .otc.
-- Soubory se zkopírují do vlastní složky písem aplikace. Fungují jen v této aplikaci; do systému se nic neinstaluje. Otevřené prezentace se s novým písmem znovu rozvrhnou.
-- Pokud soubory obsahují jedinou rodinu písma, hned se použije na to, co máte vybráno.
-- Takto nainstalované písmo se v seznamu nezobrazí. Chcete-li ho použít později, napište jeho název do pole písma.
-- Vedle sebe lze nainstalovat několik řezů jedné rodiny.
-- Aplikace nemá příkaz, kterým by se takto nainstalované písmo odebralo.
+- **Písma nainstalovaná v tomto počítači**: Zaškrtnuté písmo se objeví v seznamech, po zrušení zaškrtnutí z nich zmizí. Samotné písmo zůstává nainstalované.
+- **Stáhnout bezplatná písma**: Stahují se z Google Fonts a instalují pro váš účet. Všechna mají svobodnou licenci (SIL OFL).
+- **Přidat soubory písem…** Nainstaluje vaše soubory písem. Podmínky použití ověřte u autora písma.
+- Nainstalováno. V seznamech se objeví po restartu programu.
 
 ## Písma, která dokument potřebuje, ale vy je nemáte
 

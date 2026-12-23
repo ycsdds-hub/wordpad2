@@ -625,6 +625,11 @@ const homeApi: HomeApi = {
       '',
     )
   },
+  // wordpad2 fork: Settings > Fonts
+  fontSettings: () => ipcRenderer.invoke(HOME_CHANNELS.fontSettings),
+  setFontAdded: (family, on) => ipcRenderer.invoke(HOME_CHANNELS.setFontAdded, family, on),
+  downloadFont: (id) => ipcRenderer.invoke(HOME_CHANNELS.downloadFont, id),
+  addFontFiles: () => ipcRenderer.invoke(HOME_CHANNELS.addFontFiles),
   // the app-wide handler the docs module registers (the editors' font pickers use it too)
   fontFamilyInfo: (families) => ipcRenderer.invoke('app:font-family-info', families),
   onThemeChanged(handler) {

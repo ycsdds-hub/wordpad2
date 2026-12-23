@@ -236,6 +236,10 @@ export function configureExtraFontDirs(dirs: readonly string[]): void {
 /** Bumped by configureExtraFontDirs: per-process scans made under an older value are stale. */
 export const fontDirsGeneration = (): number => dirsGeneration
 
+/** wordpad2 fork: a file of the app's own font folders */
+export const isExtraFontPath = (path: string): boolean =>
+  extraDirs.some((dir) => path.startsWith(dir))
+
 /** Every system font file, then the app's own font folders */
 export function* scannedFontFiles(): Generator<string> {
   yield* systemFontFiles()

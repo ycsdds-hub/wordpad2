@@ -4,18 +4,14 @@
 
 Les contrôles de police se trouvent sur l’onglet Accueil de chaque éditeur.
 
-Le sélecteur de polices de chaque éditeur réunit : les polices installées localement + les candidates habituelles de la plateforme (les familles courantes de Windows et de macOS, latines et est-asiatiques, y compris les noms localisés que les polices est-asiatiques signalent sur leur système d’origine). Lorsque le système sait énumérer les polices locales, la liste est regroupée selon ce qui existe réellement ; sinon elle se replie sur la liste complète des candidates.
+Les listes affichent les polices du système et celles ajoutées dans **Paramètres → Polices**. **Plus de polices…**, en bas du menu des polices, ouvre cette page.
 
-Chaque police de la liste est soit installée sur ce PC, soit livrée avec l’application. Rien n’est téléchargé.
+## Plus de polices
 
-## Installer un fichier de police (Slides)
-
-- En bas de la liste des polices de Slides, **Installer un fichier de police…** ajoute des fichiers de police que vous possédez déjà : .ttf, .otf, .ttc ou .otc.
-- Les fichiers sont copiés dans le dossier de polices propre à l’application. Ils ne fonctionnent que dans cette application ; rien n’est installé dans le système. Les présentations ouvertes sont remises en page avec la nouvelle police.
-- Lorsque les fichiers contiennent une seule famille de polices, elle est appliquée aussitôt à votre sélection.
-- Une police installée de cette façon n’apparaît pas dans la liste. Pour l’utiliser plus tard, saisissez son nom dans la zone de police.
-- Plusieurs graisses d’une même famille peuvent être installées côte à côte.
-- L’application n’a pas de commande pour retirer une police installée de cette façon.
+- **Polices installées sur ce PC**: Cochez une police pour la faire apparaître dans les listes, décochez-la pour l’en retirer. La police reste installée.
+- **Télécharger des polices gratuites**: Téléchargées depuis Google Fonts et installées pour votre compte. Toutes sous licence libre (SIL OFL).
+- **Ajouter des fichiers de police…** Installe vos propres fichiers de police. Vérifiez les conditions d’utilisation auprès de leur créateur.
+- Installée. Elle apparaîtra dans les listes après le redémarrage du programme.
 
 ## Les polices qu’un document demande et que vous n’avez pas
 

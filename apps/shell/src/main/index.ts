@@ -405,6 +405,8 @@ import {
   readHwpDefaultFormat,
 } from '../../../hwp/src/main/default-format'
 import { SLIDES_AI_FONTS_KEY, normalizeSlidesAiFonts } from '@genoffice/ui/slides-ai-fonts'
+import { RENDERER_SCHEME } from '@genoffice/electron-utils/renderer-scheme'
+import { ADDED_FONTS_KEY, createAddedFonts } from './added-fonts' // wordpad2 fork
 import {
   configureHtmlRuntime,
   exportHtmlHeadless,
@@ -8485,6 +8487,41 @@ function registerHomeIpc(): void {
     writeAppSetting(APP_SETTINGS_PATH(), SLIDES_AI_FONTS_KEY, next)
     return next
   })
+
+  // wordpad2 fork: Settings > Fonts
+  const addedFonts = createAddedFonts({
+    read: () => readAppSettings(APP_SETTINGS_PATH())[ADDED_FONTS_KEY],
+    write: (families) => writeAppSetting(APP_SETTINGS_PATH(), ADDED_FONTS_KEY, families),
+    notify: () => {
+      // every page and its frames (the Hangul editor's studio) read the lists again
+      for (const wc of webContents.getAllWebContents()) {
+        if (wc.isDestroyed()) continue
+        for (const frame of wc.mainFrame.framesInSubtree) {
+          if (!frame.url.startsWith(`${RENDERER_SCHEME}:`)) continue
+          void frame
+            .executeJavaScript("dispatchEvent(new Event('ieum-fonts-changed'))")
+            .catch(() => undefined)
+        }
+      }
+    },
+  })
+  addedFonts.init()
+  ipcMain.handle(HOME_CHANNELS.fontSettings, () => addedFonts.state())
+  ipcMain.handle(HOME_CHANNELS.setFontAdded, (_event, family: unknown, on: unknown) =>
+    addedFonts.setAdded(family, on),
+  )
+  ipcMain.handle(HOME_CHANNELS.downloadFont, (_event, id: unknown) => addedFonts.download(id))
+  ipcMain.handle(HOME_CHANNELS.addFontFiles, async () => {
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Fonts', extensions: ['ttf', 'otf', 'ttc', 'otc'] }],
+    }
+    const picked = shellWindow
+      ? await dialog.showOpenDialog(shellWindow, options)
+      : await dialog.showOpenDialog(options)
+    return picked.canceled ? null : addedFonts.addFiles(picked.filePaths)
+  })
+  ipcMain.handle('fonts:open-settings', () => openHomeSettings({ section: 'fonts' }))
 
   ipcMain.handle(HOME_CHANNELS.openGitHubRepo, () => {
     shell.openExternal(GITHUB_REPO_URL).catch(() => {

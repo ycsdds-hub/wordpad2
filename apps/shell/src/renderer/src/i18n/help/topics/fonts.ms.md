@@ -4,22 +4,14 @@
 
 Kawalan fon terletak pada tab Laman Utama setiap editor.
 
-Pemilih fon setiap editor menggabungkan dua perkara, iaitu fon yang dipasang secara tempatan dan calon yang biasa ditemui pada platform tersebut.
+Senarai menunjukkan fon sistem dan fon yang anda tambah dalam **Tetapan → Fon**. **Lagi fon…** di bahagian bawah menu fon membuka halaman itu.
 
-Calon itu merangkumi keluarga yang lazim digunakan pada Windows dan macOS, termasuk yang CJK. Nama yang digunakan ialah nama setempat apabila sistem asal melaporkan fon CJK dengan nama yang berbeza.
+## Lagi fon
 
-Apabila sistem dapat menyenaraikan fon tempatan, senarai itu dikumpulkan mengikut apa yang benar-benar wujud. Jika tidak, senarai itu akan kembali kepada senarai calon yang penuh.
-
-Setiap fon dalam senarai itu sama ada dipasang pada PC ini atau disertakan bersama aplikasi. Tiada apa-apa yang dimuat turun.
-
-## Memasang fail fon (Slides)
-
-- Di bahagian bawah senarai fon Slides, **Pasang fail fon…** menambah fail fon yang anda sudah ada: .ttf, .otf, .ttc atau .otc.
-- Fail itu disalin ke dalam folder fon aplikasi sendiri. Fon itu berfungsi dalam aplikasi ini sahaja; tiada apa-apa dipasang ke dalam sistem. Persembahan yang sedang dibuka disusun atur semula dengan fon baharu itu.
-- Apabila fail itu mengandungi satu keluarga fon sahaja, fon itu terus digunakan pada apa yang sedang anda pilih.
-- Fon yang dipasang dengan cara ini tidak muncul dalam senarai. Untuk menggunakannya kemudian, taip namanya ke dalam kotak fon.
-- Beberapa ketebalan bagi satu keluarga boleh dipasang bersama-sama.
-- Aplikasi ini tidak mempunyai perintah untuk membuang fon yang dipasang dengan cara ini.
+- **Fon yang dipasang pada PC ini**: Tandakan fon supaya muncul dalam senarai, nyahtanda untuk mengeluarkannya. Fon itu kekal dipasang.
+- **Muat turun fon percuma**: Dimuat turun daripada Google Fonts dan dipasang untuk akaun anda. Semuanya berlesen bebas (SIL OFL).
+- **Tambah fail fon…** Memasang fail fon anda sendiri. Semak syarat penggunaan dengan pembuat fon.
+- Dipasang. Fon akan muncul dalam senarai selepas program dimulakan semula.
 
 ## Fon yang diperlukan dokumen tetapi tiada pada anda
 

@@ -45,6 +45,7 @@ import {
   useDismissablePopover,
   useRibbonCollapse,
 } from '@genoffice/ui'
+import { addFontsText, openFontSettings } from '@genoffice/ui' // wordpad2 fork
 import { HIGHLIGHT_CSS } from '../editor/extensions'
 import { applyCase, type CaseMode } from '../editor/case-transform'
 import { isRtlUiLang, setParagraphDirection, setSelectionAlign } from '../editor/direction'
@@ -137,8 +138,8 @@ import {
   findFontMatch,
   fontFamiliesFor,
   isEastAsianFontName,
+  partitionFontFamilies,
   splitHangulFamilies,
-  systemFamiliesBesidesCandidates,
 } from '../font-list'
 import {
   fontSizeLabel,
@@ -1368,15 +1369,17 @@ function RibbonInner({
   const currentSize = fs.fontSizePt
   // computed unconditionally (not inside the dropdown render): cheap, and the
   // render-isolation test uses fontFamiliesFor calls as its render probe
-  const fontFamilies = fontFamiliesFor(lang)
+  const fontCandidates = fontFamiliesFor(lang)
   const {
     families: allSystemFontFamilies,
     info: fontInfo,
     load: loadSystemFonts,
   } = useSystemFontFamilies()
-  // every candidate stays listed (the machine may genuinely lack some), so the
-  // system section is the candidates-deduped remainder: no builtin is listed twice
-  const systemFontFamilies = systemFamiliesBesidesCandidates(fontFamilies, allSystemFontFamilies)
+  // wordpad2 fork: a candidate this PC lacks is not offered (it was, macOS fonts and all)
+  const { builtin: fontFamilies, system: systemFontFamilies } = partitionFontFamilies(
+    fontCandidates,
+    allSystemFontFamilies,
+  )
   // Korean UI: installed Korean fonts get their own section right below the
   // common ones (alphabetical order buries them among hundreds of system fonts)
   // and show their Korean name beside the English one the system reports
@@ -3494,6 +3497,15 @@ function RibbonInner({
                             </div>
                           )
                         })}
+                        <button
+                          className="rb-font-more"
+                          onClick={() => {
+                            setDropdown(null)
+                            openFontSettings()
+                          }}
+                        >
+                          {addFontsText(lang, 'menu')}
+                        </button>
                       </div>
                     )}
                   </div>

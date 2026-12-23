@@ -4,18 +4,14 @@
 
 Elementy do wyboru czcionek znajdują się w karcie Narzędzia główne każdego edytora.
 
-Selektor czcionek każdego edytora scala: czcionki zainstalowane lokalnie + typowe kandydaty platformy (najpopularniejsze rodziny Windows i macOS, zachodnie i CJK, wraz z nazwami zlokalizowanymi, pod jakimi czcionki CJK zgłaszają się w swoich systemach). Gdy system potrafi wyliczyć czcionki lokalne, lista jest grupowana według tego, co faktycznie istnieje; w przeciwnym razie przechodzi na pełną listę kandydatów.
+Listy pokazują czcionki systemowe i te dodane w **Ustawienia → Czcionki**. **Więcej czcionek…** na dole menu czcionek otwiera tę stronę.
 
-Każda czcionka na liście jest albo zainstalowana na tym komputerze, albo dostarczana razem z aplikacją. Nic nie jest pobierane.
+## Więcej czcionek
 
-## Instalowanie pliku czcionki (Slides)
-
-- Na dole listy czcionek w Slides pozycja **Zainstaluj plik czcionki…** dodaje pliki czcionek, które już masz: .ttf, .otf, .ttc lub .otc.
-- Pliki są kopiowane do własnego folderu czcionek aplikacji. Działają tylko w tej aplikacji; w systemie nic nie jest instalowane. Otwarte prezentacje są układane od nowa z nową czcionką.
-- Jeśli pliki zawierają jedną rodzinę czcionek, jest ona od razu stosowana do tego, co masz zaznaczone.
-- Zainstalowana w ten sposób czcionka nie pojawia się na liście. Aby użyć jej później, wpisz jej nazwę w polu czcionki.
-- Kilka grubości jednej rodziny można zainstalować obok siebie.
-- Aplikacja nie ma polecenia do usuwania czcionki zainstalowanej w ten sposób.
+- **Czcionki zainstalowane na tym komputerze**: Zaznacz czcionkę, aby pojawiła się na listach, odznacz, aby ją z nich usunąć. Sama czcionka pozostaje zainstalowana.
+- **Pobierz bezpłatne czcionki**: Pobierane z Google Fonts i instalowane dla Twojego konta. Wszystkie na wolnej licencji (SIL OFL).
+- **Dodaj pliki czcionek…** Instaluje Twoje pliki czcionek. Warunki użycia sprawdź u twórcy czcionki.
+- Zainstalowano. Czcionka pojawi się na listach po ponownym uruchomieniu programu.
 
 ## Czcionki, których dokument wymaga, a których nie masz
 

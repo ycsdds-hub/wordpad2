@@ -67,6 +67,8 @@ import { HomeKindsField } from './SettingsHomeKinds'
 import { RecentFilesSettingsField } from './SettingsRecentFiles'
 import { QuickLookField } from './SettingsQuickLook'
 import { SlidesFontsField } from './SettingsSlidesFonts'
+import { FontsPane } from './SettingsFonts' // wordpad2 fork
+import { addFontsText } from '@genoffice/ui/strings-add-fonts'
 import { ResultStoreField } from './SettingsResultStore'
 import { VersionTimelineStoreField } from './SettingsVersionTimeline'
 import { DiagnosticsPreviewModal, type DiagnosticsPreviewPayload } from './DiagnosticsPreviewModal'
@@ -237,6 +239,7 @@ const SECTIONS: readonly SectionEntry[] = [
   { id: 'aiModel', labelKey: 'setSecAi' },
   { id: 'skills', label: (lang) => skillsText(lang, 'navLabel') },
   { id: 'general', labelKey: 'setSecGeneral' },
+  { id: 'fonts', label: (lang) => addFontsText(lang, 'title') }, // wordpad2 fork
   { id: 'editorChoice', label: (lang) => editorPickText(lang, 'settingsTabName') },
   { id: 'integrations', labelKey: 'setSecIntegrations' },
   { id: 'about', labelKey: 'setSecAbout' },
@@ -332,6 +335,20 @@ function SectionIcon({ id }: { id: SectionId }) {
           stroke="currentColor"
           strokeWidth="1.3"
           strokeLinecap="round"
+        />
+      </svg>
+    )
+  }
+  if (id === 'fonts') {
+    // wordpad2 fork
+    return (
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M2.5 13 7 3h2l4.5 10M4.3 9.5h7.4"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
     )
@@ -2464,6 +2481,7 @@ export function SettingsModal({
               </>
             )}
             {section === 'skills' && <SkillsPane usableMcpServers={usableMcpServers} />}
+            {section === 'fonts' && <FontsPane />}
             {section === 'integrations' && (
               <IntegrationsPane
                 t={t}

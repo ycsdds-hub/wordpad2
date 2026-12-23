@@ -369,6 +369,9 @@ export {
   type SystemFontSource,
   type SystemFonts,
 } from './system-fonts'
+// wordpad2 fork: fonts added in Settings > Fonts
+export { openFontSettings } from './system-fonts'
+export { ADD_FONTS_VALUE, addFontsText } from './strings-add-fonts'
 export {
   WORDART_PRESETS,
   wordArtSolidColor,
