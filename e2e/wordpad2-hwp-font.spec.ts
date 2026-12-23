@@ -185,3 +185,73 @@ test('HWP size chosen at the caret holds while Korean is composed', async () => 
     await closeAndSaveVideo(launched, 'wordpad2-hwp-ime-size')
   }
 })
+
+// a Korean/English autocorrect program takes the Latin letters back with Backspace and types
+// the Korean; as the first words of a paragraph they left it empty, and the format was lost
+test('HWP font and size chosen at the caret outlive deleting the first word', async () => {
+  test.setTimeout(180_000)
+  const launched = await launchShell({ onboardingSeen: true, lang: 'ko', recordVideo: false })
+  try {
+    const home = await launched.app.firstWindow()
+    await home.waitForFunction(() => 'aiOffice' in window)
+    await home.evaluate(() =>
+      (window as never as { aiOffice: { newHwp(): Promise<void> } }).aiOffice.newHwp(),
+    )
+    const hwp = await waitForPageWithUrl(launched.app, '://hwp/')
+    await hwp.waitForSelector('.hwp-app[data-phase="ready"]', { timeout: 90_000 })
+    const frame = hwp.frameLocator('.hwp-editor-host iframe')
+    const box = (await hwp.locator('.hwp-editor-host iframe').boundingBox())!
+    const fontName = frame.locator('#font-name')
+    const fontSize = frame.locator('#font-size')
+    await hwp.mouse.click(box.x + 400, box.y + 290)
+    await expect(async () => {
+      await hwp.keyboard.press('Escape')
+      await fontName.click()
+      await frame
+        .locator('.font-picker-option')
+        .filter({ hasText: /^바탕$/ })
+        .click({ timeout: 2000 })
+    }).toPass({ timeout: 30_000 })
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('20')
+    await hwp.keyboard.press('Enter')
+    const boxes = async () => {
+      await hwp.waitForTimeout(300)
+      return [await fontName.inputValue(), await fontSize.inputValue()]
+    }
+    await hwp.keyboard.type('gksrmf')
+    expect(await boxes()).toEqual(['바탕', '20.0'])
+    for (let i = 0; i < 6; i++) await hwp.keyboard.press('Backspace')
+    expect(await boxes()).toEqual(['바탕', '20.0'])
+    const cdp = await hwp.context().newCDPSession(hwp)
+    const compose = async (...steps: string[]) => {
+      for (const text of steps) {
+        await cdp.send('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 })
+        await hwp.waitForTimeout(40)
+      }
+      await cdp.send('Input.insertText', { text: steps.at(-1)! })
+      await hwp.waitForTimeout(100)
+    }
+    await compose('ㅎ', '하', '한')
+    await compose('ㄱ', '그', '글')
+    expect(await boxes()).toEqual(['바탕', '20.0'])
+    // Korean taken back for English, and at once
+    for (let i = 0; i < 2; i++) await hwp.keyboard.press('Backspace')
+    await hwp.keyboard.type('word')
+    expect(await boxes()).toEqual(['바탕', '20.0'])
+    // a choice in the middle of a line
+    await hwp.keyboard.press('ArrowLeft')
+    await hwp.keyboard.press('ArrowRight')
+    await fontSize.click({ clickCount: 3 })
+    await hwp.keyboard.type('30')
+    await hwp.keyboard.press('Enter')
+    await hwp.keyboard.type('ab')
+    for (let i = 0; i < 2; i++) await hwp.keyboard.press('Backspace')
+    expect(await boxes()).toEqual(['바탕', '30.0'])
+    // Backspace past its start is back in the older text
+    await hwp.keyboard.press('Backspace')
+    expect(await boxes()).toEqual(['바탕', '20.0'])
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-hwp-first-word')
+  }
+})

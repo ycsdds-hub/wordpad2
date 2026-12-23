@@ -2747,6 +2747,8 @@ const PATCHES = {
           '  private pendingCharShapeAnchor: DocumentPosition | null = null;',
           '  /** wordpad2 fork: chosen, and nothing typed or carried since */',
           '  private pendingCharShapeFresh = false;',
+          '  /** wordpad2 fork: where the first letter in it goes; Backspace keeps it down to here */',
+          '  private pendingCharShapeStart: DocumentPosition | null = null;',
         ].join('\n'),
       },
       {
@@ -2764,6 +2766,7 @@ const PATCHES = {
           '    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return;',
           '    this.pendingCharShape = pending;',
           '    this.pendingCharShapeAnchor = this.cursor.getPosition();',
+          '    this.pendingCharShapeStart = this.pendingCharShapeAnchor;',
           '    this.pendingCharShapeFresh = false;',
           '  }',
         ].join('\n'),
@@ -2782,6 +2785,28 @@ const PATCHES = {
           '      const waiting = this.getNonEmptySelection() ? undefined : this.getPendingCharShape();',
           '      const props = { ...this.getCharPropertiesAtCursor(), ...waiting };',
           "      this.eventBus.emit('cursor-format-changed', props);",
+        ].join('\n'),
+      },
+      {
+        find: '    this.getPendingCharShape();\n    this.pendingCharShape = { ...this.pendingCharShape, ...props };',
+        replace: [
+          '    // wordpad2 fork: a second choice (font, then size) keeps the start of the first',
+          '    if (!this.getPendingCharShape()) this.pendingCharShapeStart = this.cursor.getPosition();',
+          '    this.pendingCharShape = { ...this.pendingCharShape, ...props };',
+        ].join('\n'),
+      },
+      // Taking back letters typed in the chosen format does not drop the choice: an autocorrect
+      // program retypes a first word so, and it came back in the old font.
+      {
+        find: '            this.advancePendingCharShapeAnchor(beforePos, newPos);\n          }',
+        replace: [
+          '            this.advancePendingCharShapeAnchor(beforePos, newPos);',
+          '          } else if (',
+          "            desc.command.type === 'deleteText' && this.pendingCharShapeStart &&",
+          '            CursorState.comparePositions(newPos, this.pendingCharShapeStart) >= 0',
+          '          ) {',
+          '            this.advancePendingCharShapeAnchor(beforePos, newPos); // wordpad2 fork',
+          '          }',
         ].join('\n'),
       },
       // Composing 한 replaces ㅎ, 하, 한 in place. From the second step on the choice waits at the
