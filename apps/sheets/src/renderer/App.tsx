@@ -614,6 +614,7 @@ import {
 } from './ribbon-actions'
 import {
   handleApplyHeaderFooter as handleApplyHeaderFooterImpl,
+  activeSheetPicture, // wordpad2 fork
   handleExportPdf as handleExportPdfImpl,
   handlePageLayoutCommand as handlePageLayoutCommandImpl,
   openPrintPreviewHost,
@@ -702,6 +703,7 @@ import { lastSurvivingScreenLine, netAxisDelta, screenToFile } from './view-tran
 import { loadSheetViewMemory, saveSheetViewMemory } from './view-memory'
 import { selectionFormatEquals, toSelectionFormat, type SelectionFormat } from './selection-format'
 import { ExcelShell, type SelectedShapeRibbon } from './ExcelShell'
+import { IN_SHEET_PICTURE, SheetPictureButton } from './SheetPictureButton' // wordpad2 fork
 import { DocumentPasswordDialog, documentPasswordText } from '@genoffice/ui'
 import type { DocumentPasswordStatus } from '@genoffice/electron-utils/document-password'
 import '@genoffice/ui/image-dialogs.css'
@@ -6730,6 +6732,17 @@ export function App({
       )}
       <ExcelShell
         openingWorkbook={openingWorkbook}
+        tabsEnd={
+          IN_SHEET_PICTURE && (
+            <SheetPictureButton
+              disabled={openingWorkbook}
+              layout={async () =>
+                (await commitActiveEditor()) ? activeSheetPicture(pageLayoutContext()) : null
+              }
+              setMessage={setMessage}
+            />
+          )
+        }
         prompt={prompt}
         preview={preview}
         sheetHasContent={sheetHasContent}

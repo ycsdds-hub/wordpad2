@@ -37,6 +37,7 @@ import {
 import type { HeaderFooterResult } from './HeaderFooterDialog'
 import { getLang, t } from './i18n/locale'
 import { effectivePageBreaks } from './page-break-preview'
+import type { SheetLayout } from '@genoffice/electron-utils/sheet-picture' // wordpad2 fork
 import {
   applyPageSetupUndoMutation,
   clonePageSetupState,
@@ -48,6 +49,7 @@ import { startFullLoad } from './full-load'
 import { fitsFullLoad, workbookCellCounts } from './load-budget'
 import { ensureSheetFileState, loadVisibleRange } from './univer-sync'
 import {
+  assemblePrintHtml,
   layoutSheetPrint,
   PrintError,
   printRequest,
@@ -465,6 +467,8 @@ async function sheetPrintDocument(
   now: Date,
   /// Only the active sheet has installed float DOM to snapshot.
   withVisuals: boolean,
+  /// wordpad2 fork: the whole area on one bare page, as the screen shows it
+  asPicture = false,
 ): Promise<SheetPrintDocument> {
   const sheetId = worksheet.getSheetId()
   // A sheet the viewport never visited has no captured file state, so its
@@ -475,7 +479,7 @@ async function sheetPrintDocument(
   const journal = { ...(state?.editJournal.pageSetup.get(sheetId) ?? {}), ...overrides }
   const fileSetup = state?.sheetFilePageSetups.get(sheetId) ?? null
   const fileSheet = state?.file.sheets.find((sheet) => sheet.id === sheetId)
-  const setup = resolveEffectivePageSetup(
+  const paged = resolveEffectivePageSetup(
     journal,
     fileSetup,
     {
@@ -484,6 +488,24 @@ async function sheetPrintDocument(
     },
     state?.editJournal.structuralOps.get(sheetId) ?? [],
   )
+  const setup = asPicture
+    ? {
+        ...paged,
+        fitToPage: false,
+        scale: 100,
+        margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 },
+        printGridlines: journal.showGridlines ?? !worksheet.hasHiddenGridLines(),
+        printHeadings: false,
+        printAreas: paged.printAreas.slice(0, 1),
+        printTitles: null,
+        printTitleColumns: null,
+        header: null,
+        footer: null,
+        firstPage: null,
+        evenPages: null,
+        headerFooterPictures: [],
+      }
+    : paged
   const baseName = (state?.file.name ?? 'Book1').replace(/\.[^.]+$/, '')
   const pictures = state
     ? await loadHeaderFooterPictures(state.file.sessionId, setup.headerFooterPictures)
@@ -496,7 +518,12 @@ async function sheetPrintDocument(
     worksheet.getSheetName(),
     pictures,
     snapshotPrintVisuals(document, frames),
-    { breaks: state ? effectivePageBreaks(state, sheetId) : null, selection, now },
+    {
+      breaks: state && !asPicture ? effectivePageBreaks(state, sheetId) : null,
+      selection,
+      now,
+      onePage: asPicture,
+    },
   )
 }
 
@@ -896,6 +923,34 @@ async function activeSheetPrintPayload(
   ctx: PageLayoutContext,
   messages: { readonly notLoaded: string; readonly preparing: string; readonly failed: string },
 ): Promise<WorkbookExportPdfRequest | null> {
+  const document = await activeSheetDocument(ctx, messages, false)
+  return document && printRequest([document], `${document.fileName}.pdf`)
+}
+
+/// wordpad2 fork: the active sheet's cells and drawings as one page, for its picture in a document.
+export async function activeSheetPicture(ctx: PageLayoutContext): Promise<SheetLayout | null> {
+  const document = await activeSheetDocument(
+    ctx,
+    {
+      notLoaded: t('appPdfNeedsFullLoad'),
+      preparing: t('appPdfRendering'),
+      failed: t('appPdfExportFailed'),
+    },
+    true,
+  )
+  if (!document) return null
+  return {
+    html: assemblePrintHtml([document], (page) => page === 1).html,
+    width: Math.ceil(document.paper.widthIn * 96),
+    height: Math.ceil(document.paper.heightIn * 96),
+  }
+}
+
+async function activeSheetDocument(
+  ctx: PageLayoutContext,
+  messages: { readonly notLoaded: string; readonly preparing: string; readonly failed: string },
+  asPicture: boolean,
+): Promise<SheetPrintDocument | null> {
   const activeSheet = () => ctx.univerRef.current?.univerAPI.getActiveWorkbook()?.getActiveSheet()
   if (!activeSheet()) {
     ctx.setMessage(t('appActiveSheetUnavailable'))
@@ -916,9 +971,18 @@ async function activeSheetPrintPayload(
 
   ctx.setMessage(messages.preparing)
   const sheetId = worksheet.getSheetId()
-  const document = await sheetPrintDocument(ctx, state, worksheet, {}, null, new Date(), true)
+  const document = await sheetPrintDocument(
+    ctx,
+    state,
+    worksheet,
+    {},
+    null,
+    new Date(),
+    true,
+    asPicture,
+  )
   if (ctx.lazyWorkbookRef.current !== state || activeSheet()?.getSheetId() !== sheetId) return null
-  return printRequest([document], `${document.fileName}.pdf`)
+  return document
 }
 
 /// Every visible, non-removed sheet laid out in order: the headless export's

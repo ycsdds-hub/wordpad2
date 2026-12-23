@@ -51,6 +51,8 @@
     "./safe-external-url": "./src/safe-external-url.ts",
     "./safe-remote-url": "./src/safe-remote-url.ts",
     "./split-pane-bridge": "./src/split-pane-bridge.ts",
+    "./sheet-picture": "./src/sheet-picture.ts",
+    "./sheet-picture-bridge": "./src/sheet-picture-bridge.ts",
     "./generate-editor-bridge": "./src/generate-editor-bridge.ts",
     "./generate-editor-channels": "./src/generate-editor-channels.ts",
     "./generate-handoff": "./src/generate-handoff.ts",

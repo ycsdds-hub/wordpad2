@@ -815,6 +815,20 @@ describe('layoutSheetPrint', () => {
     expect(html.indexOf('FIRST')).toBeLessThan(html.indexOf('ODD'))
   })
 
+  // wordpad2 fork
+  it('lays the whole area out on one page of its size for a picture', () => {
+    const margins = { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 }
+    const setup = payloadSetup({ printAreas: ['A1:T200'], margins })
+    const paged = layoutSheetPrint(fakeWorksheet(), setup, 'Book', 'Sheet1')
+    const whole = layoutSheetPrint(fakeWorksheet(), setup, 'Book', 'Sheet1', undefined, undefined, {
+      onePage: true,
+    })
+    expect(paged.pages.length).toBeGreaterThan(1)
+    expect(whole.pages).toHaveLength(1)
+    expect(whole.pages[0]?.page).toMatchObject({ rowEnd: 199, colEnd: 19 })
+    expect(whole.paper.heightIn).toBeGreaterThan(paged.paper.heightIn)
+  })
+
   it('scales the header/footer with the document unless scaleWithDoc is off', () => {
     const pictures = new Map([
       ['LH', { dataUrl: 'data:image/png;base64,LOGO', widthPt: 442.5, heightPt: 43.5 }],

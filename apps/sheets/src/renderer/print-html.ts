@@ -247,6 +247,8 @@ export interface SheetPrintOptions {
   /// Print this A1 range instead of the sheet's print area (Excel's "Print Selection").
   readonly selection?: string | null
   readonly now?: Date
+  /// wordpad2 fork: one page as large as the (first) area, for a picture of the sheet.
+  readonly onePage?: boolean
 }
 
 /// One laid-out page before the job-wide numbering is known.
@@ -320,7 +322,20 @@ export function layoutSheetPrint(
   const titleRowsHeightPt = spanTotal(titleRows, rowHeightPt)
   const titleColumnsWidthPt = spanTotal(titleColumns, columnWidthPt)
 
-  const paper = paperGeometry(setup.paperSize, setup.orientation)
+  // wordpad2 fork: a spare pixel for the outer border and the rounding
+  const paper =
+    options.onePage && areas[0]
+      ? {
+          ...paperGeometry(setup.paperSize, setup.orientation),
+          widthIn:
+            (spanTotal({ start: areas[0].startColumn, end: areas[0].endColumn }, columnWidthPt) +
+              0.75) /
+            72,
+          heightIn:
+            (spanTotal({ start: areas[0].startRow, end: areas[0].endRow }, rowHeightPt) + 0.75) /
+            72,
+        }
+      : paperGeometry(setup.paperSize, setup.orientation)
   const margins = setup.margins
   const printableWidthPt = Math.max((paper.widthIn - margins.left - margins.right) * 72, 1)
   const printableHeightPt = Math.max((paper.heightIn - margins.top - margins.bottom) * 72, 1)

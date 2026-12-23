@@ -9,6 +9,7 @@ import { join } from 'node:path'
 
 import { BrowserWindow, dialog } from 'electron'
 
+import type { SheetLayout } from '@genoffice/electron-utils/sheet-picture' // wordpad2 fork
 import { isHeadlessMode, showSaveDialogWithMemory } from '@genoffice/electron-utils'
 
 import { atomicWriteFile } from './atomic-write'
@@ -24,6 +25,9 @@ import type {
   WorkbookExportPdfResult,
   WorkbookPrintResult,
 } from '../shared/desktop-api'
+
+/// Chromium cannot draw a picture with a longer side than about twice this.
+const SHEET_PNG_MAX_SIDE = 8000
 
 /// `presetPath`: a target the caller already authorized (Save As › PDF picked
 /// it in the Save As dialog), so no second dialog opens.
@@ -59,6 +63,41 @@ export async function exportPdf(
     await atomicWriteFile(selection.filePath, pdf)
     return { canceled: false, path: selection.filePath }
   } finally {
+    window.destroy()
+    await rm(workDir, { recursive: true, force: true })
+  }
+}
+
+/// wordpad2 fork: the laid-out sheet as a PNG, at twice its size on the page unless that is too large.
+export async function sheetPng({ html, width, height }: SheetLayout): Promise<Buffer> {
+  const workDir = await mkdtemp(join(tmpdir(), 'ai-excel-picture-'))
+  const htmlPath = join(workDir, 'print.html')
+  const window = new BrowserWindow({
+    show: false,
+    // offscreen: a hidden window draws nothing while another window is up, and the capture would wait
+    webPreferences: { sandbox: true, javascript: false, offscreen: true },
+  })
+  let timer: NodeJS.Timeout | undefined
+  try {
+    await writeFile(htmlPath, withTemplateFontFaces(html, sheetsTemplateFontsDir()), 'utf8')
+    await window.loadFile(htmlPath)
+    const devtools = window.webContents.debugger
+    devtools.attach()
+    const scale = Math.min(2, SHEET_PNG_MAX_SIDE / Math.max(width, height))
+    const capture: Promise<{ data: string }> = devtools.sendCommand('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width, height, scale },
+    })
+    const { data } = await Promise.race([
+      capture,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('the sheet was not drawn in time')), 60_000)
+      }),
+    ])
+    return Buffer.from(data, 'base64')
+  } finally {
+    clearTimeout(timer)
     window.destroy()
     await rm(workDir, { recursive: true, force: true })
   }

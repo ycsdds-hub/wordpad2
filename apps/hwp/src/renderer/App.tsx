@@ -48,6 +48,7 @@ import {
   type MacroRecordingEventDetail,
 } from '../../studio-plugin/workpane-menu.mjs'
 import { HwpCalc } from './calc/HwpCalc' // wordpad2 fork
+import { HwpSheetPicture } from './calc/HwpSheetPicture' // wordpad2 fork
 import blankHwpUrl from './assets/blank.hwp?url'
 import { bibliographyMenuLabelsFor, translateBiblio } from './i18n/biblio'
 import { t as translateNow, useI18n, type StringKey } from './i18n/locale'
@@ -2521,6 +2522,12 @@ export default function App() {
         lang={lang}
         cancelText={t('memoCancel')}
         onFailed={(text) => setNotice({ tone: 'error', text })}
+      />
+      <HwpSheetPicture
+        frame={phase === 'ready' ? (editorRef.current?.element.contentWindow ?? null) : null}
+        bridge={pluginBridge}
+        lang={lang}
+        onNotice={(tone, text) => setNotice({ tone, text, sticky: true })}
       />
       {macroManagerOpen && (
         <MacroManagerModal

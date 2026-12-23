@@ -134,6 +134,7 @@ import {
   installMacroMenu,
   installWorkpaneMenu,
 } from './workpane-menu.mjs'
+import { installSheetPicture, writeSheetPicture } from './sheet-picture.mjs' // wordpad2 fork
 import { installCalcTable, readCalcTable, writeCalcTable } from './calc-table.mjs' // wordpad2 fork
 import { validateMacroSyntax } from './macro-interpreter.mjs'
 import { executeMacroTransaction } from './macro-host.mjs'
@@ -15704,6 +15705,27 @@ export const agentPlugin = {
 
       /** wordpad2 fork: the calculation table (계산표), see calc-table.mjs. */
       installCalcTable: guarded((label) => installCalcTable(host, label)),
+
+      installSheetPicture: guarded((label) => installSheetPicture(host, label)),
+
+      /** Puts a sheet's picture in, at `at` or in the place of `picture` when it is still `source`. */
+      saveSheetPicture: guarded(({ at, picture, source, base64, width, height }) => {
+        const { bytes } = pictureOf(base64, 'png')
+        return change(
+          'sheet-picture',
+          (doc) =>
+            writeSheetPicture(doc, {
+              at,
+              picture,
+              source,
+              bytes,
+              width,
+              height,
+              textWidth: textWidthPt(doc, (picture ?? at).sec) * 100,
+            }),
+          { foreign: true },
+        )
+      }),
 
       /** Writes the sheet's cells. A table that changed since it was read (`source`) stays as it is. */
       saveCalcTable: guarded(({ table, at, rows, source }) =>

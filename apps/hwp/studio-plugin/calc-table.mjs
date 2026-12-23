@@ -197,7 +197,7 @@ export function writeCalcTable(doc, { table, at, rows, changed }) {
 }
 
 /** the caret's table, or where a new one goes; null in a header, a footer or a note */
-function placeOf(cursor) {
+export function placeOf(cursor) {
   if (cursor.isInHeaderFooter?.() || cursor.isInFootnote?.()) return null
   if (cursor.isInTableObjectSelection?.()) {
     const ref = cursor.getSelectedTableRef()

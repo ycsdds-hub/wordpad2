@@ -11,6 +11,7 @@ import {
 import {
   copyFile,
   mkdir,
+  mkdtemp,
   open,
   readFile,
   realpath,
@@ -3071,6 +3072,12 @@ export function setSheetsWorkbookOpenedHook(
   workbookOpenedHook = fn
 }
 
+/** wordpad2 fork: a window whose workbook goes into a document opens a copy of a chosen file, made here */
+let openCopyDirHook: ((wc: WebContents) => string | undefined) | null = null
+export function setSheetsOpenCopyDirHook(fn: typeof openCopyDirHook): void {
+  openCopyDirHook = fn
+}
+
 /** One password prompt for a file: `ask` is one attempt, `close` ends the prompt. */
 export interface SheetsPasswordPrompt {
   ask: OfficePasswordAsk
@@ -3921,7 +3928,11 @@ export async function exportSheetsPdfHeadless(
 
 /** tab-mode equivalent of createSheetsWindow: same runtime/IPC wiring, no BrowserWindow of its own. */
 export function createSheetsView(
-  options: { includeAiHandlers?: boolean; openingWorkbook?: boolean } = {},
+  options: {
+    includeAiHandlers?: boolean
+    openingWorkbook?: boolean
+    sheetPicture?: boolean // wordpad2 fork
+  } = {},
 ): WebContentsView {
   const client = sidecar ?? new XlsxSidecarClient(resolveSidecarPath())
   sidecar = client
@@ -3951,6 +3962,7 @@ export function createSheetsView(
     rendererUrl(runtime.rendererUrl, 'sheets', {
       mode: 'tab',
       ...(options.openingWorkbook ? { openingWorkbook: '1' } : {}),
+      ...(options.sheetPicture ? { sheetPicture: '1' } : {}),
     }),
   )
   return view
@@ -4157,6 +4169,11 @@ export async function requestSheetsClose(
   }
   // The window went away (or a quit started) while the prompt was up: don't save
   if (shuttingDown() || contents.isDestroyed()) return true
+  return await saveSheetsView(contents)
+}
+
+/** saves the view's workbook where it is; true when nothing is left unsaved */
+export async function saveSheetsView(contents: WebContents): Promise<boolean> {
   return await new Promise<boolean>((resolve) => {
     const timer = setTimeout(() => {
       closeSaveWaiters.delete(contents.id)
@@ -4322,17 +4339,23 @@ export function registerSheetsIpc(): void {
     // retry loop stops re-sending 'open' for the same file
     queuedWorkbookPaths.delete(event.sender.id)
     if (!path) {
+      const copyDir = openCopyDirHook?.(event.sender) // wordpad2 fork
       const selection = await openFileDialog(event, {
         properties: ['openFile'],
         filters: [
           {
             name: tm('filterSpreadsheets'),
-            extensions: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods'],
+            extensions: copyDir ? ['xlsx'] : ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods'],
           },
         ],
       })
       if (selection.canceled || !selection.filePaths[0]) return null
       path = selection.filePaths[0]
+      if (copyDir) {
+        const copy = join(await mkdtemp(join(copyDir, 'open-')), basename(path))
+        await copyFile(path, copy)
+        path = copy
+      }
     }
     const prepared = await prepareWorkbookForOpen(
       entry.client,

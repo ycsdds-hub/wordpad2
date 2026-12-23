@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--border-subtle);
 }
 .wp-calc-title {
@@ -46,7 +46,7 @@
 .wp-calc-head button,
 .wp-calc-head select,
 .wp-calc-notice button {
-  padding: 3px 10px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--surface);

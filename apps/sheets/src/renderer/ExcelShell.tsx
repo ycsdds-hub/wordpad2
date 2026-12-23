@@ -361,6 +361,8 @@ interface ExcelShellProps {
   readonly onIsCellEditing: () => boolean
   /// Left side of the status bar (ready / streaming / AI progress messages).
   readonly statusMessage: string
+  /** wordpad2 fork: at the end of the tab row */
+  readonly tabsEnd?: ReactNode
   readonly emptyCsvNotice: boolean
   /// The open document came from an .ods copy: the footer keeps saying that
   /// saving writes an .xlsx and how many formulas were kept as values.
@@ -656,6 +658,7 @@ export function ExcelShell({
   onIsCellEditing,
   openingWorkbook,
   statusMessage,
+  tabsEnd,
   emptyCsvNotice,
   odsNotice,
   onOpenWorkbook,
@@ -1153,6 +1156,7 @@ export function ExcelShell({
           <span className="workbook-status" role="status" aria-live="polite">
             {statusMessage}
           </span>
+          {tabsEnd /* wordpad2 fork */}
         </nav>
 
         <Ribbon

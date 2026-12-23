@@ -529,6 +529,22 @@ html.genoffice-popover-open .ribbon-tabs {
   cursor: pointer;
 }
 
+/* wordpad2 fork */
+.ribbon-tabs .qa-btn.sheet-picture-put {
+  width: auto;
+  padding: 0 12px;
+  background: var(--accent);
+  color: var(--sheets-on-accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ribbon-tabs .qa-btn.sheet-picture-put:disabled {
+  color: var(--sheets-on-accent);
+}
+.ribbon-tabs .qa-btn.sheet-picture-put:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
 .ribbon-tabs .qa-btn svg {
   display: block;
   width: 16px;

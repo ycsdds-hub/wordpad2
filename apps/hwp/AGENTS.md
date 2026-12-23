@@ -178,6 +178,7 @@
 - **AI 끄기(설정 › 편집기와 AI, 결정 0143).** preload는 선택의 읽기·구독(`get`, `onChange`)만 내보내고 바꾸기·모두 멈추기는 내보내지 않는다. 화면은 `aiVisible(useAppChoice(window.aiOfficeEditorChoice))`로 AI 창과 AI 입구를 그리지 않고, 편집 화면의 오른쪽 클릭 "쉬운 말로 풀기"는 플러그인의 `removeEasyWords()`로 뗀다(다시 켜면 `installEasyWords`). 대화는 공용 `ai:stream`이 거절·작업 등록을 맡고, AI 그림 넣기(`src/main/ai-image.ts`)는 AI가 꺼져 있으면 거절하고 도는 동안 `registerAiJob`으로 올린다.
 - `build_document`의 결과는 문서를 덮어쓰지 않는다. 비어 있고 한 번도 저장하지 않은 탭이 아니면 새 제목 없는 탭이다. 다시 만들기는 사람이 고치지도 저장하지도 않은 앞 결과만 바꾼다(`docs/business-rules.md`의 "스킬").
 - **계산표(wordpad2 포크, `studio-plugin/calc-table.mjs`, `src/renderer/calc/`).** 한컴과 창이 같은 값으로 계산하는 식은 한컴의 계산식 필드(`setTableCellFormula`)로, 나머지(IF, `&`, 백분율, 반올림해 보이는 수)는 이름이 `wp-calc`인 누름틀의 메모에 `[친 것, 보이는 글, 형식]`으로 둔다. 한컴 필드가 창과 다른 글을 내면 누름틀로 바꾼다. 이 누름틀은 답을 채우는 칸이 아니므로 `formFieldsOf`가 뺀다. 칸을 비울 때는 앞뒤로 문단을 나눈 뒤 지운다: 글만 지우면 빈 필드가 남아 다음 계산 때 값이 되살아난다. 칸에 개체가 있는지는 필드 수를 빼고 센다(`cellHoldsObject`는 필드도 개체로 센다).
+- **스프레드시트 넣기(wordpad2 포크, `studio-plugin/sheet-picture.mjs`, `src/renderer/calc/HwpSheetPicture.tsx`).** 엑셀 편집기를 그대로 띄우고 문서에는 시트 그림(글자처럼 취급)만 넣는다. 통합 문서는 PNG의 `wpXs` 덩어리에 들어 있어 엔진을 고치지 않았다. 그림을 두 번 누르면 스튜디오의 그림 설정 창보다 먼저 받아 시트를 연다. 바꿀 때는 `assignPictureImage`로 자리를 지키고 사용자가 줄여 둔 비율을 따른다. 창과 그림 만들기는 `apps/shell/src/main/sheet-picture.ts`.
 
 ## 이 모듈의 방식
 

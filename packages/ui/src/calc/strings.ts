@@ -12,6 +12,15 @@ export const calcStrings = defineStrings({
     calcTooLarge: '计算表过大，最多 {n} 个单元格。',
     calcFormulasLost: '已采用您在正文中修改的表格。以下公式变成了数值：{cells}',
     calcOpenKept: '用原来的计算表打开',
+    insertSheet: '插入电子表格',
+    sheetTip: '所有已使用的单元格将作为图片插入。如只需一部分，请设置打印区域。',
+    sheetCarried:
+      '已将工作表作为图片插入。双击图片可重新打开电子表格。图片中看不到的单元格和其他工作表也包含在文档中，发送给他人之前请先检查。',
+    sheetFailed: '无法插入电子表格，文档未更改。',
+    sheetTooLarge: '工作表过大。请设置打印区域以减少显示的单元格，或拆分内容。',
+    sheetChanged: '要将更改后的电子表格插入文档吗？',
+    sheetDrop: '不插入',
+    sheetCancel: '取消',
   },
   en: {
     insertCalc: 'Calculation table',
@@ -24,6 +33,16 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Your changes to the table in the text were taken in. These formulas became values: {cells}',
     calcOpenKept: 'Open the original calculation table',
+    insertSheet: 'Insert spreadsheet',
+    sheetTip: 'All used cells go in as a picture. Set a print area to put in only a part.',
+    sheetCarried:
+      'The sheet was put in as a picture. Double-click it to open the spreadsheet again. Cells and sheets the picture does not show travel with the document too, so check them before you send it to others.',
+    sheetFailed: 'The spreadsheet could not be put in. The document was not changed.',
+    sheetTooLarge:
+      'The sheet is too large. Set a print area to show fewer cells, or split the content.',
+    sheetChanged: 'Put the changed spreadsheet in the document?',
+    sheetDrop: "Don't put in",
+    sheetCancel: 'Cancel',
   },
   vi: {
     insertCalc: 'Bảng tính toán',
@@ -36,6 +55,16 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Đã lấy các thay đổi bạn thực hiện trong bảng ở văn bản. Các công thức sau đã thành giá trị: {cells}',
     calcOpenKept: 'Mở bảng tính toán gốc',
+    insertSheet: 'Chèn bảng tính',
+    sheetTip:
+      'Mọi ô đã dùng được đưa vào dưới dạng hình ảnh. Hãy đặt vùng in nếu chỉ muốn đưa vào một phần.',
+    sheetCarried:
+      'Đã chèn trang tính dưới dạng hình ảnh. Nhấp đúp vào hình để mở lại bảng tính. Các ô và trang tính không hiện trong hình cũng nằm trong tài liệu, vì vậy hãy kiểm tra trước khi gửi cho người khác.',
+    sheetFailed: 'Không thể chèn bảng tính. Tài liệu không bị thay đổi.',
+    sheetTooLarge: 'Trang tính quá lớn. Hãy đặt vùng in để hiện ít ô hơn hoặc chia nhỏ nội dung.',
+    sheetChanged: 'Đưa bảng tính đã thay đổi vào tài liệu?',
+    sheetDrop: 'Không đưa vào',
+    sheetCancel: 'Hủy',
   },
   tr: {
     insertCalc: 'Hesaplama tablosu',
@@ -48,6 +77,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Metindeki tabloda yaptığınız değişiklikler alındı. Şu formüller değere dönüştü: {cells}',
     calcOpenKept: 'Özgün hesaplama tablosunu aç',
+    insertSheet: 'Elektronik tablo ekle',
+    sheetTip:
+      'Kullanılan tüm hücreler resim olarak eklenir. Yalnızca bir bölümünü eklemek için yazdırma alanı belirleyin.',
+    sheetCarried:
+      'Sayfa resim olarak eklendi. Elektronik tabloyu yeniden açmak için resme çift tıklayın. Resimde görünmeyen hücreler ve diğer sayfalar da belgeyle birlikte gider; başkalarına göndermeden önce denetleyin.',
+    sheetFailed: 'Elektronik tablo eklenemedi. Belge değiştirilmedi.',
+    sheetTooLarge:
+      'Sayfa çok büyük. Daha az hücre göstermek için yazdırma alanı belirleyin veya içeriği bölün.',
+    sheetChanged: 'Değişen elektronik tablo belgeye eklensin mi?',
+    sheetDrop: 'Ekleme',
+    sheetCancel: 'İptal',
   },
   ja: {
     insertCalc: '計算表',
@@ -59,6 +99,17 @@ export const calcStrings = defineStrings({
     calcTooLarge: '表が大きすぎます。最大 {n} セルです。',
     calcFormulasLost: '本文の表で直した内容を取り込みました。次の数式は値に変わりました: {cells}',
     calcOpenKept: '元の計算表で開く',
+    insertSheet: 'スプレッドシートを挿入',
+    sheetTip:
+      '使用中のセル全体が画像として入ります。一部だけ入れるには印刷範囲を設定してください。',
+    sheetCarried:
+      'シートを画像として挿入しました。画像をダブルクリックするとスプレッドシートが再び開きます。画像に表示されていないセルや他のシートも文書に含まれるため、他の人に送る前に確認してください。',
+    sheetFailed: 'スプレッドシートを挿入できませんでした。文書は変更されていません。',
+    sheetTooLarge:
+      'シートが大きすぎます。印刷範囲を設定して表示するセルを減らすか、内容を分けてください。',
+    sheetChanged: '変更したスプレッドシートを文書に入れますか？',
+    sheetDrop: '入れない',
+    sheetCancel: 'キャンセル',
   },
   ko: {
     insertCalc: '계산표',
@@ -70,6 +121,15 @@ export const calcStrings = defineStrings({
     calcTooLarge: '표가 너무 큽니다. {n}칸까지 넣을 수 있습니다.',
     calcFormulasLost: '본문에서 직접 고친 표를 가져왔습니다. 값으로 바뀐 수식 칸: {cells}',
     calcOpenKept: '원래 계산표로 열기',
+    insertSheet: '스프레드시트 넣기',
+    sheetTip: '사용한 칸 전체가 그림으로 들어갑니다. 일부만 넣으려면 인쇄 영역을 정하세요.',
+    sheetCarried:
+      '시트 그림을 넣었습니다. 그림을 두 번 누르면 스프레드시트가 다시 열립니다. 그림에 보이지 않는 칸과 다른 시트도 문서에 함께 들어 있으니, 다른 사람에게 보내기 전에 확인하세요.',
+    sheetFailed: '스프레드시트를 넣지 못했습니다. 문서는 바뀌지 않았습니다.',
+    sheetTooLarge: '시트가 너무 큽니다. 인쇄 영역을 정해 보일 칸을 줄이거나 내용을 나누세요.',
+    sheetChanged: '바뀐 스프레드시트를 문서에 넣을까요?',
+    sheetDrop: '넣지 않음',
+    sheetCancel: '취소',
   },
   fr: {
     insertCalc: 'Tableau de calcul',
@@ -82,6 +142,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Vos modifications du tableau dans le texte ont été reprises. Ces formules sont devenues des valeurs : {cells}',
     calcOpenKept: "Ouvrir le tableau de calcul d'origine",
+    insertSheet: 'Insérer une feuille de calcul',
+    sheetTip:
+      'Toutes les cellules utilisées sont insérées sous forme d’image. Pour n’en insérer qu’une partie, définissez une zone d’impression.',
+    sheetCarried:
+      'La feuille a été insérée sous forme d’image. Double-cliquez dessus pour rouvrir la feuille de calcul. Les cellules et les feuilles que l’image ne montre pas accompagnent aussi le document : vérifiez-les avant de l’envoyer.',
+    sheetFailed: 'Impossible d’insérer la feuille de calcul. Le document n’a pas été modifié.',
+    sheetTooLarge:
+      'La feuille est trop grande. Définissez une zone d’impression pour afficher moins de cellules ou divisez le contenu.',
+    sheetChanged: 'Insérer la feuille de calcul modifiée dans le document ?',
+    sheetDrop: 'Ne pas insérer',
+    sheetCancel: 'Annuler',
   },
   de: {
     insertCalc: 'Rechentabelle',
@@ -95,6 +166,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Ihre Änderungen an der Tabelle im Text wurden übernommen. Diese Formeln wurden zu Werten: {cells}',
     calcOpenKept: 'Ursprüngliche Rechentabelle öffnen',
+    insertSheet: 'Tabelle einfügen',
+    sheetTip:
+      'Alle verwendeten Zellen werden als Bild eingefügt. Legen Sie einen Druckbereich fest, um nur einen Teil einzufügen.',
+    sheetCarried:
+      'Das Blatt wurde als Bild eingefügt. Doppelklicken Sie darauf, um die Tabelle wieder zu öffnen. Zellen und Blätter, die das Bild nicht zeigt, sind ebenfalls im Dokument enthalten. Prüfen Sie sie, bevor Sie es weitergeben.',
+    sheetFailed: 'Die Tabelle konnte nicht eingefügt werden. Das Dokument wurde nicht geändert.',
+    sheetTooLarge:
+      'Das Blatt ist zu groß. Legen Sie einen Druckbereich mit weniger Zellen fest oder teilen Sie den Inhalt auf.',
+    sheetChanged: 'Geänderte Tabelle in das Dokument einfügen?',
+    sheetDrop: 'Nicht einfügen',
+    sheetCancel: 'Abbrechen',
   },
   es: {
     insertCalc: 'Tabla de cálculo',
@@ -107,6 +189,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Se han incorporado los cambios que hizo en la tabla del texto. Estas fórmulas ahora son valores: {cells}',
     calcOpenKept: 'Abrir la tabla de cálculo original',
+    insertSheet: 'Insertar hoja de cálculo',
+    sheetTip:
+      'Todas las celdas usadas se insertan como imagen. Defina un área de impresión para insertar solo una parte.',
+    sheetCarried:
+      'La hoja se insertó como imagen. Haga doble clic en ella para volver a abrir la hoja de cálculo. Las celdas y hojas que la imagen no muestra también van en el documento; revíselas antes de enviarlo.',
+    sheetFailed: 'No se pudo insertar la hoja de cálculo. El documento no se modificó.',
+    sheetTooLarge:
+      'La hoja es demasiado grande. Defina un área de impresión con menos celdas o divida el contenido.',
+    sheetChanged: '¿Insertar en el documento la hoja de cálculo modificada?',
+    sheetDrop: 'No insertar',
+    sheetCancel: 'Cancelar',
   },
   th: {
     insertCalc: 'ตารางคำนวณ',
@@ -118,6 +211,15 @@ export const calcStrings = defineStrings({
     calcTooLarge: 'ตารางใหญ่เกินไป ใส่ได้สูงสุด {n} เซลล์',
     calcFormulasLost: 'นำสิ่งที่คุณแก้ในตารางของเนื้อหามาใช้แล้ว สูตรต่อไปนี้กลายเป็นค่า: {cells}',
     calcOpenKept: 'เปิดตารางคำนวณเดิม',
+    insertSheet: 'แทรกสเปรดชีต',
+    sheetTip: 'เซลล์ที่ใช้ทั้งหมดจะถูกแทรกเป็นรูปภาพ หากต้องการเพียงบางส่วน ให้กำหนดพื้นที่พิมพ์',
+    sheetCarried:
+      'แทรกแผ่นงานเป็นรูปภาพแล้ว ดับเบิลคลิกที่รูปเพื่อเปิดสเปรดชีตอีกครั้ง เซลล์และแผ่นงานอื่นที่ไม่แสดงในรูปก็อยู่ในเอกสารด้วย โปรดตรวจสอบก่อนส่งให้ผู้อื่น',
+    sheetFailed: 'แทรกสเปรดชีตไม่ได้ เอกสารไม่มีการเปลี่ยนแปลง',
+    sheetTooLarge: 'แผ่นงานใหญ่เกินไป ให้กำหนดพื้นที่พิมพ์เพื่อแสดงเซลล์น้อยลง หรือแบ่งเนื้อหา',
+    sheetChanged: 'ใส่สเปรดชีตที่เปลี่ยนแปลงลงในเอกสารหรือไม่',
+    sheetDrop: 'ไม่ใส่',
+    sheetCancel: 'ยกเลิก',
   },
   id: {
     insertCalc: 'Tabel hitung',
@@ -130,6 +232,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Perubahan Anda pada tabel di teks telah diambil. Rumus berikut menjadi nilai: {cells}',
     calcOpenKept: 'Buka tabel hitung asli',
+    insertSheet: 'Sisipkan spreadsheet',
+    sheetTip:
+      'Semua sel yang terpakai dimasukkan sebagai gambar. Tetapkan area cetak untuk memasukkan sebagian saja.',
+    sheetCarried:
+      'Lembar telah disisipkan sebagai gambar. Klik dua kali gambar untuk membuka spreadsheet lagi. Sel dan lembar yang tidak tampak di gambar juga ikut dalam dokumen, jadi periksa sebelum mengirimnya ke orang lain.',
+    sheetFailed: 'Spreadsheet tidak dapat disisipkan. Dokumen tidak berubah.',
+    sheetTooLarge:
+      'Lembar terlalu besar. Tetapkan area cetak agar sel yang tampil lebih sedikit, atau bagi isinya.',
+    sheetChanged: 'Masukkan spreadsheet yang diubah ke dokumen?',
+    sheetDrop: 'Jangan masukkan',
+    sheetCancel: 'Batal',
   },
   ru: {
     insertCalc: 'Расчётная таблица',
@@ -141,6 +254,17 @@ export const calcStrings = defineStrings({
     calcTooLarge: 'Таблица слишком большая. Не более {n} ячеек.',
     calcFormulasLost: 'Ваши правки таблицы в тексте учтены. Эти формулы стали значениями: {cells}',
     calcOpenKept: 'Открыть исходную расчётную таблицу',
+    insertSheet: 'Вставить электронную таблицу',
+    sheetTip:
+      'Все заполненные ячейки вставляются как рисунок. Чтобы вставить только часть, задайте область печати.',
+    sheetCarried:
+      'Лист вставлен как рисунок. Дважды щёлкните его, чтобы снова открыть таблицу. Ячейки и листы, которых не видно на рисунке, тоже хранятся в документе: проверьте их, прежде чем отправлять его другим.',
+    sheetFailed: 'Не удалось вставить таблицу. Документ не изменён.',
+    sheetTooLarge:
+      'Лист слишком большой. Задайте область печати с меньшим числом ячеек или разделите содержимое.',
+    sheetChanged: 'Вставить изменённую таблицу в документ?',
+    sheetDrop: 'Не вставлять',
+    sheetCancel: 'Отмена',
   },
   ar: {
     insertCalc: 'جدول حسابي',
@@ -153,6 +277,15 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'أُخذت التعديلات التي أجريتها على الجدول في النص. تحولت هذه الصيغ إلى قيم: {cells}',
     calcOpenKept: 'فتح الجدول الحسابي الأصلي',
+    insertSheet: 'إدراج جدول بيانات',
+    sheetTip: 'تُدرج كل الخلايا المستخدمة كصورة. حدّد ناحية طباعة لإدراج جزء فقط.',
+    sheetCarried:
+      'أُدرجت الورقة كصورة. انقر عليها نقرًا مزدوجًا لفتح جدول البيانات من جديد. الخلايا والأوراق التي لا تظهر في الصورة موجودة أيضًا في المستند، فتحقق منها قبل إرساله إلى الآخرين.',
+    sheetFailed: 'تعذّر إدراج جدول البيانات. لم يتغيّر المستند.',
+    sheetTooLarge: 'الورقة كبيرة جدًا. حدّد ناحية طباعة لعرض خلايا أقل أو قسّم المحتوى.',
+    sheetChanged: 'هل تريد إدراج جدول البيانات المعدّل في المستند؟',
+    sheetDrop: 'عدم الإدراج',
+    sheetCancel: 'إلغاء',
   },
   pt: {
     insertCalc: 'Tabela de cálculo',
@@ -165,6 +298,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'As alterações que você fez na tabela do texto foram incorporadas. Estas fórmulas viraram valores: {cells}',
     calcOpenKept: 'Abrir a tabela de cálculo original',
+    insertSheet: 'Inserir planilha',
+    sheetTip:
+      'Todas as células usadas entram como imagem. Defina uma área de impressão para inserir só uma parte.',
+    sheetCarried:
+      'A planilha foi inserida como imagem. Clique duas vezes nela para abrir a planilha novamente. Células e outras planilhas que a imagem não mostra também vão no documento; confira antes de enviá-lo a outras pessoas.',
+    sheetFailed: 'Não foi possível inserir a planilha. O documento não foi alterado.',
+    sheetTooLarge:
+      'A planilha é grande demais. Defina uma área de impressão com menos células ou divida o conteúdo.',
+    sheetChanged: 'Inserir a planilha alterada no documento?',
+    sheetDrop: 'Não inserir',
+    sheetCancel: 'Cancelar',
   },
   it: {
     insertCalc: 'Tabella di calcolo',
@@ -177,6 +321,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Le modifiche fatte alla tabella nel testo sono state riprese. Queste formule sono diventate valori: {cells}',
     calcOpenKept: 'Apri la tabella di calcolo originale',
+    insertSheet: 'Inserisci foglio di calcolo',
+    sheetTip:
+      'Tutte le celle usate vengono inserite come immagine. Per inserirne solo una parte, imposta un’area di stampa.',
+    sheetCarried:
+      'Il foglio è stato inserito come immagine. Fai doppio clic per riaprire il foglio di calcolo. Anche le celle e i fogli che l’immagine non mostra sono nel documento: controllali prima di inviarlo ad altri.',
+    sheetFailed: 'Impossibile inserire il foglio di calcolo. Il documento non è stato modificato.',
+    sheetTooLarge:
+      'Il foglio è troppo grande. Imposta un’area di stampa con meno celle o dividi il contenuto.',
+    sheetChanged: 'Inserire nel documento il foglio di calcolo modificato?',
+    sheetDrop: 'Non inserire',
+    sheetCancel: 'Annulla',
   },
   pl: {
     insertCalc: 'Tabela obliczeń',
@@ -189,6 +344,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Uwzględniono zmiany wprowadzone w tabeli w tekście. Te formuły stały się wartościami: {cells}',
     calcOpenKept: 'Otwórz pierwotną tabelę obliczeń',
+    insertSheet: 'Wstaw arkusz kalkulacyjny',
+    sheetTip:
+      'Wszystkie użyte komórki są wstawiane jako obraz. Aby wstawić tylko część, ustaw obszar wydruku.',
+    sheetCarried:
+      'Arkusz wstawiono jako obraz. Kliknij go dwukrotnie, aby ponownie otworzyć arkusz kalkulacyjny. Komórki i arkusze, których nie widać na obrazie, też są w dokumencie, więc sprawdź je przed wysłaniem go innym.',
+    sheetFailed: 'Nie udało się wstawić arkusza. Dokument nie został zmieniony.',
+    sheetTooLarge:
+      'Arkusz jest za duży. Ustaw obszar wydruku z mniejszą liczbą komórek albo podziel zawartość.',
+    sheetChanged: 'Wstawić zmieniony arkusz do dokumentu?',
+    sheetDrop: 'Nie wstawiaj',
+    sheetCancel: 'Anuluj',
   },
   cs: {
     insertCalc: 'Výpočetní tabulka',
@@ -201,6 +367,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Vaše úpravy tabulky v textu byly převzaty. Tyto vzorce se změnily na hodnoty: {cells}',
     calcOpenKept: 'Otevřít původní výpočetní tabulku',
+    insertSheet: 'Vložit tabulku',
+    sheetTip:
+      'Všechny použité buňky se vloží jako obrázek. Chcete-li vložit jen část, nastavte oblast tisku.',
+    sheetCarried:
+      'List byl vložen jako obrázek. Dvojitým kliknutím na něj tabulku znovu otevřete. Buňky a listy, které na obrázku nejsou vidět, jsou v dokumentu také, proto je před odesláním ostatním zkontrolujte.',
+    sheetFailed: 'Tabulku se nepodařilo vložit. Dokument se nezměnil.',
+    sheetTooLarge:
+      'List je příliš velký. Nastavte oblast tisku s menším počtem buněk nebo obsah rozdělte.',
+    sheetChanged: 'Vložit změněnou tabulku do dokumentu?',
+    sheetDrop: 'Nevkládat',
+    sheetCancel: 'Zrušit',
   },
   nl: {
     insertCalc: 'Rekentabel',
@@ -213,6 +390,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Uw wijzigingen in de tabel in de tekst zijn overgenomen. Deze formules zijn waarden geworden: {cells}',
     calcOpenKept: 'Oorspronkelijke rekentabel openen',
+    insertSheet: 'Spreadsheet invoegen',
+    sheetTip:
+      'Alle gebruikte cellen worden als afbeelding ingevoegd. Stel een afdrukbereik in om maar een deel in te voegen.',
+    sheetCarried:
+      'Het blad is als afbeelding ingevoegd. Dubbelklik erop om de spreadsheet weer te openen. Cellen en bladen die de afbeelding niet toont, zitten ook in het document. Controleer ze voordat u het naar anderen stuurt.',
+    sheetFailed: 'De spreadsheet kon niet worden ingevoegd. Het document is niet gewijzigd.',
+    sheetTooLarge:
+      'Het blad is te groot. Stel een afdrukbereik met minder cellen in of splits de inhoud.',
+    sheetChanged: 'De gewijzigde spreadsheet in het document invoegen?',
+    sheetDrop: 'Niet invoegen',
+    sheetCancel: 'Annuleren',
   },
   ms: {
     insertCalc: 'Jadual kiraan',
@@ -225,6 +413,17 @@ export const calcStrings = defineStrings({
     calcFormulasLost:
       'Perubahan anda pada jadual dalam teks telah diambil. Formula berikut menjadi nilai: {cells}',
     calcOpenKept: 'Buka jadual kiraan asal',
+    insertSheet: 'Sisip hamparan',
+    sheetTip:
+      'Semua sel yang digunakan dimasukkan sebagai gambar. Tetapkan kawasan cetakan untuk memasukkan sebahagian sahaja.',
+    sheetCarried:
+      'Helaian telah disisipkan sebagai gambar. Klik dua kali padanya untuk membuka hamparan semula. Sel dan helaian yang tidak kelihatan dalam gambar turut berada dalam dokumen, jadi semak sebelum menghantarnya kepada orang lain.',
+    sheetFailed: 'Hamparan tidak dapat disisipkan. Dokumen tidak berubah.',
+    sheetTooLarge:
+      'Helaian terlalu besar. Tetapkan kawasan cetakan dengan sel yang lebih sedikit atau bahagikan kandungan.',
+    sheetChanged: 'Masukkan hamparan yang diubah ke dalam dokumen?',
+    sheetDrop: 'Jangan masukkan',
+    sheetCancel: 'Batal',
   },
   he: {
     insertCalc: 'טבלת חישוב',
@@ -236,6 +435,15 @@ export const calcStrings = defineStrings({
     calcTooLarge: 'הטבלה גדולה מדי. אפשר עד {n} תאים.',
     calcFormulasLost: 'השינויים שערכת בטבלה שבטקסט נקלטו. הנוסחאות האלה הפכו לערכים: {cells}',
     calcOpenKept: 'פתיחת טבלת החישוב המקורית',
+    insertSheet: 'הוספת גיליון אלקטרוני',
+    sheetTip: 'כל התאים שבשימוש נכנסים כתמונה. כדי להכניס רק חלק, הגדירו אזור הדפסה.',
+    sheetCarried:
+      'הגיליון נוסף כתמונה. לחצו עליה פעמיים כדי לפתוח שוב את הגיליון האלקטרוני. גם תאים וגיליונות שאינם נראים בתמונה נמצאים במסמך, לכן בדקו אותם לפני שליחתו לאחרים.',
+    sheetFailed: 'לא ניתן היה להוסיף את הגיליון האלקטרוני. המסמך לא השתנה.',
+    sheetTooLarge: 'הגיליון גדול מדי. הגדירו אזור הדפסה עם פחות תאים או חלקו את התוכן.',
+    sheetChanged: 'להוסיף למסמך את הגיליון האלקטרוני שהשתנה?',
+    sheetDrop: 'לא להוסיף',
+    sheetCancel: 'ביטול',
   },
   hi: {
     insertCalc: 'गणना तालिका',
@@ -247,6 +455,17 @@ export const calcStrings = defineStrings({
     calcTooLarge: 'तालिका बहुत बड़ी है। अधिकतम {n} सेल हो सकते हैं।',
     calcFormulasLost: 'पाठ की तालिका में आपके किए बदलाव ले लिए गए हैं। ये सूत्र मान बन गए: {cells}',
     calcOpenKept: 'मूल गणना तालिका खोलें',
+    insertSheet: 'स्प्रेडशीट डालें',
+    sheetTip:
+      'इस्तेमाल किए गए सभी सेल चित्र के रूप में डाले जाते हैं। केवल एक भाग डालने के लिए प्रिंट क्षेत्र तय करें।',
+    sheetCarried:
+      'शीट को चित्र के रूप में डाला गया। स्प्रेडशीट फिर खोलने के लिए उस पर डबल-क्लिक करें। जो सेल और शीट चित्र में नहीं दिखते, वे भी दस्तावेज़ में हैं, इसलिए दूसरों को भेजने से पहले उन्हें जाँच लें।',
+    sheetFailed: 'स्प्रेडशीट नहीं डाली जा सकी। दस्तावेज़ नहीं बदला।',
+    sheetTooLarge:
+      'शीट बहुत बड़ी है। कम सेल दिखाने के लिए प्रिंट क्षेत्र तय करें या सामग्री बाँटें।',
+    sheetChanged: 'बदली हुई स्प्रेडशीट दस्तावेज़ में डालें?',
+    sheetDrop: 'न डालें',
+    sheetCancel: 'रद्द करें',
   },
   'zh-TW': {
     insertCalc: '計算表',
@@ -258,6 +477,15 @@ export const calcStrings = defineStrings({
     calcTooLarge: '表格過大，最多 {n} 個儲存格。',
     calcFormulasLost: '已採用您在內文中修改的表格。以下公式變成了數值：{cells}',
     calcOpenKept: '以原來的計算表開啟',
+    insertSheet: '插入試算表',
+    sheetTip: '所有已使用的儲存格會以圖片插入。若只需一部分，請設定列印範圍。',
+    sheetCarried:
+      '已將工作表以圖片插入。按兩下圖片可重新開啟試算表。圖片中看不到的儲存格和其他工作表也包含在文件中，傳送給他人之前請先檢查。',
+    sheetFailed: '無法插入試算表，文件未變更。',
+    sheetTooLarge: '工作表過大。請設定列印範圍以減少顯示的儲存格，或分割內容。',
+    sheetChanged: '要將變更後的試算表插入文件嗎？',
+    sheetDrop: '不插入',
+    sheetCancel: '取消',
   },
 })
 

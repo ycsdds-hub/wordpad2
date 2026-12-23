@@ -162,6 +162,8 @@ import { registerVersionTimelineIpc } from './version-timeline-ipc'
 import { registerDiagnosticsIpc } from './diagnostics-bundle'
 import { openQuickSwitcherWindow, registerQuickSwitcherIpc } from './quick-switcher-window'
 import { quickSwitcherCommandText } from '../shared/quick-switcher-commands-i18n'
+// wordpad2 fork
+import { registerSheetPictureIpc, sheetPictureOpened, sheetPictureWindowFor } from './sheet-picture'
 import { registerGenerateEditorIpc } from './generate/generate-editor-ipc'
 import { openGenerateWindowForDocument } from './generate/generate-window'
 import { builtinCraftDirFor } from './user-skills/builtin-craft-dir'
@@ -6259,7 +6261,9 @@ function createShellWindow(): void {
   setDocsShellWindow(win)
   setSheetsShellWindow(win)
   setDocsHostWindowHook((wc) => detachedWindowForWebContents(wc.id))
-  setSheetsHostWindowHook((wc) => detachedWindowForWebContents(wc.id))
+  setSheetsHostWindowHook(
+    (wc) => detachedWindowForWebContents(wc.id) ?? sheetPictureWindowFor(wc.id), // wordpad2 fork
+  )
   setSlidesShellWindow(win)
   setSlidesHostWindowHook((wc) => detachedWindowForWebContents(wc.id))
   setSlidesShowBleed((wc, on) => manager.setContentBleed(wc, on))
@@ -6319,6 +6323,7 @@ function createShellWindow(): void {
   // When ⌘O opens a file inside a tab, sync the tab title/path (used for de-dup by path) and record it as recent.
   // The first save / save-as fires this too, so applyPendingDir also runs here.
   setSheetsWorkbookOpenedHook((wc, path) => {
+    if (sheetPictureOpened(wc.id, path)) return // wordpad2 fork
     manager.setTabFileFor(wc.id, path)
     detachedSetFileFor(wc.id, path)
     recordRecentFile(path)
@@ -11318,6 +11323,13 @@ registerDiagnosticsIpc(ipcMain, {
   },
 })
 registerQuickSwitcherIpc(ipcMain)
+// wordpad2 fork
+registerSheetPictureIpc(ipcMain, {
+  hostWindow: (wc) => detachedWindowForWebContents(wc.id) ?? shellWindow,
+  lang: currentLang,
+  title: () => tm('untitledSheet'),
+  installMenu: () => applyMenuFor('sheets'),
+})
 registerGenerateEditorIpc(ipcMain, {
   resolveTabForSender: (senderId) => {
     const tabId = tabManager?.tabIdForWebContents(senderId)

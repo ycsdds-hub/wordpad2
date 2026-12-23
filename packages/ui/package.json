@@ -10,6 +10,7 @@
     "./ai-panel-prefs": "./src/ai-panel-prefs.ts",
     "./doc-zoom-pref": "./src/doc-zoom-pref.ts",
     "./calc": "./src/calc/index.ts",
+    "./calc-strings": "./src/calc/strings.ts",
     "./calc-sheet": "./src/calc/calcSheet.ts",
     "./icons": "./src/icons.tsx",
     "./clipboard-picture": "./src/clipboard-picture.ts",
