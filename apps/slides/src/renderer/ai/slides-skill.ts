@@ -563,7 +563,8 @@ const TOOLS: AgentToolDef[] = [
   {
     name: 'plan_deck',
     description:
-      "[When creating a whole new deck, call after researching material/images and before generate_deck] Outputs a structured plan: the Core Hook + unified style scheme + each page's title/content brief/layout/image keywords. Think the whole deck through first, to avoid starting strong and fizzling out. The plan is echoed to the user.",
+      // wordpad2 fork: generate_deck finds the images, so none are gathered first
+      "[When creating a whole new deck, call after researching material and before generate_deck] Outputs a structured plan: the Core Hook + unified style scheme + each page's title/content brief/layout/image keywords. Think the whole deck through first, to avoid starting strong and fizzling out. The plan is echoed to the user.",
     inputSchema: {
       type: 'object',
       properties: {
