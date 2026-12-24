@@ -26,7 +26,7 @@
 | `feat/brand-wordpad2` | wordpad2 로고·아이콘, 화면에서 이음오피스 이름 정리, 처음 켤 때 "바탕이 된 앱" 소개, AI 연결 도움말을 이 저장소 `ai-connect.md`로, ODT 만든 프로그램 = wordpad2 |
 | `feat/paint`          | **지금 작업 브랜치.** 앞의 둘 + 2단계 그림부터 6단계까지 전부. 이름은 paint지만 모든 기능이 들어 있다                                                           |
 
-- 설치된 앱은 `06545df70`(스프레드시트 넣기 ①②③까지)로 만든 것이다 (12-24 08:44 다시 설치). 앞의 앱 셋은 `C:\Users\Chan\Programs`의 `wordpad2-old-9ba8c355f`, `wordpad2-old-1af1e854b`, `wordpad2-old-1a65a9d40`에 남아 있다. 지울지는 사용자에게 묻는다.
+- 설치된 앱은 `06545df70`(스프레드시트 넣기 ①②③까지)로 만든 것이다 (12-24 08:44 다시 설치). 앞의 앱들은 사용자 말로 모두 지웠다(12-24). 되돌리려면 그 커밋으로 다시 빌드한다.
 - main에는 계산표 네 단계까지 모두 합쳐져 있다 (12-24). 합치지 않은 것은 `git log --oneline origin/main..feat/paint`로 본다.
 - 다음 작업도 `feat/paint`에서 하고, 사용자가 "합쳐"라고 할 때 다시 main에 합친다. 갈라지지 않았으면 브랜치를 바꾸지 않고 옮긴다: `git push origin feat/paint:main`, 그다음 `git fetch origin main:main`.
   - 합친 뒤 앱을 다시 빌드해 설치한다 (아래 "앱 다시 설치").
