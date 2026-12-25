@@ -1,4 +1,4 @@
-# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-24)
+# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-25)
 
 새 세션은 이 파일부터 읽는다. 그다음 `HANDOFF.md`에서 **"다음에 바로 할 일"** 절만 읽는다.
 나머지 문서(`migration-plan.md`, `DESIGN.md`, `docs/`)는 필요한 절만 `grep -n '^#'`으로 찾아 읽는다. 통째로 읽지 않는다.
@@ -34,7 +34,7 @@
     cp -r /c/Users/Chan/Documents/wordpad "<scratchpad>/ms-copy"
     ```
   - 끝나면 원본 `wordpad.json`의 md5가 `409827d350994f7aab793cb40f35dee2` 그대로인지 확인한다. 사용자가 앱으로 원고를 쓰면 바뀔 수 있다. 다르면 고치거나 되돌리지 말고 알린다.
-- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 12-24의 스프레드시트 넣기 세 단계까지 모두 main에 있다. 지금 어디까지인지는 `git log --oneline origin/main..feat/paint`로 본다(비어 있으면 모두 합쳐진 것). 작업 브랜치는 **feat/paint** 그대로다.
+- **main에는 사용자가 "합쳐"라고 할 때만 합친다.** 12-25의 워드 그리기 배치와 그림 편집 통일까지 모두 main에 있다. 지금 어디까지인지는 `git log --oneline origin/main..feat/paint`로 본다(비어 있으면 모두 합쳐진 것). 작업 브랜치는 **feat/paint** 그대로다.
 - 앱을 끌 때는 내가 띄운 pid만 끈다. 다시 설치하기 전에 사용자가 앱을 켜 두었는지 확인한다 (`Get-CimInstance Win32_Process -Filter "Name='wordpad2.exe'"`). 켜져 있으면 묻는다.
 - 역슬래시나 한글이 든 코드는 Write/Edit 도구로 쓴다. 바꿀 곳이 정확히 한 번 나올 때만 `node -e`의 `rep()`(한 번인지 검사)를 쓴다.
 - 커밋은 내가 바꾼 파일만 한다. stash·reset·남의 브랜치 바꾸기는 하지 않는다. 커밋 끝에 그 세션이 알려 주는 `Co-Authored-By` 줄을 붙인다.
@@ -63,12 +63,13 @@
 - 바탕화면 앱 다시 설치 (빌드 5~13분, 백그라운드로. 빌드 중에는 소스를 고치지 않는다):
   1. `export PATH="$HOME/.cargo/bin:$PATH"; npm run dist:win -- -- --publish never --dir`
   2. 앱이 꺼져 있는지 확인한다.
-  3. 옛 폴더를 지우지 말고 옆으로 옮긴 뒤 새 폴더를 넣는다 (`wordpad2-old`가 이미 있으면 멈추고 안을 먼저 본다):
+  3. 옛 폴더를 지우지 말고 옆으로 옮긴 뒤 새 폴더를 넣는다 (이름 뒤에 그 앱의 커밋을 붙인다. 아래 `<커밋>`은 HANDOFF의 "설치된 앱은" 줄에 있다):
      ```bash
      P=/c/Users/Chan/Programs
-     test ! -e "$P/wordpad2-old" && mv "$P/wordpad2" "$P/wordpad2-old" && cp -r apps/shell/release/win-unpacked "$P/wordpad2" && cp "$P/wordpad2-old/resources/app-update.yml" "$P/wordpad2-old/resources/elevate.exe" "$P/wordpad2/resources/"
+     O="$P/wordpad2-old-<커밋>"
+     test ! -e "$O" && mv "$P/wordpad2" "$O" && cp -r apps/shell/release/win-unpacked "$P/wordpad2" && cp "$O/resources/app-update.yml" "$O/resources/elevate.exe" "$P/wordpad2/resources/"
      ```
-     - `--dir` 빌드에는 `resources/app-update.yml`과 `elevate.exe`가 없어서 옛 폴더에서 가져온다. 4번 확인이 끝난 뒤에만 옛 폴더를 지운다.
+     - `--dir` 빌드에는 `resources/app-update.yml`과 `elevate.exe`가 없어서 옛 폴더에서 가져온다. 4번 확인이 끝나면 바로 앞의 앱 하나만 남기고, 더 오래된 `wordpad2-old*`는 안에 프로그램 파일만 있는지 보고 휴지통으로 보낸다(12-25 사용자가 정리를 맡김).
   4. 확인: `node tools/wordpad2/check-installed.mjs "$(pwd)" "<scratchpad>/installed.png"`. "name wordpad2 credit 1 title wordpad2"가 나오면 된다.
   - 편집기 화면 코드는 app.asar가 아니라 `resources/modules/<앱>/`에 있다. 새 코드가 들어갔는지는 거기서 grep한다.
 - GitHub는 계정 ycsdds-hub를 쓴다 (`C:\Program Files\GitHub CLI\gh.exe`). 원격은 `origin` = ycsdds-hub/wordpad2, `upstream` = pblsketch/ieumoffice.
