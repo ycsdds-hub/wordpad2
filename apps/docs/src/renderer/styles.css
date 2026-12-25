@@ -12264,6 +12264,24 @@ ruby.doc-ruby rt {
   cursor: cell;
 }
 
+/* wordpad2 fork: what the pick tool chose, and the box it draws */
+.ink-tool-pick {
+  cursor: default;
+}
+
+.ink-picked,
+.ink-picking {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+}
+
+.ink-picking {
+  fill: var(--accent-soft);
+  fill-opacity: 0.4;
+}
+
 .ink-svg {
   width: 100%;
   height: 100%;

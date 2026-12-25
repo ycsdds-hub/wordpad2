@@ -815,6 +815,8 @@ export interface DesktopApi {
   copyImageToClipboard(dataUrl: string, metaJson?: string): Promise<boolean>
   /** wordpad2 fork: the file of a picture still in the opened document, when it carries a sheet */
   sheetPicture(url: string): Promise<Uint8Array | null>
+  /** wordpad2 fork: the strokes carried by a picture served from the open document; null for any other */
+  inkPicture(url: string): Promise<Uint8Array | null>
   /** read a slice of the extracted text of an attachment */
   readAttachment(path: string, offset: number, maxChars: number): Promise<AttachmentReadResult>
   /** read an image attachment as base64 for multimodal input (≤5MB) */

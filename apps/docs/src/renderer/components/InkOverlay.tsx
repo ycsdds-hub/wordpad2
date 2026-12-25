@@ -10,6 +10,14 @@ import {
   type InkStroke,
   type InkTool,
 } from '../editor/ink'
+import {
+  annotationOf,
+  boxesTouch,
+  clusterOf,
+  inkBounds,
+  placeItem,
+  unionBounds,
+} from '../editor/ink-picture'
 
 /**
  * Transparent drawing layer covering the page (pen/highlighter/eraser). Lives inside
@@ -31,14 +39,21 @@ interface InkOverlayProps {
   annotations: InkAnnotation[]
   onAdd: (annotation: InkAnnotation) => void
   onRemove: (ids: string[]) => void
+  /** wordpad2 fork: ids chosen with the pick tool */
+  picked: string[]
+  onPick: (ids: string[]) => void
+  /** the pick tool clicked where nothing is drawn */
+  onPickMiss: (clientX: number, clientY: number) => void
+  /** the same annotations by id, moved */
+  onChange: (changed: InkAnnotation[]) => void
 }
 
 /** overlay-relative top-left of every anchored paragraph, at 100% zoom */
-type AnchorPositions = Map<number, InkPoint>
+export type AnchorPositions = Map<number, InkPoint>
 
 const ERASER_RADIUS = 6
 
-function measureAnchors(overlay: HTMLElement, zoomFactor: number): AnchorPositions {
+export function measureAnchors(overlay: HTMLElement, zoomFactor: number): AnchorPositions {
   const positions: AnchorPositions = new Map()
   const base = overlay.getBoundingClientRect()
   const blocks = overlay.parentElement?.querySelectorAll<HTMLElement>('.ProseMirror > [data-idx]')
@@ -55,7 +70,7 @@ function measureAnchors(overlay: HTMLElement, zoomFactor: number): AnchorPositio
 }
 
 /** anchor for a stroke: the paragraph whose top is closest above its first point */
-function pickAnchor(positions: AnchorPositions, start: InkPoint): number | null {
+export function pickAnchor(positions: AnchorPositions, start: InkPoint): number | null {
   let best: number | null = null
   let bestTop = -Infinity
   for (const [idx, pos] of positions) {
@@ -76,12 +91,27 @@ function pickAnchor(positions: AnchorPositions, start: InkPoint): number | null 
   return best
 }
 
-export function InkOverlay({ tool, color, width, zoom, annotations, onAdd, onRemove }: InkOverlayProps) {
+export function InkOverlay({
+  tool,
+  color,
+  width,
+  zoom,
+  annotations,
+  onAdd,
+  onRemove,
+  picked,
+  onPick,
+  onPickMiss,
+  onChange,
+}: InkOverlayProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const [anchors, setAnchors] = useState<AnchorPositions>(new Map())
   const [livePoints, setLivePoints] = useState<InkPoint[] | null>(null)
   const drawingRef = useRef<InkPoint[] | null>(null)
   const erasedRef = useRef<Set<string>>(new Set())
+
+  /** wordpad2 fork: a running drag of the pick tool, over empty paper (a box) or over the chosen ink (a move) */
+  const [drag, setDrag] = useState<{ from: InkPoint; to: InkPoint; box: boolean } | null>(null)
 
   const zoomFactor = zoom / 100
   const drawing = tool === 'pen' || tool === 'highlighter'
@@ -135,11 +165,93 @@ export function InkOverlay({ tool, color, width, zoom, annotations, onAdd, onRem
     [annotations, anchors, onRemove],
   )
 
+  // wordpad2 fork: where every annotation is on the overlay
+  const boxes = new Map(
+    annotations.flatMap((ann) => {
+      const pos = anchors.get(ann.anchorIndex)
+      return pos ? [[ann.id, inkBounds(placeItem(ann, pos.x, pos.y))] as const] : []
+    }),
+  )
+  const pickedBoxes = picked.flatMap((id) => boxes.get(id) ?? [])
+  const pickedBox = pickedBoxes.length > 0 ? unionBounds(pickedBoxes) : null
+  const boxOf = (a: InkPoint, b: InkPoint) =>
+    unionBounds([
+      { ...a, w: 0, h: 0 },
+      { ...b, w: 0, h: 0 },
+    ])
+  const shift =
+    drag && !drag.box ? { x: drag.to.x - drag.from.x, y: drag.to.y - drag.from.y } : { x: 0, y: 0 }
+
+  const hitAt = (point: InkPoint): string | undefined =>
+    [...annotations].reverse().find((ann) => {
+      const pos = anchors.get(ann.anchorIndex)
+      if (!pos) return false
+      if (ann.stroke)
+        return strokeHitTest(ann.stroke, { x: point.x - pos.x, y: point.y - pos.y }, ERASER_RADIUS)
+      return boxesTouch(boxes.get(ann.id)!, { ...point, w: 0, h: 0 })
+    })?.id
+
+  const startPick = (point: InkPoint, add: boolean) => {
+    const hit = hitAt(point)
+    const inside = pickedBox !== null && boxesTouch(pickedBox, { ...point, w: 0, h: 0 })
+    if (hit && !picked.includes(hit)) onPick([...(add ? picked : []), ...clusterOf(boxes, hit)])
+    else if (!hit && !inside && !add) onPick([])
+    setDrag({ from: point, to: point, box: !hit && !inside })
+  }
+
+  const endPick = (e: ReactPointerEvent) => {
+    const add = e.shiftKey
+    setDrag(null)
+    if (!drag) return
+    if (Math.hypot(drag.to.x - drag.from.x, drag.to.y - drag.from.y) < 2) {
+      if (drag.box) onPickMiss(e.clientX, e.clientY)
+      return
+    }
+    if (drag.box) {
+      const area = boxOf(drag.from, drag.to)
+      const inArea = [...boxes].filter(([, box]) => boxesTouch(area, box)).map(([id]) => id)
+      onPick([...new Set([...(add ? picked : []), ...inArea])])
+      return
+    }
+    // the moved ink holds on to the paragraph it is over now
+    onChange(
+      annotations
+        .filter((ann) => picked.includes(ann.id) && boxes.has(ann.id))
+        .map((ann) => {
+          const pos = anchors.get(ann.anchorIndex)!
+          const moved = placeItem(ann, pos.x + shift.x, pos.y + shift.y)
+          const anchor = pickAnchor(anchors, inkBounds(moved)) ?? ann.anchorIndex
+          const at = anchors.get(anchor)!
+          return { ...annotationOf(placeItem(moved, -at.x, -at.y), anchor), id: ann.id }
+        }),
+    )
+  }
+
+  useEffect(() => {
+    if (tool !== 'pick' || picked.length === 0) return
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      // a dialog or a field of its own keeps its keys
+      if (target !== document.body && !target.closest('.ProseMirror, .ribbon')) return
+      if (e.key === 'Delete' || e.key === 'Backspace') onRemove(picked)
+      else if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      onPick([])
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [tool, picked, onRemove, onPick])
+
   const onPointerDown = (e: ReactPointerEvent) => {
     if (tool === 'select' || e.button !== 0) return
     e.preventDefault()
     ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
     const point = localPoint(e)
+    if (tool === 'pick') {
+      startPick(point, e.shiftKey)
+      return
+    }
     if (tool === 'eraser') {
       erasedRef.current = new Set()
       drawingRef.current = [] // non-null marks "eraser drag active"
@@ -151,6 +263,7 @@ export function InkOverlay({ tool, color, width, zoom, annotations, onAdd, onRem
   }
 
   const onPointerMove = (e: ReactPointerEvent) => {
+    if (drag) setDrag({ ...drag, to: localPoint(e) })
     if (!drawingRef.current) return
     const point = localPoint(e)
     if (tool === 'eraser') {
@@ -164,7 +277,8 @@ export function InkOverlay({ tool, color, width, zoom, annotations, onAdd, onRem
     setLivePoints([...points])
   }
 
-  const onPointerUp = () => {
+  const onPointerUp = (e: ReactPointerEvent) => {
+    if (tool === 'pick') endPick(e)
     const points = drawingRef.current
     drawingRef.current = null
     if (tool !== 'pen' && tool !== 'highlighter') return
@@ -198,12 +312,13 @@ export function InkOverlay({ tool, color, width, zoom, annotations, onAdd, onRem
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerCancel={(e) => (drag ? setDrag(null) : onPointerUp(e))}
     >
       <svg className="ink-svg" aria-hidden>
         {annotations.map((ann) => {
-          const pos = anchors.get(ann.anchorIndex)
-          if (!pos) return null
+          const at = anchors.get(ann.anchorIndex)
+          if (!at) return null
+          const pos = picked.includes(ann.id) ? { x: at.x + shift.x, y: at.y + shift.y } : at
           if (ann.stroke) {
             return (
               <path
@@ -228,8 +343,29 @@ export function InkOverlay({ tool, color, width, zoom, annotations, onAdd, onRem
           }
           return null
         })}
+        {tool === 'pick' && pickedBox && (
+          <rect
+            className="ink-picked"
+            x={pickedBox.x + shift.x}
+            y={pickedBox.y + shift.y}
+            width={pickedBox.w}
+            height={pickedBox.h}
+          />
+        )}
+        {drag?.box && (
+          <rect
+            className="ink-picking"
+            x={Math.min(drag.from.x, drag.to.x)}
+            y={Math.min(drag.from.y, drag.to.y)}
+            width={Math.abs(drag.to.x - drag.from.x)}
+            height={Math.abs(drag.to.y - drag.from.y)}
+          />
+        )}
         {livePoints && drawing && (
-          <path d={strokePathD(livePoints)} {...strokeStyle({ tool, color, width, points: livePoints })} />
+          <path
+            d={strokePathD(livePoints)}
+            {...strokeStyle({ tool, color, width, points: livePoints })}
+          />
         )}
       </svg>
     </div>

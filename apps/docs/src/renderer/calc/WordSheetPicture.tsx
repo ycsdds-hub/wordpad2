@@ -19,6 +19,7 @@ import { insertImageFromDataUrl, MAX_IMAGE_WIDTH_PX } from '../components/ribbon
 import { showToast } from '../components/toast-bus'
 import { useI18n } from '../i18n/locale'
 import { isOdtSession } from '../odt-gate'
+import { pictureAttrsWith } from '../editor/picture-edit'
 
 interface Target {
   pos: number
@@ -45,21 +46,16 @@ export function replaceSheetPicture(editor: Editor, target: Target, sheet: Sheet
   const wanted = (now * pngWidth(sheet.png)) / pngWidth(png)
   const width = Math.max(1, Math.round(Math.min(wanted, Math.max(now, MAX_IMAGE_WIDTH_PX))))
   const height = Math.max(1, Math.round((width * sheet.height) / sheet.width))
-  const base64 = base64Of(sheet.png)
-  const bytes = { base64, mime: 'image/png' }
-  const saved = node.attrs.docxIndex !== null && node.attrs.docxIndex !== undefined
   editor.view.dispatch(
-    editor.state.tr.setNodeMarkup(pos, undefined, {
-      ...node.attrs,
-      imageDataUrl: `data:image/png;base64,${base64}`,
-      imageWidthPx: width,
-      imageHeightPx: height,
-      imageCrop: null,
-      imageFillRect: null,
-      ...(saved
-        ? { imageReplace: bytes }
-        : { genImage: { ...bytes, widthPx: width, heightPx: height } }),
-    }),
+    editor.state.tr.setNodeMarkup(
+      pos,
+      undefined,
+      pictureAttrsWith(node, {
+        imageDataUrl: `data:image/png;base64,${base64Of(sheet.png)}`,
+        imageWidthPx: width,
+        imageHeightPx: height,
+      }),
+    ),
   )
 }
 

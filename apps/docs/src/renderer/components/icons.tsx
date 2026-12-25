@@ -1738,6 +1738,16 @@ export function IconCursor(props: IconProps) {
   )
 }
 
+/** wordpad2 fork: a drawn line inside a selection box */
+export function IconPickInk(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 5V2.5H5M11 2.5h2.5V5M13.5 11v2.5H11M5 13.5H2.5V11" />
+      <path d="M4.8 9.6c1.2-3.4 2.4-3.4 3.2-1.6s2 1.8 3.2-1.6" />
+    </Svg>
+  )
+}
+
 export function IconPen(props: IconProps) {
   return (
     <Svg {...props}>

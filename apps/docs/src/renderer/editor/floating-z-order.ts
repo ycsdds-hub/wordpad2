@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import type { ImageWrap, TextboxDisplay } from '@genoffice/docx-engine'
+import { editPicture } from './picture-edit'
 
 const EMU_PER_PX = 9525
 
@@ -108,16 +109,7 @@ export function setFloatingWrap(editor: Editor, wrap: string | null): void {
     })
     return
   }
-  // an inline image drops its floating-position attrs (the existing image behaviour)
-  const cleared =
-    wrap === null
-      ? { imagePosH: null, imagePosV: null, imageOffsetXEmu: null, imageOffsetYEmu: null }
-      : {}
-  editor
-    .chain()
-    .focus()
-    .updateAttributes('docProtected', { imageWrap: wrap, ...cleared })
-    .run()
+  editPicture(editor, { imageWrap: wrap }) // wordpad2 fork: every picture edit goes there
 }
 
 /** Rank of the selection: the shape's box rank, or imageZOrder for an image anchor. */

@@ -38,6 +38,14 @@
 
 - 화이트보드 파일에 남는 옛 시트·지운 그림을 치울지 (`whiteboard-engine`을 고쳐야 한다).
 
+**워드 그리기 배치와 그림 편집 통일 (12-25, `feat/paint`에만 있음, 설치된 앱에는 아직 없음):** 사용자 요청 "그리기로 그린 것을 골라 바꾸고, 워드의 그림 배치처럼 여러 배치를 고르게(지금의 겹쳐 그리기도 포함)", 이어서 "삽입한 그림에도 모두 같이", "일단 그림이 되면 편집을 한 함수가 통일되게 맡게".
+
+- "그리기" 탭에 **그림 고르기**(누르거나 끌어서 고름, 옮기기·Delete·색·굵기, 글에 가려진 그림도 골라짐)와 **텍스트 줄 바꿈** 메뉴(겹쳐 그리기 + 워드의 여섯 배치)가 있다.
+- **모든 그림 편집은 `apps/docs/src/renderer/editor/picture-edit.ts`를 거친다** (`selectedPicture`, `editPicture`, 끌기용 `pictureAttrsWith`). 본문 그림(`docProtected`)과 표 칸·글줄 안 그림(`docInlineImage`)을 같은 이름으로 다룬다. 새 그림 기능은 여기에 더하고, `updateAttributes('docProtected', …)`로 그림을 직접 고치지 않는다. 도형은 그대로 `floating-z-order.ts`다.
+- 그린 선은 배치를 바꾸면 PNG 그림이 되고, 원래 선은 PNG 안 조각 `wpIk`에 들어 있어(`editor/ink-picture.ts`) 저장한 뒤에도 "겹쳐 그리기"로 되돌릴 수 있다. 바꾸기·되돌리기와 실행 취소는 `use-ink-pictures.ts`가 맡는다.
+- **한계:** 돌리거나 자른 그림은 다시 그리기로 못 돌아간다. 표 칸·글줄 안 그림은 크기를 손잡이로 끌 수 없고(그림 서식 탭의 숫자로 바꿈), 앞뒤 순서와 아홉 자리 위치 메뉴가 없다. ODT에서는 표 칸 그림을 고칠 수 없다. 겹쳐 그린 선을 옮기거나 지운 것은 원래처럼 실행 취소가 안 된다. 저장하면 문서를 다시 읽어 그림 선택이 풀린다(원래 동작).
+- 시험: `apps/docs/tests/wordpad2-ink-picture.test.ts`, `e2e/wordpad2-ink-picture-word.spec.ts`. 엔진 패키지는 고치지 않았다.
+
 **워드 표 칸 그림 (12-25, `feat/paint`와 설치된 앱에 있음):** 표 칸에 넣은 그림이 저장되지 않던 것과, 리본·붙여넣기·끌어다 놓기로 넣으면 표가 둘로 갈라지던 것을 고쳤다.
 
 - `docx-engine`은 고치지 않았다. 엔진의 `saveDocx`에 이미 `newPictures`가 있었고 편집기가 넘기지 않았을 뿐이다. 저장할 때 `apps/docs/src/renderer/editor/new-cell-pictures.ts`가 그림 XML과 바이트를 붙인다.

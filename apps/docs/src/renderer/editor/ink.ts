@@ -12,7 +12,8 @@ import type { InkInfo, NewInkImage } from '@genoffice/docx-engine'
  * file in our editor restores live, erasable strokes.
  */
 
-export type InkTool = 'select' | 'pen' | 'highlighter' | 'eraser'
+/** `pick` (wordpad2 fork) selects what was drawn */
+export type InkTool = 'select' | 'pick' | 'pen' | 'highlighter' | 'eraser'
 
 export interface InkPoint {
   x: number

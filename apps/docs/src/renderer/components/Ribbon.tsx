@@ -74,6 +74,9 @@ import {
 } from '../list-presets'
 import type { ListDialogKind } from './ListDialogs'
 import type { InkTool } from '../editor/ink'
+import { INK_LAYOUT, NO_INK_PICTURES, type InkPictures } from '../use-ink-pictures'
+import { inkText } from '../ink-strings'
+import { editPicture, selectedPicture } from '../editor/picture-edit'
 import type { RibbonFormatState } from './ribbon-format-state'
 import { distributeSelectedColumns, setSelectedColumnWidth } from '../editor/table-sizing'
 import {
@@ -321,6 +324,8 @@ interface RibbonProps {
   onInkHighlighter: (settings: InkPenSettings) => void
   inkCount: number
   onInkClearAll: () => void
+  /** wordpad2 fork */
+  inkPictures?: InkPictures
   /** References → footnotes / endnotes / citations */
   onInsertNote: (kind: 'footnote' | 'endnote') => void
   sources: SourceInfo[]
@@ -732,6 +737,7 @@ function RibbonInner({
   onInkHighlighter,
   inkCount,
   onInkClearAll,
+  inkPictures,
   onInsertNote,
   sources,
   zoteroNoteFields,
@@ -1101,33 +1107,17 @@ function RibbonInner({
    */
   const applyPictureBytes = async (dataUrl: string) => {
     if (!canEdit) return
-    const m = /^data:(image\/(?:png|jpeg|gif));base64,(.*)$/s.exec(dataUrl)
-    if (!m) return
-    const attrs = editor.getAttributes('docProtected')
-    if (attrs?.blockType !== 'image') return
+    if (!/^data:image\/(?:png|jpeg|gif);base64,/.test(dataUrl)) return
+    const attrs = selectedPicture(editor)?.attrs
+    if (!attrs) return
     try {
       const natural = await imageSizeOf(dataUrl)
       const currentW = Number(attrs.imageWidthPx) || Math.min(natural.width, 620)
-      const w = Math.max(1, Math.round(currentW))
-      const h = Math.max(1, Math.round((currentW * natural.height) / natural.width))
-      const isOriginal = attrs.docxIndex !== null && attrs.docxIndex !== undefined
-      editor
-        .chain()
-        .focus()
-        .updateAttributes('docProtected', {
-          imageDataUrl: dataUrl,
-          imageWidthPx: w,
-          imageHeightPx: h,
-          // The new bytes are the full picture (crop/cutout bake destructively) and
-          // the replace pipeline strips a:srcRect on save — drop a Word-authored
-          // crop/fill window or it would keep clipping the new image until reload
-          imageCrop: null,
-          imageFillRect: null,
-          ...(isOriginal
-            ? { imageReplace: { base64: m[2], mime: m[1] } }
-            : { genImage: { base64: m[2], mime: m[1], widthPx: w, heightPx: h } }),
-        })
-        .run()
+      editPicture(editor, {
+        imageDataUrl: dataUrl,
+        imageWidthPx: Math.max(1, Math.round(currentW)),
+        imageHeightPx: Math.max(1, Math.round((currentW * natural.height) / natural.width)),
+      })
     } catch {
       /* image decode failed: keep the original untouched */
     }
@@ -1141,35 +1131,27 @@ function RibbonInner({
 
   const rotatePicture = (deltaDeg: number) => {
     if (!canEdit) return
-    const attrs = editor.getAttributes('docProtected')
-    if (attrs?.blockType !== 'image') return
+    const attrs = selectedPicture(editor)?.attrs
+    if (!attrs) return
     const next = ((((Number(attrs.imageRotDeg) || 0) + deltaDeg) % 360) + 360) % 360
-    editor
-      .chain()
-      .focus()
-      .updateAttributes('docProtected', { imageRotDeg: next || null })
-      .run()
+    editPicture(editor, { imageRotDeg: next || null })
   }
 
   const flipPicture = (axis: 'h' | 'v') => {
     if (!canEdit) return
-    const attrs = editor.getAttributes('docProtected')
-    if (attrs?.blockType !== 'image') return
+    const attrs = selectedPicture(editor)?.attrs
+    if (!attrs) return
     const key = axis === 'h' ? 'imageFlipH' : 'imageFlipV'
-    editor
-      .chain()
-      .focus()
-      .updateAttributes('docProtected', { [key]: !attrs[key] })
-      .run()
+    editPicture(editor, { [key]: !attrs[key] })
   }
 
   /** Set one side of the picture; with the aspect ratio locked the other side follows */
   const setPictureSize = (dim: 'w' | 'h', twips: number) => {
     if (!canEdit) return
-    const attrs = editor.getAttributes('docProtected')
+    const attrs = selectedPicture(editor)?.attrs
     const w = Number(attrs?.imageWidthPx)
     const h = Number(attrs?.imageHeightPx)
-    if (attrs?.blockType !== 'image' || !w || !h || !(twips > 0)) return
+    if (!w || !h || !(twips > 0)) return
     const px = twipsToPx(clampPictureTwips(twips))
     const side = Math.max(1, Math.round(px))
     const next =
@@ -1182,27 +1164,22 @@ function RibbonInner({
             imageWidthPx: lockAspect ? Math.max(1, Math.round((px * w) / h)) : w,
             imageHeightPx: side,
           }
-    editor.chain().focus().updateAttributes('docProtected', next).run()
+    editPicture(editor, next)
   }
 
   /** Word's Reset Size: the picture's own pixel size at 96 dpi. A picture wider
    *  than the text column is fitted to it (the page cannot show the overflow). */
   const resetPictureSize = async () => {
     if (!canEdit) return
-    const attrs = editor.getAttributes('docProtected')
-    const url = attrs?.imageDataUrl as string | null
-    if (attrs?.blockType !== 'image' || !url) return
+    const url = selectedPicture(editor)?.attrs.imageDataUrl as string | undefined
+    if (!url) return
     try {
       const natural = await imageSizeOf(url)
       const scale = Math.min(1, sectionContentWidthPx / natural.width)
-      editor
-        .chain()
-        .focus()
-        .updateAttributes('docProtected', {
-          imageWidthPx: Math.max(1, Math.round(natural.width * scale)),
-          imageHeightPx: Math.max(1, Math.round(natural.height * scale)),
-        })
-        .run()
+      editPicture(editor, {
+        imageWidthPx: Math.max(1, Math.round(natural.width * scale)),
+        imageHeightPx: Math.max(1, Math.round(natural.height * scale)),
+      })
     } catch {
       /* decode failed: leave as is */
     }
@@ -2515,17 +2492,20 @@ function RibbonInner({
                   disabled={!canEdit}
                   tip={t('ribbonWrapText')}
                   value={fs.imageWrap ?? ''}
-                  options={WRAP_OPTIONS.map((opt) => ({
-                    value: opt.value ?? '',
-                    label: t(opt.labelKey),
-                  }))}
+                  options={[
+                    // wordpad2 fork: a drawing can go back to live strokes
+                    ...(inkPictures?.canInk
+                      ? [{ value: INK_LAYOUT, label: inkText(lang, 'inkOver') }]
+                      : []),
+                    ...WRAP_OPTIONS.map((opt) => ({
+                      value: opt.value ?? '',
+                      label: t(opt.labelKey),
+                    })),
+                  ]}
                   onPick={(v) => {
                     if (!canEdit) return
-                    editor
-                      .chain()
-                      .focus()
-                      .updateAttributes('docProtected', { imageWrap: v || null })
-                      .run()
+                    if (v === INK_LAYOUT) inkPictures?.setLayout(v)
+                    else editPicture(editor, { imageWrap: v || null })
                   }}
                 />
               </div>
@@ -2549,13 +2529,7 @@ function RibbonInner({
                     aria-label={label}
                     onClick={() => {
                       if (!canEdit) return
-                      editor
-                        .chain()
-                        .focus()
-                        .updateAttributes('docProtected', {
-                          imageAlign: value === 'left' ? null : value,
-                        })
-                        .run()
+                      editPicture(editor, { imageAlign: value === 'left' ? null : value })
                     }}
                   >
                     {icon}
@@ -4277,6 +4251,10 @@ function RibbonInner({
             onHighlighter={onInkHighlighter}
             annotationCount={inkCount}
             onClearAll={onInkClearAll}
+            pictures={inkPictures ?? NO_INK_PICTURES}
+            pictureWrap={fs.imageSelected ? fs.imageWrap : undefined}
+            dropdown={dropdown}
+            setDropdown={setDropdown}
           />
         ) : tab === 'insert' ? (
           <InsertTab

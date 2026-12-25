@@ -5,6 +5,9 @@
  */
 export const SHEET_CHUNK = 'wpXs'
 
+/** the strokes of a drawing put in a Word document as a picture */
+export const INK_CHUNK = 'wpIk'
+
 /** the largest picture with its workbook an editor takes */
 export const SHEET_PICTURE_MAX_BYTES = 10 * 1024 * 1024
 
@@ -60,13 +63,16 @@ export const pngWidth = (png: Uint8Array): number =>
   new DataView(png.buffer, png.byteOffset).getUint32(16)
 
 /** the workbook a picture carries, or null */
-export function workbookOf(png: Uint8Array): Uint8Array | null {
+export const workbookOf = (png: Uint8Array): Uint8Array | null => chunkOf(png, SHEET_CHUNK)
+
+/** what a picture carries in its private chunk `type`, or null */
+export function chunkOf(png: Uint8Array, type: string): Uint8Array | null {
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
   if (png.byteLength < 8 || view.getUint32(0) !== 0x89504e47) return null
   for (let at = 8; at + 12 <= png.byteLength;) {
     const length = view.getUint32(at)
     if (at + 12 + length > png.byteLength) return null
-    if (String.fromCharCode(...png.subarray(at + 4, at + 8)) === SHEET_CHUNK)
+    if (String.fromCharCode(...png.subarray(at + 4, at + 8)) === type)
       return png.slice(at + 8, at + 8 + length)
     at += 12 + length
   }

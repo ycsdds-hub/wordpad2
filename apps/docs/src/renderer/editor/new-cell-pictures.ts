@@ -5,6 +5,7 @@ import {
   type NewImage,
 } from '@genoffice/docx-engine'
 import type { PmNode } from './convert'
+import { drawingXmlWith, NEW_BYTES } from './picture-edit'
 
 export type NewPictures = Record<string, { base64: string; mime: NewImage['mime'] }>
 
@@ -17,7 +18,8 @@ export function withNewPictures(doc: PmNode): { doc: PmNode; newPictures?: NewPi
   const newPictures: NewPictures = {}
   let count = 0
   const visit = (node: PmNode): PmNode => {
-    if (node.type === 'docInlineImage' && !node.attrs?.xml && !node.attrs?.rule) {
+    const old = String(node.attrs?.xml ?? '')
+    if (node.type === 'docInlineImage' && (!old || old.includes(NEW_BYTES)) && !node.attrs?.rule) {
       const data = /^data:(image\/(?:png|jpeg|gif));base64,(.+)$/s.exec(
         String(node.attrs?.dataUrl ?? ''),
       )
@@ -26,7 +28,18 @@ export function withNewPictures(doc: PmNode): { doc: PmNode; newPictures?: NewPi
       if (!data || !(widthPx > 0) || !(heightPx > 0)) return node
       const token = `${NEW_PICTURE_TOKEN_PREFIX}${++count}`
       newPictures[token] = { base64: data[2]!, mime: data[1] as NewImage['mime'] }
-      const xml = inlinePictureDrawingXml({ rId: token, docPrId: token, widthPx, heightPx })
+      if (old) return { ...node, attrs: { ...node.attrs, xml: old.replace(NEW_BYTES, token) } }
+      const { rotDeg, flipH, flipV } = node.attrs!
+      const plain = inlinePictureDrawingXml({
+        rId: token,
+        docPrId: token,
+        widthPx,
+        heightPx,
+        ...(rotDeg ? { rotDeg: Number(rotDeg) } : {}),
+        ...(flipH ? { flipH: true } : {}),
+        ...(flipV ? { flipV: true } : {}),
+      })
+      const xml = drawingXmlWith(plain, node.attrs!)
       return { ...node, attrs: { ...node.attrs, xml } }
     }
     if (!node.content) return node

@@ -279,7 +279,7 @@ import {
   saveAsTarget,
 } from './save-as-formats'
 import { copyImageDisplaySize, validCopyImageDataUrl } from './copy-image-guard'
-import { workbookOf } from '@genoffice/electron-utils/sheet-picture' // wordpad2 fork
+import { chunkOf, INK_CHUNK, workbookOf } from '@genoffice/electron-utils/sheet-picture' // wordpad2 fork
 import {
   printJobOptions,
   printPaperOption,
@@ -6300,6 +6300,12 @@ export function registerDocsIpc(): void {
   ipcMain.handle('docs:sheet-picture', async (_event, url: unknown) => {
     const media = typeof url === 'string' ? await readLazyMedia(url) : null
     return media && workbookOf(media.body) ? media.body : null
+  })
+
+  // wordpad2 fork: the strokes of a drawing that stands in the document as a picture
+  ipcMain.handle('docs:ink-picture', async (_event, url: unknown) => {
+    const media = typeof url === 'string' ? await readLazyMedia(url) : null
+    return media ? chunkOf(media.body, INK_CHUNK) : null
   })
 
   // r136: copying an embedded picture must yield a real bitmap for external

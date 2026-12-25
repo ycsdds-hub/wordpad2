@@ -319,6 +319,7 @@ const api: DesktopApi = {
     ipcRenderer.invoke('docs:copy-image-to-clipboard', dataUrl, metaJson),
   // wordpad2 fork
   sheetPicture: (url: string) => ipcRenderer.invoke('docs:sheet-picture', url),
+  inkPicture: (url: string) => ipcRenderer.invoke('docs:ink-picture', url), // wordpad2 fork
   readAttachment: (path: string, offset: number, maxChars: number) =>
     ipcRenderer.invoke('files:read', path, offset, maxChars),
   readAttachmentImage: (path: string) => ipcRenderer.invoke('files:read-image', path),

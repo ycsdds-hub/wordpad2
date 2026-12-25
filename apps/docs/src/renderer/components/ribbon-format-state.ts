@@ -13,6 +13,7 @@ import {
 } from '../editor/text-style-resolve'
 import { textHasCjk } from '../line-metrics'
 import { cachedByDoc } from '../doc-cache'
+import { selectedPicture } from '../editor/picture-edit'
 
 /**
  * Snapshot of every editor-state read the ribbon (and its tabs) shows at render
@@ -272,7 +273,10 @@ export function computeFormatState(
   }
 
   const protAttrs = editor.getAttributes('docProtected')
-  const imageSelected = protAttrs.blockType === 'image' && !!protAttrs.imageDataUrl
+  // wordpad2 fork: a picture in a table cell or a line of text counts like a block one
+  const picture = selectedPicture(editor)
+  const imageSelected = !!picture?.attrs.imageDataUrl
+  const imageAttrs = picture?.attrs ?? protAttrs
 
   const textAttrs = ed.getAttributes('docTextStyle')
   const fonts = selectedFonts(ed, styles, docDefaults)
@@ -306,17 +310,17 @@ export function computeFormatState(
     canSplitCell: inTable && !!splitCell(tableState),
     canSplitTable,
     imageSelected,
-    imageDataUrl: imageSelected ? str(protAttrs.imageDataUrl) : null,
+    imageDataUrl: imageSelected ? str(imageAttrs.imageDataUrl) : null,
     imageWrap:
       Array.isArray(protAttrs.textboxes) && protAttrs.textboxes.length > 0
         ? shapeWrapOf(protAttrs.textboxes[0] as TextboxDisplay)
-        : str(protAttrs.imageWrap),
-    imageAlign: str(protAttrs.imageAlign),
-    imageWidthPx: num(protAttrs.imageWidthPx),
-    imageHeightPx: num(protAttrs.imageHeightPx),
-    imageFlipH: !!protAttrs.imageFlipH,
-    imageFlipV: !!protAttrs.imageFlipV,
-    imageHasDocxIndex: protAttrs.docxIndex != null,
+        : str(imageAttrs.imageWrap),
+    imageAlign: str(imageAttrs.imageAlign),
+    imageWidthPx: num(imageAttrs.imageWidthPx),
+    imageHeightPx: num(imageAttrs.imageHeightPx),
+    imageFlipH: !!imageAttrs.imageFlipH,
+    imageFlipV: !!imageAttrs.imageFlipV,
+    imageHasDocxIndex: imageAttrs.docxIndex != null,
     imageKey: imageSelected ? editor.state.selection.from : null,
     textboxSelected: Array.isArray(protAttrs.textboxes) && protAttrs.textboxes.length > 0,
     shapeFill: Array.isArray(protAttrs.textboxes)

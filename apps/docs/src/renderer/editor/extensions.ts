@@ -257,6 +257,7 @@ import {
   quarterTurnInsetPx,
   quarterTurnMarginCss,
 } from './image-rotation'
+import { pictureAttrsWith, type PictureChange } from './picture-edit'
 export * from './marks'
 export * from './decoration-extensions'
 
@@ -6694,20 +6695,19 @@ function imageResizePlugin(): Plugin {
             const geometry = geometryAt(e)
             const w = Math.round(geometry.w)
             const h = Math.round(geometry.h)
-            const attrs: Record<string, unknown> = {
-              ...node.attrs,
-              imageWidthPx: w,
-              imageHeightPx: h,
-            }
+            // wordpad2 fork: every picture edit goes through pictureAttrsWith
+            const change: PictureChange = { imageWidthPx: w, imageHeightPx: h }
             if (west && node.attrs.imageOffsetXEmu != null) {
-              attrs.imageOffsetXEmu =
+              change.imageOffsetXEmu =
                 Number(node.attrs.imageOffsetXEmu) + Math.round((startW - w) * EMU_PER_PX)
             }
             if (north && node.attrs.imageOffsetYEmu != null) {
-              attrs.imageOffsetYEmu =
+              change.imageOffsetYEmu =
                 Number(node.attrs.imageOffsetYEmu) + Math.round((startH - h) * EMU_PER_PX)
             }
-            view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, attrs))
+            view.dispatch(
+              view.state.tr.setNodeMarkup(pos, undefined, pictureAttrsWith(node, change)),
+            )
           }
           window.addEventListener('mousemove', onMove)
           window.addEventListener('mouseup', onUp)
@@ -7107,14 +7107,13 @@ function floatingObjectDragPlugin(): Plugin {
                 const centerX = startPxX + dx + imgW / 2
                 nextWrap = `${kind}-${colW > 0 && centerX > colW / 2 ? 'right' : 'left'}`
               }
-              const attrs = {
-                ...currentNode.attrs,
+              const attrs = pictureAttrsWith(currentNode, {
                 imageWrap: nextWrap,
                 imageOffsetXEmu: newX,
                 imageOffsetYEmu: newY,
                 imagePosH: null,
                 imagePosV: null,
-              }
+              })
               if (
                 paragraphAnchor &&
                 !currentNode.attrs.imageAnchorLocked &&

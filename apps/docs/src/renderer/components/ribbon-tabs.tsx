@@ -47,6 +47,8 @@ import {
   IconEraser,
   IconHighlighterPen,
   IconPen,
+  IconPickInk,
+  IconWrapText,
   IconLock,
   IconMoon,
   IconNavPane,
@@ -83,6 +85,9 @@ export {
   LinkInsertModal,
   TableInsertModal,
 } from './ribbon-insert-tab'
+import { WRAP_OPTIONS } from './ContextMenu'
+import { INK_LAYOUT, type InkPictures } from '../use-ink-pictures'
+import { inkText } from '../ink-strings'
 export { DesignTab } from './ribbon-design-tab'
 export { LayoutTab } from './ribbon-layout-tab'
 export { MailingsTab } from './ribbon-mailings-tab'
@@ -1667,6 +1672,12 @@ interface DrawTabProps {
   onHighlighter: (settings: InkPenSettings) => void
   annotationCount: number
   onClearAll: () => void
+  /** wordpad2 fork: the text layout of the chosen drawing or picture */
+  pictures: InkPictures
+  /** the layout of the selected document picture; undefined with none */
+  pictureWrap: string | null | undefined
+  dropdown: string | null
+  setDropdown: SetDropdown
 }
 
 export function DrawTab({
@@ -1679,13 +1690,23 @@ export function DrawTab({
   onHighlighter,
   annotationCount,
   onClearAll,
+  pictures,
+  pictureWrap,
+  dropdown,
+  setDropdown,
 }: DrawTabProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const layout = pictures.picked ? INK_LAYOUT : pictureWrap
   const odtOff = useOdtSession()
   // color/thickness edit the active pen; with no pen active they configure the pen tool
   const editingHighlighter = tool === 'highlighter'
   const active = editingHighlighter ? highlighter : pen
   const setActive = editingHighlighter ? onHighlighter : onPen
+  // wordpad2 fork: the chosen strokes take what was clicked, too
+  const setStyle = (style: Partial<InkPenSettings>) => {
+    pictures.restyle(style)
+    setActive({ ...active, ...style })
+  }
   const widths = editingHighlighter ? HIGHLIGHTER_WIDTHS : PEN_WIDTHS
 
   return (
@@ -1703,6 +1724,55 @@ export function DrawTab({
             </span>
             <span>{t('ribbonSelect')}</span>
           </button>
+          {/* wordpad2 fork */}
+          <button
+            className={`rb-big ${tool === 'pick' ? 'active' : ''}`}
+            disabled={!hasDoc}
+            data-tip={inkText(lang, 'inkPickTip')}
+            {...odtOffProps(odtOff)}
+            onClick={() => onTool('pick')}
+          >
+            <span className="rb-big-icon">
+              <IconPickInk size={BIG} />
+            </span>
+            <span>{inkText(lang, 'inkPick')}</span>
+          </button>
+          <div className="rb-split-wrap">
+            <button
+              className="rb-big"
+              disabled={!hasDoc || layout === undefined}
+              data-tip={inkText(lang, 'inkLayoutTip')}
+              {...odtOffProps(odtOff)}
+              onClick={() => toggleDropdown(setDropdown, 'ink-layout')}
+            >
+              <span className="rb-big-icon">
+                <IconWrapText size={BIG} />
+                <IconCaret />
+              </span>
+              <span>{t('ribbonWrapText')}</span>
+            </button>
+            {dropdown === 'ink-layout' && (
+              <div data-rb-panel="" className="layout-menu">
+                {[
+                  ...(pictures.canInk
+                    ? [{ value: INK_LAYOUT, label: inkText(lang, 'inkOver') }]
+                    : []),
+                  ...WRAP_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) })),
+                ].map(({ value, label }) => (
+                  <button
+                    key={String(value)}
+                    className={layout === value ? 'active' : ''}
+                    onClick={() => {
+                      setDropdown(() => null)
+                      pictures.setLayout(value)
+                    }}
+                  >
+                    <b>{label}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <div className="ribbon-group-label">{t('ribbonSelect')}</div>
       </div>
@@ -1760,7 +1830,7 @@ export function DrawTab({
                 data-tip={`#${hex}`}
                 aria-label={`#${hex}`}
                 disabled={!hasDoc}
-                onClick={() => setActive({ ...active, color: hex })}
+                onClick={() => setStyle({ color: hex })}
               />
             ))}
           </div>
@@ -1772,7 +1842,7 @@ export function DrawTab({
                 data-tip={t('ribbonPixels', { w })}
                 aria-label={t('ribbonPixels', { w })}
                 disabled={!hasDoc}
-                onClick={() => setActive({ ...active, width: w })}
+                onClick={() => setStyle({ width: w })}
               >
                 <span
                   className="ink-width-dot"

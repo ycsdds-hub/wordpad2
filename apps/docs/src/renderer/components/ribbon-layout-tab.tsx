@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { type SectionSettings, type TextboxDisplay } from '@genoffice/docx-engine'
 import { WRAP_OPTIONS } from './ContextMenu'
+import { editPicture, selectedPicture } from '../editor/picture-edit'
 import { MarginDialog, marginsFitPage, type PageMargins } from './MarginDialog'
 import { LengthInput } from './LengthInput'
 import { PaperSizeDialog } from './PaperSizeDialog'
@@ -202,18 +203,19 @@ export function LayoutTab({
 
   // Arrange group: enabled when a floating object (image/textbox) is selected; maps to Word's Position / Wrap Text
   const protAttrs = editor.getAttributes('docProtected')
-  const isImage = protAttrs?.blockType === 'image' && !!protAttrs.imageDataUrl
+  const picture = selectedPicture(editor) // wordpad2 fork: also one in a table cell
+  const isImage = !!picture?.attrs.imageDataUrl
   const isFloatingBox =
     Array.isArray(protAttrs?.textboxes) && (protAttrs.textboxes as unknown[]).length > 0
   const canWrap = hasDoc && (isImage || isFloatingBox)
   // position presets write imagePosH/imagePosV (and clear the drag offsets):
   // original images patch through imagePatchOf, newly inserted ones save the
   // same margin-relative align pair via NewImage.posH/posV
-  const canPosition = hasDoc && isImage
+  const canPosition = hasDoc && isImage && !picture.inText
   const boxes = protAttrs?.textboxes as TextboxDisplay[] | undefined
   const currentWrap = boxes?.length
     ? shapeWrapOf(boxes[0])
-    : ((protAttrs?.imageWrap as string | null) ?? null)
+    : ((picture?.attrs.imageWrap as string | null) ?? null)
 
   const applyWrap = (value: string | null) => {
     setFloatingWrap(editor, value)
@@ -221,17 +223,13 @@ export function LayoutTab({
   }
 
   const applyPositionPreset = (h: 'left' | 'center' | 'right', v: 'top' | 'center' | 'bottom') => {
-    editor
-      .chain()
-      .focus()
-      .updateAttributes('docProtected', {
-        imageWrap: h === 'right' ? 'square-right' : 'square-left',
-        imagePosH: h,
-        imagePosV: v,
-        imageOffsetXEmu: null,
-        imageOffsetYEmu: null,
-      })
-      .run()
+    editPicture(editor, {
+      imageWrap: h === 'right' ? 'square-right' : 'square-left',
+      imagePosH: h,
+      imagePosV: v,
+      imageOffsetXEmu: null,
+      imageOffsetYEmu: null,
+    })
     setDropdown(() => null)
   }
 

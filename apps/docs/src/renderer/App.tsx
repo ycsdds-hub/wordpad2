@@ -149,6 +149,8 @@ import {
 import { CommentsPanel } from './components/CommentsPanel'
 import { WordCalc } from './calc/WordCalc' // wordpad2 fork
 import { WordSheetPicture } from './calc/WordSheetPicture' // wordpad2 fork
+import { useInkPictures } from './use-ink-pictures' // wordpad2 fork
+import { selectPictureAt } from './editor/picture-edit' // wordpad2 fork
 import { EquationModal, type MathEditTarget } from './components/EquationModal'
 import { HeaderFooterArea } from './components/HeaderFooterArea'
 import { PageFootnotes, PageEndnotes } from './components/PageNoteAreas'
@@ -438,6 +440,7 @@ import {
   forgetRecoveryCopy,
   type FileActionContext,
   type PendingPdfExport,
+  resetEditorHistory,
 } from './file-actions'
 import { BlockIndex } from './pagination-index'
 import { isPhasedContentPending } from './phased-content'
@@ -1108,6 +1111,7 @@ export function App() {
   const [inkAnnotations, setInkAnnotations] = useState<InkAnnotation[]>([])
   const [inksDirty, setInksDirty] = useState(false)
   const [inkTool, setInkTool] = useState<InkTool>('select')
+  const [inkPicked, setInkPicked] = useState<string[]>([]) // wordpad2 fork
   const [inkPen, setInkPen] = useState<InkPenSettings>({ color: 'C00000', width: 2 })
   const [inkHighlighter, setInkHighlighter] = useState<InkPenSettings>({
     color: 'FFFF00',
@@ -3274,6 +3278,37 @@ export function App() {
   )
   const removeInks = useCallback((ids: string[]) => removeInksImpl(reviewCtxRef.current, ids), [])
   const clearInks = useCallback(() => clearInksImpl(reviewCtxRef.current), [])
+  // wordpad2 fork: choosing what was drawn, and its layout with the text
+  const updateInks = useCallback((change: (prev: InkAnnotation[]) => InkAnnotation[]) => {
+    const ctx = reviewCtxRef.current
+    ctx.setInkAnnotations(change)
+    ctx.setInksDirty(true)
+    ctx.dirtyRef.current = true
+  }, [])
+  const changeInks = useCallback(
+    (changed: InkAnnotation[]) => {
+      const byId = new Map(changed.map((ink) => [ink.id, ink]))
+      updateInks((prev) => prev.map((ink) => byId.get(ink.id) ?? ink))
+    },
+    [updateInks],
+  )
+  const livePicked = useMemo(
+    () =>
+      inkTool === 'pick'
+        ? inkPicked.filter((id) => inkAnnotations.some((ink) => ink.id === id))
+        : [],
+    [inkTool, inkPicked, inkAnnotations],
+  )
+  const inkPictures = useInkPictures({
+    editor,
+    zoom,
+    annotations: inkAnnotations,
+    picked: livePicked,
+    setPicked: setInkPicked,
+    update: updateInks,
+    setTool: setInkTool,
+    resetHistory: resetEditorHistory,
+  })
   const compareWithFile = useCallback(() => compareWithFileImpl(reviewCtxRef.current), [])
 
   // open comment threads add the markup column right of the paper: width-fit
@@ -7264,6 +7299,7 @@ export function App() {
     onInkTool: (tool: InkTool) => {
       if (tool !== 'select' && refuseInOdt('ink')) return
       setInkTool(tool)
+      setInkPicked([])
     },
     onInkPen: setInkPen,
     onInkHighlighter: setInkHighlighter,
@@ -7856,6 +7892,7 @@ export function App() {
         inkPen={inkPen}
         inkHighlighter={inkHighlighter}
         inkCount={inkAnnotations.length}
+        inkPictures={inkPictures}
         sources={sources}
         zoteroNoteFields={
           footnotes.some((note) => note.zoteroField) || endnotes.some((note) => note.zoteroField)
@@ -8222,6 +8259,12 @@ export function App() {
                             annotations={inkAnnotations}
                             onAdd={addInk}
                             onRemove={removeInks}
+                            picked={livePicked}
+                            onPick={setInkPicked}
+                            onPickMiss={(x, y) => {
+                              if (editor && selectPictureAt(editor, x, y)) setInkTool('select')
+                            }}
+                            onChange={changeInks}
                           />
                         )}
                       </div>
