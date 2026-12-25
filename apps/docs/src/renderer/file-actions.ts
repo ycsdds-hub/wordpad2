@@ -79,6 +79,7 @@ import { docBodyEastAsiaFont, docStyleCss } from './doc-style-css'
 import { setNoteNumFmts } from './note-format'
 import type { CompareEntry } from './editor/compare'
 import { blocksToPmDoc, pmDocOptions, pmDocToSavePlan, type PmNode } from './editor/convert'
+import { withNewPictures } from './editor/new-cell-pictures'
 import { TABLE_TRAILING_SKIP, setLazyMediaHashes } from './editor/extensions'
 import { FORMAT_MARKS, serializeMarks } from './editor/caret-marks'
 import { TRACK_IGNORE } from './editor/revisions'
@@ -860,7 +861,9 @@ export async function buildDocBytes(
   const { doc, editor } = ctx
   if (!doc || !editor) return null
   const pmJson = pmOverride ?? (editor.getJSON() as PmNode)
-  const plan = pmDocToSavePlan(pmJson, doc.parsed.blocks)
+  // wordpad2 fork: a picture new in a table cell gets its drawing here
+  const { doc: savedJson, newPictures } = withNewPictures(pmJson)
+  const plan = pmDocToSavePlan(savedJson, doc.parsed.blocks)
   // chart data edits patch the chart's own zip part, not the body XML
   const partXml: Record<string, string> = {}
   const partBinary: Record<string, string> = {}
@@ -929,6 +932,7 @@ export async function buildDocBytes(
     links: ctx.hfLinks,
   })
   const bytes = await saveDocx(doc.parsed, saveBlocks, {
+    newPictures,
     section: ctx.sectionDirty && ctx.section ? ctx.section : undefined,
     sectionStartType: ctx.trailingStartType ?? undefined,
     pgNumType: ctx.pgNumEdit ?? undefined,

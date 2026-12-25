@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import type { ResolvedPos } from '@tiptap/pm/model'
+import { TextSelection } from '@tiptap/pm/state'
 
 export interface NewPicture {
   dataUrl: string
@@ -33,9 +34,14 @@ function cellContentWidthPx(editor: Editor, cellPos: number): number {
  * allowed, it becomes an inline picture run scaled to the cell width.
  */
 export function insertPictureAtSelection(editor: Editor, picture: NewPicture): boolean {
-  const { $from } = editor.state.selection
+  const { selection, doc } = editor.state
+  const { $from } = selection
   const cellDepth = cellDepthOf($from)
   if (cellDepth > 0) {
+    // wordpad2 fork: with several cells selected, add to one of them instead of replacing them all
+    const cellEnd = $from.end(cellDepth)
+    if (!(selection instanceof TextSelection) || selection.to > cellEnd)
+      editor.commands.setTextSelection(TextSelection.near(doc.resolve(cellEnd), -1).from)
     const cellWidth = cellContentWidthPx(editor, $from.before(cellDepth))
     const scale = cellWidth > 0 ? Math.min(1, cellWidth / picture.widthPx) : 1
     return editor

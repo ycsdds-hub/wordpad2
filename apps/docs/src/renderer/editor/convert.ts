@@ -9,6 +9,7 @@ import {
   applyImageZOrder,
   applyShapeWrapAt,
   applyShapeZOrderAt,
+  NEW_PICTURE_TOKEN_PREFIX,
   patchImageParagraphXml,
   patchMathTokens,
   patchTableCellTexts,
@@ -1335,7 +1336,10 @@ function inlineFormattingSignature(content: PmNode[] | undefined): string[] {
               .sort((a, b) => a.type.localeCompare(b.type))
               .map((mark) => [mark.type, mark.attrs ?? null]),
           )
-        : node.type
+        : // wordpad2 fork: a new picture beside another one is a change too
+          String(node.attrs?.xml ?? '').includes(NEW_PICTURE_TOKEN_PREFIX)
+          ? String(node.attrs!.xml)
+          : node.type
     if (styles[styles.length - 1] !== style) styles.push(style)
   }
   return styles
