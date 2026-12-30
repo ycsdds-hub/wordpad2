@@ -491,6 +491,16 @@
     return false;
   }
 
+  // wordpad2 fork: collectRuns keeps pictures only up to 64px; one that holds a
+  // larger picture has to be walked as blocks, or the picture is lost.
+  function holdsLargePicture(el) {
+    return [...el.querySelectorAll('img, svg, canvas')].some((picture) => {
+      if (!isVisible(picture)) return false;
+      const r = picture.getBoundingClientRect();
+      return r.width > 64 || r.height > 64 || picture.tagName === 'CANVAS';
+    });
+  }
+
   function hasReplacedDescendant(el) {
     if (isReplacedTag(el)) return true;
     for (const d of el.querySelectorAll(

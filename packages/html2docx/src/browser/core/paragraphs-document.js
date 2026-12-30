@@ -115,6 +115,7 @@
     if (SKIP_TAGS.has(node.tagName)) return false;
     if (node.tagName === 'IMG' || node.tagName === 'CANVAS' || node.tagName === 'svg') return false;
     if (node.tagName === 'IFRAME' || node.tagName === 'VIDEO' || node.tagName === 'AUDIO') return false;
+    if (holdsLargePicture(node)) return false;
     if (node.tagName === 'TEXTAREA' || node.tagName === 'SELECT') return false;
     // checkbox inputs flow inline with their label; other inputs are blocks
     if (node.tagName === 'INPUT') return isCheckboxLike(node);

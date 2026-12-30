@@ -8,6 +8,7 @@
       collectRuns,
       cs,
       hasBlockChildren,
+      holdsLargePicture,
       isRTL,
       isVisible,
       markForScreenshot,
@@ -113,7 +114,7 @@
         // decorations: false - the cell entry already owns border/shading;
         // paragraphs merged from the cell's inline children must not inherit
         // the td's border as a paragraph border (drew stray lines inside cells)
-        if (hasBlockChildren(cell)) {
+        if (hasBlockChildren(cell) || holdsLargePicture(cell)) {
           entry.children = processChildren(cell, 2, { decorations: false });
         }
         else {

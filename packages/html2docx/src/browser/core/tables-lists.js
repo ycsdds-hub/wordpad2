@@ -10,6 +10,7 @@
       collectRuns,
       cs,
       hasBlockChildren,
+      holdsLargePicture,
       isRTL,
       isVisible,
       markForScreenshot,
