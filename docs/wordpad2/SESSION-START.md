@@ -71,7 +71,7 @@
      O="$P/wordpad2-old-<커밋>"
      test ! -e "$O" && mv "$P/wordpad2" "$O" && cp -r apps/shell/release/win-unpacked "$P/wordpad2" && cp "$O/resources/app-update.yml" "$O/resources/elevate.exe" "$P/wordpad2/resources/"
      ```
-     - `--dir` 빌드에는 `resources/app-update.yml`과 `elevate.exe`가 없어서 옛 폴더에서 가져온다. 4번 확인이 끝나면 바로 앞의 앱 하나만 남기고, 더 오래된 `wordpad2-old*`는 안에 프로그램 파일만 있는지 보고 휴지통으로 보낸다(12-25 사용자가 정리를 맡김).
+     - `--dir` 빌드에는 `resources/app-update.yml`과 `elevate.exe`가 없어서 옛 폴더에서 가져온다. 4번 확인이 끝나면 바로 앞의 앱 하나만 남기고, 더 오래된 `wordpad2-old*`는 안에 프로그램 파일만 있는지 보고 휴지통으로 보낸다(12-25 사용자가 정리를 맡김). `VisualBasic.FileIO`의 `DeleteDirectory`는 이 PC에서 실패하니 `Shell.Application`의 `Namespace(10).MoveHere`를 쓴다.
   4. 확인: `node tools/wordpad2/check-installed.mjs "$(pwd)" "<scratchpad>/installed.png"`. "name wordpad2 credit 1 title wordpad2"가 나오면 된다. 새로 설치한 뒤 첫 실행은 3분쯤 걸릴 수 있으니 백그라운드로 돌린다.
   - 편집기 화면 코드는 app.asar가 아니라 `resources/modules/<앱>/`에 있다. 새 코드가 들어갔는지는 거기서 grep한다.
 - GitHub는 계정 ycsdds-hub를 쓴다 (`C:\Program Files\GitHub CLI\gh.exe`). 원격은 `origin` = ycsdds-hub/wordpad2, `upstream` = pblsketch/ieumoffice.
