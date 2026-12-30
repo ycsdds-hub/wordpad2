@@ -1,4 +1,4 @@
-# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-30)
+# wordpad2 새 세션 시작 안내 (Claude용, 2026-12-31)
 
 새 세션은 이 파일부터 읽는다. 그다음 `HANDOFF.md`에서 **"다음에 바로 할 일"** 절만 읽는다.
 나머지 문서(`migration-plan.md`, `DESIGN.md`, `docs/`)는 필요한 절만 `grep -n '^#'`으로 찾아 읽는다. 통째로 읽지 않는다.
@@ -57,7 +57,8 @@
   - `cd packages/manuscript && npx vitest run`
   - `cd apps/hwp && npx vitest run tests/rhwp-patches.test.ts`
   - 껍데기 전체: `cd apps/shell && npx vitest run --shard=1/2 --maxWorkers=3`, 이어서 `2/2`. `headless-export` 17개와 `ui-type-scale` 1개는 전부터 실패한다. `mcp-http-surface`, `project-tools`, `third-party-notices`, `local`은 PC가 바쁘면 시간 초과로 실패하니 따로 다시 돌려 본다. 빌드나 앱 시험과 겹쳐 돌리지 않는다.
-  - `html2docx` 시험은 `CHROME_PATH`에 설치된 브라우저 경로를 넣어야 돈다.
+  - 워드 전체: `cd apps/docs && npx vitest run --shard=1/2 --maxWorkers=5 --testTimeout=30000`과 `2/2`를 함께 돌려도 된다(6분쯤). `justify-shrink` 하나가 시간 초과로 실패하면 혼자 다시 돌린다.
+  - `html2docx` 시험은 `CHROME_PATH`에 설치된 브라우저 경로를 넣어야 돈다. 예: `export CHROME_PATH='C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'; cd packages/html2docx && npx vitest run --testTimeout=60000`.
 - 형 검사: `npm run typecheck -w @genoffice/markdown --silent 2>&1 | grep "error TS"`. 린트: `npx eslint <폴더>`.
 - e2e (출력은 scratchpad 파일로 보내고 필요한 줄만 grep):
   - 만든 원고: `E2E_NO_VIDEO=1 npx playwright test --config e2e/playwright.config.ts e2e/wordpad2-manuscript.spec.ts e2e/wordpad2-brand.spec.ts e2e/wordpad2-hwp-font.spec.ts e2e/wordpad2-tools.spec.ts e2e/wordpad2-export.spec.ts e2e/wordpad2-diagram-fonts.spec.ts`
@@ -102,9 +103,13 @@
 - 형 검사·린트·단위 시험을 한꺼번에 돌리면 vitest가 "Failed to start forks worker"로 실패할 수 있다. 시험 실패가 아니니 vitest만 따로 다시 돌린다.
 - e2e의 편집기 요소는 `.doc-editor`다. `.doc-editor .ProseMirror`는 없다. 커서를 옮길 때는 그림을 클릭한 뒤 키를 누른다.
 
+- 붙이기를 시험하는 e2e(`docs-paste*`, `docs-web-paste-font`, `wordpad2-cell-*`)는 PC의 클립보드 하나를 함께 쓴다. `--workers=1`로 차례로 돌린다. 단위 시험과 e2e를 함께 돌려도 시간 초과가 난다.
+- `docs-word-interaction-smoke`의 7번(눈금자)은 옛 빌드에서도 실패한다(`docs/tracking/findings.md`).
+- 편집기 단위 시험에서 `console.log`가 보이지 않는다. 값을 보려면 오류로 던진다.
+
 ## 6. 지금 단계 (자세한 것은 HANDOFF)
 
-- **계획한 단계 0~6은 모두 끝났다 (12-22).** 써 보기에서 나온 문제도 12-23까지 모두 고쳐 설치했다. 사용자가 계속 써 보는 단계다.
+- **계획한 단계 0~6은 모두 끝났다 (12-22).** 써 보기에서 나온 문제도 12-31까지 모두 고쳐 설치하고 main에 합쳤다. 사용자가 계속 써 보는 단계다.
 - 다음: 사용자가 말한 문제를 고치거나 새 기능을 넣는다. 순서는 HANDOFF "다음에 바로 할 일"에 있다. 말이 없으면 새 일을 스스로 만들지 않는다.
 - 사용자가 정할 것: 옛 wordpad 대신 쓸지, 새 작업을 main에 합칠 때("합쳐").
 - 옛 wordpad 코드는 `C:\Users\Chan\Desktop\claude작업문서\wordpad\src`에 있다. 읽기만 한다.
