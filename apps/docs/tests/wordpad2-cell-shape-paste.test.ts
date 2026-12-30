@@ -31,6 +31,8 @@ const shape = (extra = '') =>
   `<wps:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${extra}</wps:spPr>` +
   `<wps:txbx><w:txbxContent>${p('SHAPETEXT')}</w:txbxContent></wps:txbx><wps:bodyPr/>` +
   '</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>'
+const PICTURE =
+  '<a:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId77"/></a:blipFill>'
 const BODY = table(row(p('A', shape()), p('B')), row(p('C'), p('D'))) + p('after')
 
 // jsdom has none, and ProseMirror's pasteHTML makes one
@@ -51,13 +53,14 @@ async function open(bodyXml = BODY) {
   })
   editors.push(editor)
   let ids: Array<string | null> = []
+  let xml = ''
   /** saves, then reloads from the saved bytes as the app does */
   const save = async () => {
     const plan = pmDocToSavePlan(editor.getJSON() as PmNode, parsed.blocks)
     const bytes = await saveDocx(parsed, plan.saveBlocks)
     parsed = await parseDocx(bytes)
     editor.commands.setContent(blocksToPmDoc(parsed.blocks) as never)
-    const xml = await (await JSZip.loadAsync(bytes)).file('word/document.xml')!.async('string')
+    xml = await (await JSZip.loadAsync(bytes)).file('word/document.xml')!.async('string')
     const dom = new DOMParser().parseFromString(xml, 'application/xml')
     expect(dom.querySelector('parsererror')).toBe(null)
     ids = [...dom.getElementsByTagName('wp:docPr')].map((el) => el.getAttribute('id'))
@@ -66,7 +69,7 @@ async function open(bodyXml = BODY) {
       [...tc.getElementsByTagName('w:t')].map((t) => t.textContent).join(''),
     )
   }
-  return { editor, save, ids: () => ids }
+  return { editor, save, ids: () => ids, xml: () => xml }
 }
 
 const posOf = (editor: Editor, text: string) => {
@@ -162,26 +165,84 @@ describe('a shape whose cell is cut or copied', () => {
     expect(await save()).toEqual(['ASHAPETEXT', 'B', 'C', 'D'])
   })
 
-  it('goes into another document as its text', async () => {
+  it('keeps the list numbers inside the shape within its own document', async () => {
+    const numPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'
+    const listed = BODY.replace(/(<w:txbxContent><w:p>)/, `$1<w:pPr>${numPr}</w:pPr>`)
+    expect(listed).toContain(numPr)
+    const { editor, save, xml } = await open(listed)
+    select(editor, 'A')
+    const html = copy(editor)
+    caret(editor, 'D')
+    editor.view.pasteHTML(html)
+    await save()
+    expect(xml().split('<w:numPr>')).toHaveLength(3)
+  })
+
+  it('goes into another document, and declares the names it uses', async () => {
     const first = await open()
     select(first.editor, 'A')
     const html = copy(first.editor)
     forgetCopiedShapes()
-    const { editor, save } = await open()
+    const { editor, save } = await open(table(row(p('B'), p('D'))))
     caret(editor, 'D')
     editor.view.pasteHTML(html)
-    expect(await save()).toEqual(['ASHAPETEXT', 'B', 'C', 'SHAPETEXTA'])
+    expect(await save()).toEqual(['B', 'ASHAPETEXT'])
+    expect(boxes(editor)).toBe(1)
+  })
+
+  it('goes into another document as its text when it needs a part of its own file', async () => {
+    const first = await open(BODY.replace(shape(), shape(PICTURE)))
+    select(first.editor, 'A')
+    const html = copy(first.editor)
+    forgetCopiedShapes()
+    const { editor, save } = await open(table(row(p('B'), p('D'))))
+    caret(editor, 'D')
+    editor.view.pasteHTML(html)
+    expect(await save()).toEqual(['B', 'SHAPETEXTA'])
+  })
+
+  it('is not taken from HTML the app did not copy', async () => {
+    const { editor, save } = await open()
+    caret(editor, 'D')
+    editor.view.pasteHTML('<table><tr><td data-orig-cell="0:0:0"><p>X</p></td></tr></table>')
+    expect(await save()).toEqual(['ASHAPETEXT', 'B', 'C', 'X'])
   })
 
   it('is pasted as its text once a save dropped the picture it refers to', async () => {
-    const fill =
-      '<a:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId77"/></a:blipFill>'
-    const { editor, save } = await open(BODY.replace(shape(), shape(fill)))
+    const { editor, save } = await open(BODY.replace(shape(), shape(PICTURE)))
     select(editor, 'A')
     const html = cut(editor)
     await save()
     caret(editor, 'D')
     editor.view.pasteHTML(html)
     expect(await save()).toEqual(['', 'B', 'C', 'SHAPETEXTA'])
+  })
+})
+
+describe('a table inside a cell that is cut or copied', () => {
+  const NESTED = table(
+    row(p('A') + table(row(p('IN1'), p('IN2'))) + p(''), p('B')),
+    row(p('C'), p('D')),
+  )
+
+  it('moves within the document', async () => {
+    const doc = await open(NESTED + p('after'))
+    select(doc.editor, 'A')
+    const html = cut(doc.editor)
+    caret(doc.editor, 'D')
+    doc.editor.view.pasteHTML(html)
+    // outer cells, each followed by the cells of the table inside it
+    expect(await doc.save()).toEqual(['', 'B', 'C', 'AIN1IN2', 'IN1', 'IN2'])
+  })
+
+  it('goes into another document', async () => {
+    const first = await open(NESTED)
+    select(first.editor, 'A')
+    const html = copy(first.editor)
+    forgetCopiedShapes()
+    const second = await open(table(row(p('B'), p('D'))))
+    caret(second.editor, 'D')
+    second.editor.view.pasteHTML(html)
+    expect(await second.save()).toEqual(['B', 'AIN1IN2', 'IN1', 'IN2'])
   })
 })

@@ -3,7 +3,13 @@ import { Extension } from '@tiptap/core'
 import { Fragment, Slice, type Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
-import { copiedCell, pastedCell } from './cell-shapes'
+import {
+  copiedCell,
+  offerPortableCells,
+  pastedCell,
+  takePortableCells,
+  type PortableCell,
+} from './cell-shapes'
 import { cleanOdtPaste } from './odt-guard'
 
 type MapCell = (cell: ProseMirrorNode) => ProseMirrorNode
@@ -20,13 +26,41 @@ function mapCells(fragment: Fragment, map: MapCell): Fragment {
 const mapSlice = (slice: Slice, map: MapCell) =>
   new Slice(mapCells(slice.content, map), slice.openStart, slice.openEnd)
 
+/**
+ * Every document tab is a window of its own. They tell each other what was copied
+ * last over a channel only the app's own pages reach; a tab opened later asks.
+ */
+const tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('cell-shapes')
+let lastCopy: PortableCell[] = []
+if (tabs) {
+  tabs.onmessage = ({ data }: MessageEvent<PortableCell[] | 'ask'>) => {
+    if (data !== 'ask') takePortableCells((lastCopy = data))
+    else if (lastCopy.length) tabs.postMessage(lastCopy)
+  }
+  tabs.postMessage('ask')
+}
+
+function copySlice(slice: Slice): Slice {
+  const cells: PortableCell[] = []
+  const copied = mapSlice(slice, (node) => {
+    const { cell, portable } = copiedCell(node)
+    if (portable) cells.push(portable)
+    return cell
+  })
+  if (cells.length) {
+    offerPortableCells((lastCopy = cells))
+    tabs?.postMessage(cells)
+  }
+  return copied
+}
+
 export const CellShapeClipboard = Extension.create({
   name: 'cellShapeClipboard',
   addProseMirrorPlugins() {
     return [
       new Plugin({
         props: {
-          transformCopied: (slice) => mapSlice(slice, copiedCell),
+          transformCopied: copySlice,
           // an ODT document takes no text boxes, and these come after the editor cleaned the paste
           transformPasted: (slice, view) =>
             cleanOdtPaste(mapSlice(slice, pastedCell), view.state.schema),

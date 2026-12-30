@@ -43,6 +43,7 @@ import {
 } from '../odt-gate'
 import { t } from '../i18n/locale'
 import { PHASED_APPEND } from './streaming-tail-guard'
+import { cellsOf, tablesIn } from './nested-table-edit'
 
 // ---- positions a transaction touches ----
 
@@ -515,7 +516,6 @@ function allowed(tr: Transaction, locks: readonly CellLock[]): boolean {
 function markNestedCells(view: EditorView, locks: readonly CellLock[]): void {
   const tip = t('appOdtProtectedCellTip')
   for (const lock of locks) {
-    if (lock.ref.path.length !== 1) continue
     const host = view.state.doc.nodeAt(lock.pos)
     if (!host) continue
     let seen = -1
@@ -526,22 +526,21 @@ function markNestedCells(view: EditorView, locks: readonly CellLock[]): void {
       if (seen === lock.ref.path[0].index) nestedPos = lock.pos + 1 + offset
     })
     if (nestedPos < 0) continue
-    const model = view.state.doc.nodeAt(nestedPos)?.attrs.model as TableModel | null
+    let model = view.state.doc.nodeAt(nestedPos)?.attrs.model as TableModel | null | undefined
     const dom = view.nodeDOM(nestedPos) as HTMLElement | null
-    const root = dom?.querySelector?.('table')
+    let root: HTMLElement | null | undefined = dom?.querySelector?.('table')
+    // wordpad2 fork: deeper cells are editable too, so walk down to the locked one
+    for (const step of lock.ref.path.slice(1)) {
+      if (!model || !root) break
+      const cell: TableModel['rows'][number][number] | undefined =
+        model.rows[step.row]?.[tcOfCol(model, step.row, step.col)]
+      const td: HTMLElement | undefined = cellsOf(root, model).find(([, c]) => c === cell)?.[0]
+      model = cell?.nestedTables?.[step.index]
+      root = td && tablesIn(td)[step.index]
+    }
     if (!model || !root) continue
-    // the node view's own cells, in model order without vertical-merge continuations
-    let flat = 0
-    let index = -1
-    model.rows.forEach((row, r) =>
-      row.forEach((cell, c) => {
-        if (cell.vMerge === 'continue') return
-        if (r === lock.ref.row && c === lock.ref.tc) index = flat
-        flat++
-      }),
-    )
-    const tds = Array.from(root.querySelectorAll('td')).filter((td) => td.closest('table') === root)
-    const td = tds[index]
+    const locked = model.rows[lock.ref.row]?.[lock.ref.tc]
+    const td = cellsOf(root, model).find(([, c]) => c === locked)?.[0]
     if (!td || td.hasAttribute('data-odt-protected-cell')) continue
     td.setAttribute('contenteditable', 'false')
     td.setAttribute('data-odt-protected-cell', '')

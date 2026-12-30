@@ -1329,6 +1329,8 @@ export function tableStructureSignature(table: PmNode): string {
         cell.attrs?.cellMar ?? null,
         cell.attrs?.noWrap ?? null,
         cell.attrs?.tcPrEdited ?? false,
+        // wordpad2 fork: an empty last cell that was deleted leaves only this mark
+        ...(cell.attrs?.gridGap ? ['gap'] : []),
       ]),
     ]),
   })
@@ -2400,14 +2402,12 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
         // (paragraphs added or removed) the table is regenerated instead
         const hostTexts =
           structurallyUnchanged && formattingUnchanged
-            ? hostCellParasPatchFromModel(model, original)
+            ? hostParasPatchedXml(original.originalXml ?? '', model, original.table)
             : null
         let patchedXml: string | null = null
-        if ((tableTexts || hostTexts) && original.originalXml) {
-          const nestedPatched = tableTexts
-            ? patchTableCellTexts(original.originalXml, tableTexts)
-            : original.originalXml
-          patchedXml = hostTexts ? patchHostCellParas(nestedPatched, hostTexts) : nestedPatched
+        if ((tableTexts || hostTexts?.xml) && original.originalXml) {
+          const xml = hostTexts ? hostTexts.xml : original.originalXml
+          patchedXml = xml && tableTexts ? patchTableCellTexts(xml, tableTexts) : xml
         }
         const hostEdited = hostTexts !== null && patchedXml === null
         if (patchedXml !== null) {
@@ -3136,12 +3136,11 @@ function tableTextsPatch(node: PmNode, original: Block): (string[] | null)[][] |
  */
 function hostCellParasPatchFromModel(
   current: TableModel,
-  original: Block,
+  original: TableModel,
 ): (CellParaPatch[] | null)[][] | null {
-  if (original.type !== 'table' || !original.table) return null
   let changed = false
   const grid = current.rows.map((row, r) => {
-    const origRow = patchableCells(original.table!.rows[r])
+    const origRow = patchableCells(original.rows[r])
     return patchableCells(row).map((cell, c): CellParaPatch[] | null => {
       const originalCell = origRow[c]
       if (!originalCell || cell.vMerge === 'continue') return null
@@ -3167,6 +3166,44 @@ function hostCellParasPatchFromModel(
     })
   })
   return changed ? grid : null
+}
+
+/**
+ * The table with the own paragraphs of every cell that holds a table written in
+ * place, at any depth; null when none was edited, `xml: null` when one could not be.
+ */
+export function hostParasPatchedXml(
+  tableXml: string,
+  current: TableModel,
+  original: TableModel | undefined,
+): { xml: string | null } | null {
+  if (!original || current.rows.length !== original.rows.length) return null
+  const own = hostCellParasPatchFromModel(current, original)
+  let xml = own ? patchHostCellParas(tableXml, own) : tableXml
+  if (xml === null) return { xml }
+  let changed = own !== null
+  // from the end, so the places of the cells before stay right
+  const rows = sameNameSegments(xml, 'w:tr', 0, xml.length)
+  for (let r = rows.length - 1; r >= 0; r--) {
+    const cells = patchableCells(current.rows[r])
+    const origCells = patchableCells(original.rows[r])
+    const tcs = sameNameSegments(xml, 'w:tc', rows[r]!.start, rows[r]!.end)
+    for (let c = tcs.length - 1; c >= 0; c--) {
+      const nested = cells[c]?.nestedTables
+      const origNested = origCells[c]?.nestedTables
+      if (!nested || !origNested) continue
+      const tables = sameNameSegments(xml, 'w:tbl', tcs[c]!.start, tcs[c]!.end)
+      for (let i = Math.min(tables.length, nested.length) - 1; i >= 0; i--) {
+        const { start, end } = tables[i]!
+        const inner = hostParasPatchedXml(xml.slice(start, end), nested[i]!, origNested[i])
+        if (!inner) continue
+        if (inner.xml === null) return inner
+        changed = true
+        xml = xml.slice(0, start) + inner.xml + xml.slice(end)
+      }
+    }
+  }
+  return changed ? { xml } : null
 }
 
 /** same-name element ranges in document order, skipping ones nested in a match */
@@ -3294,7 +3331,7 @@ function tableTextsPatchFromModel(
           const origNt = originalCell.nestedTables![i]
           if (!origNt) return null
           const grid = nestedTextsDiff(nt, origNt)
-          return grid
+          return grid as never
         })
         if (nested.some((g) => g !== null)) {
           changed = true
@@ -3355,14 +3392,24 @@ function parsedCellParaTexts(cell: TableCell): string[] {
 export function nestedTextsDiff(
   current: TableModel,
   original: TableModel,
-): (CellParaPatch[] | null)[][] | null {
+): (CellTextsPatch | null)[][] | null {
   if (current.rows.length !== original.rows.length) return null
   let changed = false
   const grid = current.rows.map((row, r) => {
     const origRow = patchableCells(original.rows[r])
-    return patchableCells(row).map((cell, c): CellParaPatch[] | null => {
+    return patchableCells(row).map((cell, c): CellTextsPatch | null => {
       const originalCell = origRow[c]
       if (!originalCell || cell.vMerge === 'continue') return null
+      if (cell.nestedTables?.length && originalCell.nestedTables?.length) {
+        const nested = cell.nestedTables.map((nt, i) => {
+          const origNt = originalCell.nestedTables![i]
+          return origNt ? nestedTextsDiff(nt, origNt) : null
+        })
+        if (nested.every((g) => g === null)) return null
+        changed = true
+        // the engine's patch goes on into the tables of these cells, only its type does not say so
+        return { nested } as unknown as CellTextsPatch
+      }
       const text = cell.paras.join('\n')
       const richTexts = parsedCellParaTexts(originalCell)
       if (text === originalCell.paras.join('\n') || text === richTexts.join('\n')) return null

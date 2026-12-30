@@ -389,6 +389,15 @@ describe('deleteCells', () => {
     expect(xml.match(/<w:tr>/)?.length).toBe(1)
   })
 
+  it('saves the deletion of an empty last cell (wordpad2 fork)', async () => {
+    const { editor, parsed } = await open(tableXml(2, 3).replace('<w:t>C1</w:t>', '<w:t></w:t>'))
+    caretIn(editor, 0, 2)
+    expect(run(editor, deleteCells('shiftLeft'))).toBe(true)
+    const xml = savedTableXml(editor, parsed)
+    expect(xml).toContain('<w:gridAfter w:val="1"/>')
+    expect(/<w:tr>[\s\S]*?<\/w:tr>/.exec(xml)![0].match(/<w:tc>/g)).toHaveLength(2)
+  })
+
   it('shift left on a whole row drops the row; on the whole table the table becomes a paragraph', async () => {
     const { editor, parsed } = await open(tableXml(3, 2))
     selectCells(editor, [1, 0], [1, 1])

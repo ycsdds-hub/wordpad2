@@ -143,3 +143,87 @@ test('a shape goes with its cell through cut and paste', async () => {
     await closeAndSaveVideo(launched, 'wordpad2-cut-shape')
   }
 })
+
+test('a cell takes its shape and inner table to another tab, and the innermost cell can be typed in', async () => {
+  test.skip(!!REAL)
+  test.setTimeout(120_000)
+  const dir = await mkdtemp(join(tmpdir(), 'wordpad2-tabs-'))
+  const p = (text: string, more = '') => `<w:p><w:r><w:t>${text}</w:t></w:r>${more}</w:p>`
+  const table = (...cells: string[]) =>
+    TABLE.replace(/<w:tr>.*<\/w:tr>/s, `<w:tr>${cells.map(cell).join('')}</w:tr>`)
+  const inner = table(p('안쪽') + table(p('맨 안쪽'), p('옆')) + p(''), p('안옆'))
+  const from = join(dir, 'from.docx')
+  const to = join(dir, 'to.docx')
+  await writeFile(
+    from,
+    await buildDocx({
+      bodyXml:
+        table(p('첫 칸', `<w:r>${SHAPE}</w:r>`) + inner + p(''), p('끝 칸')) + p('원본 아래'),
+    }),
+  )
+  await writeFile(to, await buildDocx({ bodyXml: p('받는 문서') }))
+  const xmlOf = async (file: string) =>
+    (await JSZip.loadAsync(await readFile(file))).file('word/document.xml')!.async('string')
+  const launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    videoDir: 'wordpad2-tabs',
+    openFile: to,
+    openFiles: [from],
+  })
+  try {
+    const tab = async (text: string) => {
+      let found: Awaited<ReturnType<typeof waitForPageWithUrl>> | undefined
+      await expect
+        .poll(
+          async () => {
+            for (const page of launched.app.windows())
+              if (
+                page.url().includes('://docs/') &&
+                (await page.locator('.ProseMirror').getByText(text, { exact: true }).count())
+              )
+                found = page
+            return !!found
+          },
+          { timeout: 40_000 },
+        )
+        .toBe(true)
+      return found!
+    }
+    const source = await tab('원본 아래')
+    // the click lands in the innermost cell, three tables down
+    await source.getByText('맨 안쪽', { exact: true }).click()
+    await source.keyboard.press('End')
+    await source.keyboard.type('XY')
+    await source.keyboard.press('Control+s')
+    await expect.poll(() => xmlOf(from), { timeout: 15_000 }).toContain('맨 안쪽XY')
+    expect(await xmlOf(from)).toContain('<w:t>첫 칸</w:t>')
+
+    const [first, last] = [
+      (await source.getByText('첫 칸', { exact: true }).boundingBox())!,
+      (await source.getByText('끝 칸', { exact: true }).boundingBox())!,
+    ]
+    await source.mouse.move(first.x + 5, first.y + first.height / 2)
+    await source.mouse.down()
+    await source.mouse.move(last.x + 5, last.y + last.height / 2, { steps: 5 })
+    await source.mouse.up()
+    await expect(source.locator('.selectedCell')).toHaveCount(2)
+    await source.keyboard.press('Control+c')
+
+    const target = await tab('받는 문서')
+    await target.getByText('받는 문서', { exact: true }).click()
+    await target.waitForTimeout(300)
+    await target.keyboard.press('Control+v')
+    await expect(target.locator('.ProseMirror .doc-cell-boxes')).toHaveCount(1)
+    await expect(target.getByText('맨 안쪽XY', { exact: true })).toHaveCount(1)
+    await target.screenshot({ path: screenshotPath('wordpad2-tabs') })
+    await target.keyboard.press('Control+s')
+    await expect.poll(() => xmlOf(to), { timeout: 15_000 }).toContain('<w:tbl>')
+    const saved = await xmlOf(to)
+    expect(saved.split('<w:tbl>')).toHaveLength(4)
+    expect(saved.split(TEXT)).toHaveLength(2)
+    expect(saved).toContain('<v:roundrect')
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-tabs')
+  }
+})

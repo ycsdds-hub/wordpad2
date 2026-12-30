@@ -11096,12 +11096,14 @@ body.docs-crop-active
 
 /* ---- editable table cells ---- */
 
+.doc-nested-table td div[contenteditable='true'],
 .doc-table td[contenteditable='true'] {
   cursor: text;
   user-select: text;
   -webkit-user-select: text;
 }
 
+.doc-nested-table td div[contenteditable='true']:focus,
 .doc-table td[contenteditable='true']:focus {
   outline: 2px solid var(--word-blue);
   outline-offset: -2px;

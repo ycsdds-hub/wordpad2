@@ -1,5 +1,6 @@
 import { ScriptFonts } from './script-fonts'
 import { copiedOrigin, isCopiedOrigin } from './cell-shapes'
+import { readNestedEdits, setNestedEditable } from './nested-table-edit'
 import { CellShapeClipboard } from './cell-shapes-clipboard'
 import { CrossCellDrag } from './cross-cell-drag'
 import { pictureFilterCss } from './picture-effects'
@@ -100,7 +101,6 @@ import {
   type StyleDisplay,
   type StyleInfo,
   type TabStop,
-  type TableCell,
   type TableModel,
   type TextboxDisplay,
   type TextboxListMarker,
@@ -4008,6 +4008,18 @@ export const DocTableHeader = Node.create({
   },
 })
 
+/** wordpad2 fork: a pasted cell that gets its shapes and tables back must not get their text too */
+const redrawnByPaste = (tag: string) => [
+  {
+    tag,
+    ignore: true,
+    getAttrs: (el: HTMLElement) => {
+      const key = el.closest('[data-orig-cell]')?.getAttribute('data-orig-cell')
+      return key && copiedOrigin(key) === key ? null : false
+    },
+  },
+]
+
 /** Anchored shapes/textboxes inside a table cell (display-only): Word renders them
  *  in the cell and grows the row to hold them, so the wrapper takes the boxes'
  *  bottom extent as in-flow height (pagination then pushes the row like Word) */
@@ -4019,17 +4031,7 @@ export const DocCellBoxes = Node.create({
     return { boxes: { default: null as TextboxDisplay[] | null } }
   },
   parseHTML() {
-    // wordpad2 fork: a pasted cell that gets its shapes back must not get their text as well
-    return [
-      {
-        tag: 'div.doc-cell-boxes',
-        ignore: true,
-        getAttrs: (el) => {
-          const key = (el as HTMLElement).closest('td, th')?.getAttribute('data-orig-cell')
-          return key && copiedOrigin(key) === key ? null : false
-        },
-      },
-    ]
+    return redrawnByPaste('div.doc-cell-boxes')
   },
   renderHTML({ node }) {
     return cellBoxesSpec((node.attrs.boxes as TextboxDisplay[] | null) ?? [])
@@ -4046,7 +4048,7 @@ export const DocNestedTable = Node.create({
     return { model: { default: null as TableModel | null } }
   },
   parseHTML() {
-    return []
+    return redrawnByPaste('div.doc-nested-table')
   },
   renderHTML({ node }) {
     const model = node.attrs.model as TableModel | null
@@ -4058,7 +4060,7 @@ export const DocNestedTable = Node.create({
     ]
   },
   // in-place cell editing: contenteditable island; on blur the text is committed back to the model attribute
-  // (saving goes through the outer table's nested-text surgical patch; cells that themselves contain nested tables stay non-editable)
+  // (saving goes through the outer table's nested-text surgical patch; the text beside a deeper table is edited paragraph by paragraph)
   addNodeView() {
     return ({ node, editor, getPos }) => {
       let currentNode = node
@@ -4069,34 +4071,17 @@ export const DocNestedTable = Node.create({
       // faithful encoding of the model (trailing empty paragraphs, tabs, breaks)
       const dirty = new Set<HTMLElement>()
       dom.addEventListener('input', (e) => {
-        const td = (e.target as HTMLElement | null)?.closest?.('td')
-        if (td) dirty.add(td)
+        const cell = (e.target as HTMLElement | null)?.closest?.<HTMLElement>(
+          '[contenteditable="true"]',
+        )
+        if (cell && dom.contains(cell)) dirty.add(cell)
       })
 
-      /** this table's own td elements (excluding deeper nested-table td), ordered like the model's non-vMerge-continue cells */
-      const ownTds = (): HTMLElement[] => {
-        const root = dom.querySelector('table')
-        if (!root) return []
-        return Array.from(dom.querySelectorAll('td')).filter((td) => td.closest('table') === root)
-      }
-
-      const flatCells = (): TableCell[] => {
-        const model = currentNode.attrs.model as TableModel | null
-        const flat: TableCell[] = []
-        model?.rows.forEach((row) =>
-          row.forEach((cell) => {
-            if (cell.vMerge !== 'continue') flat.push(cell)
-          }),
-        )
-        return flat
-      }
-
+      // wordpad2 fork: tables inside these cells are edited too, at any depth
       const applyEditable = () => {
-        const cells = flatCells()
-        ownTds().forEach((td, i) => {
-          const editable = editor.isEditable && cells[i] && !cells[i].nestedTables?.length
-          td.setAttribute('contenteditable', editable ? 'true' : 'false')
-        })
+        const model = currentNode.attrs.model as TableModel | null
+        const table = dom.querySelector('table')
+        if (model && table) setNestedEditable(table, model, editor.isEditable)
       }
 
       const render = () => {
@@ -4113,30 +4098,13 @@ export const DocNestedTable = Node.create({
 
       const commit = () => {
         const model = currentNode.attrs.model as TableModel | null
-        if (!model) return
-        const tds = ownTds()
-        let k = 0
-        let changed = false
-        const rows = model.rows.map((row) =>
-          row.map((cell) => {
-            if (cell.vMerge === 'continue') return cell
-            const td = tds[k++]
-            if (!td || cell.nestedTables?.length || !dirty.has(td)) return cell
-            const paras = tdParas(td)
-            if (paras.join('\n') === cell.paras.join('\n')) return cell
-            changed = true
-            const next = { ...cell, paras }
-            delete next.richParas
-            return next
-          }),
-        )
+        const table = dom.querySelector('table')
+        if (!model || !table) return
+        const next = readNestedEdits(table, model, dirty, tdParas)
         dirty.clear()
-        if (!changed) return
         const pos = getPos()
-        if (typeof pos !== 'number') return
-        editor.view.dispatch(
-          editor.view.state.tr.setNodeMarkup(pos, undefined, { model: { ...model, rows } }),
-        )
+        if (next === model || typeof pos !== 'number') return
+        editor.view.dispatch(editor.view.state.tr.setNodeMarkup(pos, undefined, { model: next }))
       }
 
       const onFocusOut = (e: Event) => {
@@ -4164,7 +4132,8 @@ export const DocNestedTable = Node.create({
         ignoreMutation: () => true,
         stopEvent: (event: Event) => {
           const target = event.target as HTMLElement | null
-          return !!target?.closest?.('td[contenteditable="true"]')
+          const cell = target?.closest?.('[contenteditable="true"]')
+          return !!cell && dom.contains(cell)
         },
         destroy: () => {
           window.removeEventListener('ai-docs-commit-tables', commit)
