@@ -3065,6 +3065,8 @@ export const ListNumberingExtension = Extension.create<object, ListNumberingStor
 })
 
 const tableCellAttrs = {
+  /** wordpad2 fork: the cell of the original file this one came from (cell-shapes.ts) */
+  origCell: { default: null as string | null },
   vAlign: { default: null as string | null },
   borders: { default: null as Record<string, unknown> | null },
   rawTcPr: { default: null as string | null },

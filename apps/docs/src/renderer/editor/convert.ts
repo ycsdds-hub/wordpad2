@@ -59,6 +59,7 @@ import {
   wordKerns,
 } from '../line-metrics'
 import { firstStrongDir } from './direction'
+import { cellOrigin, cellOrigins, keepCellShapes, sameTableFormatting } from './cell-shapes'
 import { splitCellBoxGroup } from './protected-render'
 import { inlineMathML } from './equation'
 import { isStraightLineKind } from './shape-svg'
@@ -1182,6 +1183,8 @@ export function tableModelToPmNode(
               borders: cell.borders ?? null,
               collapsedBw: collapsedCellBw(row, cellIndex),
               rawTcPr: cell.rawTcPr ?? null,
+              // wordpad2 fork: lets the save put back shapes the model cannot hold
+              origCell: cellOrigin(docxIndex, row, rowIndex, cell),
               cellRevision: cell.cellRevision ?? null,
             },
             content: cellContentNodes(cell),
@@ -1603,6 +1606,8 @@ export function pmTableToModel(table: PmNode): TableModel {
           vMerge: rowspan > 1 ? 'restart' : undefined,
         },
       })
+      if (cellNode.attrs?.origCell)
+        cellOrigins.set(entries.at(-1)!.cell, String(cellNode.attrs.origCell))
       if (rowspan > 1)
         added.set(cursor, {
           remaining: rowspan - 1,
@@ -2338,6 +2343,11 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
     emits.push({ at, idx, open, close })
   }
 
+  // wordpad2 fork: shapes in cells are put back into every rewritten table
+  const shapeCellsUsed = new Set<string>()
+  const keepShapes = (xml: string, model: TableModel) =>
+    keepCellShapes(xml, model, originalByIndex, shapeCellsUsed)
+
   for (const node of doc.content ?? []) {
     const revision = node.attrs?.blockRevision as {
       kind: 'ins' | 'del'
@@ -2361,8 +2371,7 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
         mapAnchor(idx!)
         const structurallyUnchanged =
           node.attrs?.originalStructure === tableStructureSignature(node)
-        const formattingUnchanged =
-          node.attrs?.originalFormatting === tableFormattingSignature(node)
+        const formattingUnchanged = sameTableFormatting(node, tableFormattingSignature(node))
         if (
           original.blockRevision &&
           !revision &&
@@ -2396,19 +2405,25 @@ export function pmDocToSavePlan(inputDoc: PmNode, originalBlocks: Block[]): Save
         const hostEdited = hostTexts !== null && patchedXml === null
         if (patchedXml !== null) {
           changedCount++
-          pushBlock({ kind: 'xml', xml: patchedXml })
+          pushBlock({ kind: 'xml', xml: keepShapes(patchedXml, model) })
         } else if (structurallyUnchanged && formattingUnchanged && !hostEdited) {
           pushBlock({ kind: 'original', docxIndex: idx! })
         } else {
           changedCount++
           pushBlock({
             kind: 'xml',
-            xml: generateTableModelXml(model, original.originalXml ?? undefined, tableBookmarkCtx),
+            xml: keepShapes(
+              generateTableModelXml(model, original.originalXml ?? undefined, tableBookmarkCtx),
+              model,
+            ),
           })
         }
       } else {
         changedCount++
-        pushBlock({ kind: 'xml', xml: generateTableModelXml(model, undefined, tableBookmarkCtx) })
+        pushBlock({
+          kind: 'xml',
+          xml: keepShapes(generateTableModelXml(model, undefined, tableBookmarkCtx), model),
+        })
       }
       continue
     }
@@ -3084,7 +3099,7 @@ function imagePatchOf(node: PmNode, original: Block): ImageBlockPatch | null {
 
 /** gridGap placeholders have no w:tc in the original XML: drop them so the
  *  patch grid's indexes line up with document-order w:tc segments */
-function patchableCells(row: TableCell[] | undefined): TableCell[] {
+export function patchableCells(row: TableCell[] | undefined): TableCell[] {
   return (row ?? []).filter((cell) => !cell.gridGap)
 }
 
@@ -3148,7 +3163,7 @@ function hostCellParasPatchFromModel(
 }
 
 /** same-name element ranges in document order, skipping ones nested in a match */
-function sameNameSegments(
+export function sameNameSegments(
   xml: string,
   tag: string,
   from: number,
@@ -3330,7 +3345,7 @@ function parsedCellParaTexts(cell: TableCell): string[] {
 }
 
 /** per-cell text diff of one nested table; null = untouched cell, null entry = untouched paragraph */
-function nestedTextsDiff(
+export function nestedTextsDiff(
   current: TableModel,
   original: TableModel,
 ): (CellParaPatch[] | null)[][] | null {
