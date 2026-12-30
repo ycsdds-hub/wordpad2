@@ -94,6 +94,8 @@ export class ElectronBrowserDriver implements BrowserDriver {
       height: viewport.height,
       webPreferences: {
         session: ses,
+        // wordpad2 fork: a plain hidden window may never draw, and a screenshot of it then waits forever
+        offscreen: true,
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,

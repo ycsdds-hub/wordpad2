@@ -47,9 +47,10 @@ export const LAUNCHABLE_DOUBLE_EXTS = [
 /**
  * Formats the suite imports without registering an OS association: FreeMind,
  * Freeplane, and ThinkWise mind maps, and legacy Word or PowerPoint.
+ * wordpad2 fork: Outlook mails (.msg) too.
  * They reach the app the same ways as a draw.io picture.
  */
-export const LAUNCHABLE_UNCLAIMED_EXTS = ['mm', 'twd', 'doc', 'dot', 'ppt'] as const
+export const LAUNCHABLE_UNCLAIMED_EXTS = ['mm', 'twd', 'doc', 'dot', 'ppt', 'msg'] as const
 
 const SUPPORTED_LAUNCH_RE = new RegExp(
   `\\.(${[

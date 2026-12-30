@@ -41,9 +41,9 @@ export function seenFilePaths(raw: unknown): string[] {
 /** Extensions routed by apps/shell routeDocumentPath — keep in sync there and
  *  with OPEN_DIALOG_EXTENSIONS / OPEN_LOCAL_EXTENSIONS on the home screen. A
  *  draw.io picture is known by its double extension (`.drawio.svg`,
- *  `.drawio.png`); a plain picture is not a document. */
+ *  `.drawio.png`); a plain picture is not a document. `.msg`: wordpad2 fork. */
 export const OPENABLE_DOC_RE =
-  /\.(docx|doc|dot|odt|xlsx|xlsm|xls|csv|tsv|ods|pptx|ppt|pdf|md|markdown|html|htm|xmind|mm|hwp|hwpx|epub|drawio|dio|vsdx|drawio\.svg|drawio\.png|whiteboard|excalidraw|excalidraw\.svg|excalidraw\.png)$/i
+  /\.(docx|doc|dot|odt|msg|xlsx|xlsm|xls|csv|tsv|ods|pptx|ppt|pdf|md|markdown|html|htm|xmind|mm|hwp|hwpx|epub|drawio|dio|vsdx|drawio\.svg|drawio\.png|whiteboard|excalidraw|excalidraw\.svg|excalidraw\.png)$/i
 
 /** Recognized-but-unsupported formats: kept in the sent payload so the shell
  *  can show its "not supported" dialog instead of dropping them silently.

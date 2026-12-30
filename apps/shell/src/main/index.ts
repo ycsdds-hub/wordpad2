@@ -588,6 +588,7 @@ import {
 } from './app-routing'
 import { isSameFile, pdfSaveAsTarget, isValidRawRenameName } from './rename-validation'
 import { convertLegacyFile, legacyEditorFor } from './legacy-open'
+import { MAIL_PICTURES_TEXT } from './msg-pictures-text'
 import {
   FolderWatcher,
   createFolder,
@@ -5597,7 +5598,7 @@ function ensureFileIndexer(): FileIndexer | null {
 }
 
 const SEARCH_EXT_FAMILY: Record<string, readonly string[]> = {
-  docx: ['docx', 'doc', 'dot', 'odt'],
+  docx: ['docx', 'doc', 'dot', 'odt', 'msg'], // msg: wordpad2 fork
   xlsx: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods'],
   pptx: ['pptx', 'ppt'],
   md: ['md', 'markdown', 'txt', 'json'],
@@ -6577,6 +6578,7 @@ const OPEN_DIALOG_EXTENSIONS = [
   'doc',
   'dot',
   'odt',
+  'msg', // wordpad2 fork
   'xlsx',
   'xlsm',
   'xls',
@@ -6928,6 +6930,24 @@ function routeDocumentPath(filePath: string): boolean {
 /** the tab each opened legacy file's copy went to: opening the file again comes back to it */
 const legacyCopyTabs = new Map<string, string>()
 
+/** wordpad2 fork: an Outlook mail's internet pictures are fetched only on a yes. */
+async function askMailPictures(count: number): Promise<boolean> {
+  const text = MAIL_PICTURES_TEXT[currentLang()]
+  const options = {
+    type: 'question' as const,
+    message: text.message,
+    detail: text.detail.replace('{n}', String(count)),
+    buttons: [text.fetch, text.skip],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  }
+  const { response } = shellWindow
+    ? await dialog.showMessageBox(shellWindow, options)
+    : await dialog.showMessageBox(options)
+  return response === 0
+}
+
 /**
  * A legacy .doc/.dot/.ppt: converted here, then opened like a skill template's
  * copy, as a new untitled document whose first save suggests the converted
@@ -6941,7 +6961,7 @@ async function openLegacyCopyTab(filePath: string): Promise<void> {
     tabManager.activateTab(known)
     return
   }
-  const result = await convertLegacyFile(filePath)
+  const result = await convertLegacyFile(filePath, undefined, askMailPictures)
   if (!result) return
   if (!result.ok) {
     console.warn('[shell] legacy import failed:', result.error)
@@ -7859,7 +7879,7 @@ function registerHomeIpc(): void {
       title: tm('dlgOpenTitle'),
       filters: [
         { name: tm('filterSupported'), extensions: OPEN_DIALOG_EXTENSIONS },
-        { name: tm('filterWord'), extensions: ['docx', 'doc', 'dot'] },
+        { name: tm('filterWord'), extensions: ['docx', 'doc', 'dot', 'msg'] },
         { name: tm('filterOdt'), extensions: ['odt'] },
         { name: tm('filterExcel'), extensions: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods'] },
         { name: tm('filterPpt'), extensions: ['pptx', 'ppt'] },

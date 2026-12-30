@@ -1,5 +1,6 @@
 import { open } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
+import type { AskRemotePictures } from './msg-to-docx'
 
 /**
  * Legacy Office binaries that open as a converted copy: Word 97-2003 (.doc,
@@ -11,10 +12,13 @@ import { basename, dirname, extname, join } from 'node:path'
 export const LEGACY_DOC_RE = /\.(doc|dot)$/i
 export const LEGACY_PPT_RE = /\.ppt$/i
 
+/** wordpad2 fork: an Outlook mail opens the same way */
+export const MAIL_RE = /\.msg$/i
+
 export type LegacyEditor = 'docs' | 'slides'
 
 export function legacyEditorFor(path: string): LegacyEditor | null {
-  if (LEGACY_DOC_RE.test(path)) return 'docs'
+  if (LEGACY_DOC_RE.test(path) || MAIL_RE.test(path)) return 'docs'
   if (LEGACY_PPT_RE.test(path)) return 'slides'
   return null
 }
@@ -62,6 +66,8 @@ async function readLegacySource(path: string): Promise<Uint8Array> {
 export async function convertLegacyFile(
   filePath: string,
   read: (path: string) => Promise<Uint8Array> = readLegacySource,
+  // wordpad2 fork: a mail's internet pictures stay out unless someone can be asked
+  askRemotePictures: AskRemotePictures = async () => false,
 ): Promise<LegacyConvertResult | null> {
   const editor = legacyEditorFor(filePath)
   if (!editor) return null
@@ -71,7 +77,10 @@ export async function convertLegacyFile(
   try {
     const source = new Uint8Array(await read(filePath))
     let bytes: Uint8Array
-    if (editor === 'docs') {
+    if (MAIL_RE.test(filePath)) {
+      const { convertMsgToDocx } = await import('./msg-to-docx')
+      bytes = await convertMsgToDocx(source, askRemotePictures)
+    } else if (editor === 'docs') {
       const { convertLegacyDocToDocx, isLegacyDocError } =
         await import('../../../../packages/doc2docx/src')
       isEncrypted = (error) => isLegacyDocError(error) && error.code === 'encrypted'

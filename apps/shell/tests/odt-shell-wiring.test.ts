@@ -43,8 +43,10 @@ function localeBlock(locale: string): string {
 describe('ODT in the shell lists', () => {
   it('counts .odt as a Word document in every docx family list', () => {
     expect(EXT_FAMILY.docx).toContain('odt')
-    expect(literal(main, 'SEARCH_EXT_FAMILY')).toMatch(/docx: \['docx', 'doc', 'dot', 'odt'\]/)
-    expect(literal(home, 'FILTER_FAMILY')).toMatch(/docx: \['docx', 'doc', 'dot', 'odt'\]/)
+    expect(literal(main, 'SEARCH_EXT_FAMILY')).toMatch(
+      /docx: \['docx', 'doc', 'dot', 'odt', 'msg'\]/,
+    )
+    expect(literal(home, 'FILTER_FAMILY')).toMatch(/docx: \['docx', 'doc', 'dot', 'odt', 'msg'\]/)
   })
 
   it('shows .odt in the folder tree, the open dialog and the open card', () => {

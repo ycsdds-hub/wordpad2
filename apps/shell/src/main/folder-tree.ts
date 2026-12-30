@@ -37,6 +37,7 @@ export const TREE_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
   'docx',
   'doc',
   'odt',
+  'msg', // wordpad2 fork
   'xlsx',
   'xlsm',
   'xls',
