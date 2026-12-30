@@ -368,13 +368,31 @@ export class WhiteboardSession implements WhiteboardAiHost {
     return created
   }
 
+  /**
+   * wordpad2 fork: the file without the pictures no page shows any more. They stay in
+   * the open board, so undo still brings a deleted picture back after a save.
+   */
+  private savedBytes(): Uint8Array {
+    const { resources, ...rest } = this.doc
+    const shown = JSON.stringify(rest)
+    const kept = Object.entries(resources).filter(([id]) => shown.includes(JSON.stringify(id)))
+    if (!this.archive.isChanged() || kept.length === Object.keys(resources).length)
+      return this.archive.save()
+    this.archive.setDocument({ ...this.doc, resources: Object.fromEntries(kept) })
+    try {
+      return this.archive.save()
+    } finally {
+      this.archive.setDocument(this.doc)
+    }
+  }
+
   /** Serializes `.whiteboard` bytes (byte-identical if unchanged since open or last save). */
   async serializeForSave(options: { updateThumbnail?: boolean } = {}): Promise<{
     bytes: Uint8Array
     unchanged: boolean
   }> {
     if (!this.isDirty() && this.filePath !== null) {
-      return { bytes: this.archive.save(), unchanged: true }
+      return { bytes: this.savedBytes(), unchanged: true }
     }
     if (options.updateThumbnail && this.doc.pages[0]) {
       const rendered = renderPageToSvg(
@@ -393,7 +411,7 @@ export class WhiteboardSession implements WhiteboardAiHost {
         }
       }
     }
-    return { bytes: this.archive.save(), unchanged: false }
+    return { bytes: this.savedBytes(), unchanged: false }
   }
 
   // ---- WhiteboardAiHost implementation ----

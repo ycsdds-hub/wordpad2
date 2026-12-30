@@ -60,3 +60,25 @@ it('takes no other picture for a sheet', () => {
   expect(readBoardSheet(session, images(session)[0])).toBeNull()
   expect(readBoardSheet(session, undefined)).toBeNull()
 })
+
+it('leaves pictures no page shows out of the file, and undo still has them', async () => {
+  const session = WhiteboardSession.createBlank('trash')
+  session.putSheetPicture(null, { png: picture(40, 20, 1), width: 40, height: 20 }, 'a')
+  session.putSheetPicture(null, { png: picture(60, 30, 2), width: 60, height: 30 }, 'b')
+  const both = (await session.serializeForSave()).bytes
+  const reopened = WhiteboardSession.fromBytes(both)
+  const [first, second] = images(reopened)
+  reopened.setSelection([first!.id])
+  reopened.deleteSelected()
+  expect(images(reopened)).toEqual([second])
+
+  const { bytes } = await reopened.serializeForSave()
+  const saved = WhiteboardSession.fromBytes(bytes)
+  expect(Object.keys(saved.getDocument().resources)).toHaveLength(1)
+  expect(readBoardSheet(saved, images(saved)[0]!)).toEqual(picture(60, 30, 2))
+
+  reopened.undo()
+  const undone = WhiteboardSession.fromBytes((await reopened.serializeForSave()).bytes)
+  expect(images(undone)).toHaveLength(2)
+  expect(readBoardSheet(undone, images(undone)[0]!)).toEqual(picture(40, 20, 1))
+})
