@@ -71,6 +71,7 @@ import {
 } from './odt-gate'
 import { labelPlaceholdersInDocx } from './odt-label-docx'
 import { confirmFormatChange } from './components/format-change-bus'
+import { forgetCopiedShapes } from './editor/cell-shapes'
 import { PHASED_APPEND } from './editor/streaming-tail-guard'
 import { docTextLength, docWeight, openTierFor } from './large-document'
 import { documentToMarkdown } from './export-markdown'
@@ -1086,6 +1087,7 @@ let docGeneration = 0
 export function noteDocumentSwapped(): void {
   pathlessDocSavedPath = null
   docGeneration++
+  forgetCopiedShapes() // wordpad2 fork
 }
 
 export function currentDocGeneration(): number {

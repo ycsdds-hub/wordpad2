@@ -104,7 +104,8 @@ export function pastePayload(
     // Only the document editor installs the transformPasted / handlePaste
     // lanes that consume the mode handshake; text-box and header/footer
     // sub-editors must not arm it (the mode would leak into the next paste)
-    const consumes = Boolean(editor.view.someProp('transformPasted'))
+    // wordpad2 fork: the view's own prop; every editor has a transformPasted plugin (cell shapes)
+    const consumes = Boolean(editor.view.props.transformPasted)
     if (consumes) {
       if (mode) forceNextPasteMode(mode)
       if (beginForeignPaste(html)) {

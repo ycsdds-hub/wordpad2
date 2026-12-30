@@ -59,7 +59,13 @@ import {
   wordKerns,
 } from '../line-metrics'
 import { firstStrongDir } from './direction'
-import { cellOrigin, cellOrigins, keepCellShapes, sameTableFormatting } from './cell-shapes'
+import {
+  cellOrigin,
+  cellOrigins,
+  keepCellShapes,
+  sameTableFormatting,
+  setShapeSource,
+} from './cell-shapes'
 import { splitCellBoxGroup } from './protected-render'
 import { inlineMathML } from './equation'
 import { isStraightLineKind } from './shape-svg'
@@ -132,6 +138,7 @@ export function blocksToPmDoc(
   sections?: SectionInfo[],
   options: PmDocOptions = {},
 ): PmNode {
+  setShapeSource(blocks) // wordpad2 fork: what a copied cell takes its shapes from
   const content: PmNode[] = []
   for (const block of blocks) {
     if (block.hidden) continue

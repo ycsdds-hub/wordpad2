@@ -1,0 +1,187 @@
+/** wordpad2 fork: a shape goes with its table cell through cut, copy and paste */
+import { Editor } from '@tiptap/core'
+import { TextSelection } from '@tiptap/pm/state'
+import { CellSelection } from '@tiptap/pm/tables'
+import { parseDocx, saveDocx } from '@genoffice/docx-engine'
+import JSZip from 'jszip'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
+import { forgetCopiedShapes } from '../src/renderer/editor/cell-shapes'
+import { blocksToPmDoc, pmDocToSavePlan, type PmNode } from '../src/renderer/editor/convert'
+import { editorExtensions } from '../src/renderer/editor/extensions'
+import { mergeCells } from '../src/renderer/editor/table-ops'
+
+const p = (text: string, more = '') =>
+  `<w:p>${text ? `<w:r><w:t>${text}</w:t></w:r>` : ''}${more}</w:p>`
+const cell = (inner: string) =>
+  `<w:tc><w:tcPr><w:tcW w:w="4000" w:type="dxa"/></w:tcPr>${inner}</w:tc>`
+const row = (...cells: string[]) => `<w:tr>${cells.map(cell).join('')}</w:tr>`
+const table = (...rows: string[]) =>
+  '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr>' +
+  `<w:tblGrid><w:gridCol w:w="4000"/><w:gridCol w:w="4000"/></w:tblGrid>${rows.join('')}</w:tbl>`
+const shape = (extra = '') =>
+  '<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" ' +
+  'behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>' +
+  '<wp:positionH relativeFrom="column"><wp:posOffset>0</wp:posOffset></wp:positionH>' +
+  '<wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV>' +
+  '<wp:extent cx="1000000" cy="400000"/><wp:wrapNone/><wp:docPr id="7" name="S"/>' +
+  '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+  '<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">' +
+  '<wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/>' +
+  `<wps:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${extra}</wps:spPr>` +
+  `<wps:txbx><w:txbxContent>${p('SHAPETEXT')}</w:txbxContent></wps:txbx><wps:bodyPr/>` +
+  '</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>'
+const BODY = table(row(p('A', shape()), p('B')), row(p('C'), p('D'))) + p('after')
+
+// jsdom has none, and ProseMirror's pasteHTML makes one
+vi.stubGlobal('ClipboardEvent', Event)
+
+const editors: Editor[] = []
+afterEach(() => {
+  editors.splice(0).forEach((editor) => editor.destroy())
+  forgetCopiedShapes()
+})
+
+async function open(bodyXml = BODY) {
+  let parsed = await parseDocx(await buildDocx({ bodyXml }))
+  const editor = new Editor({
+    element: document.createElement('div'),
+    extensions: editorExtensions,
+    content: blocksToPmDoc(parsed.blocks) as never,
+  })
+  editors.push(editor)
+  let ids: Array<string | null> = []
+  /** saves, then reloads from the saved bytes as the app does */
+  const save = async () => {
+    const plan = pmDocToSavePlan(editor.getJSON() as PmNode, parsed.blocks)
+    const bytes = await saveDocx(parsed, plan.saveBlocks)
+    parsed = await parseDocx(bytes)
+    editor.commands.setContent(blocksToPmDoc(parsed.blocks) as never)
+    const xml = await (await JSZip.loadAsync(bytes)).file('word/document.xml')!.async('string')
+    const dom = new DOMParser().parseFromString(xml, 'application/xml')
+    expect(dom.querySelector('parsererror')).toBe(null)
+    ids = [...dom.getElementsByTagName('wp:docPr')].map((el) => el.getAttribute('id'))
+    /** per cell, its own text and that of its shapes */
+    return [...dom.getElementsByTagName('w:tc')].map((tc) =>
+      [...tc.getElementsByTagName('w:t')].map((t) => t.textContent).join(''),
+    )
+  }
+  return { editor, save, ids: () => ids }
+}
+
+const posOf = (editor: Editor, text: string) => {
+  let found = -1
+  editor.state.doc.descendants((node, pos) => {
+    if (found < 0 && node.isText && node.text === text) found = pos
+  })
+  expect(found).toBeGreaterThan(0)
+  return found
+}
+function select(editor: Editor, from: string, to = from) {
+  const at = (text: string) => editor.state.doc.resolve(posOf(editor, text)).before(-1)
+  const selection = CellSelection.create(editor.state.doc, at(from), at(to))
+  editor.view.dispatch(editor.state.tr.setSelection(selection as never))
+}
+const caret = (editor: Editor, text: string) =>
+  editor.view.dispatch(
+    editor.state.tr.setSelection(TextSelection.create(editor.state.doc, posOf(editor, text))),
+  )
+/** what ProseMirror puts on the clipboard */
+const copy = (editor: Editor) =>
+  editor.view.serializeForClipboard(editor.state.selection.content()).dom.innerHTML
+function cut(editor: Editor) {
+  const html = copy(editor)
+  editor.view.dispatch(editor.state.tr.deleteSelection().setMeta('uiEvent', 'cut'))
+  return html
+}
+const boxes = (editor: Editor) => {
+  let n = 0
+  editor.state.doc.descendants((node) => void (node.type.name === 'docCellBoxes' && n++))
+  return n
+}
+
+describe('a shape whose cell is cut or copied', () => {
+  it('moves to the cell it is pasted into', async () => {
+    const { editor, save } = await open()
+    expect(boxes(editor)).toBe(1)
+    select(editor, 'A')
+    const html = cut(editor)
+    expect(boxes(editor)).toBe(0)
+    caret(editor, 'D')
+    editor.view.pasteHTML(html)
+    expect(boxes(editor)).toBe(1)
+    expect(await save()).toEqual(['', 'B', 'C', 'ASHAPETEXT'])
+  })
+
+  it('moves to a new table when pasted outside one', async () => {
+    const { editor, save } = await open()
+    select(editor, 'A', 'B')
+    const html = cut(editor)
+    caret(editor, 'after')
+    editor.view.pasteHTML(html)
+    expect((await save()).filter((text) => text?.includes('SHAPETEXT'))).toEqual(['ASHAPETEXT'])
+  })
+
+  it('is still pasted after the file was saved without it', async () => {
+    const { editor, save } = await open()
+    select(editor, 'A')
+    const html = cut(editor)
+    expect(await save()).toEqual(['', 'B', 'C', 'D'])
+    caret(editor, 'D')
+    editor.view.pasteHTML(html)
+    expect(await save()).toEqual(['', 'B', 'C', 'ASHAPETEXT'])
+  })
+
+  it('is doubled by a copy, each with an id of its own', async () => {
+    const { editor, save, ids } = await open()
+    select(editor, 'A')
+    const html = copy(editor)
+    for (const text of ['D', 'B']) {
+      caret(editor, text)
+      editor.view.pasteHTML(html)
+    }
+    expect(await save()).toEqual(['ASHAPETEXT', 'ASHAPETEXT', 'C', 'ASHAPETEXT'])
+    expect(new Set(ids()).size).toBe(3)
+  })
+
+  it('moves with a merged cell', async () => {
+    const { editor, save } = await open()
+    select(editor, 'B', 'A')
+    mergeCells(editor.state, editor.view.dispatch)
+    const html = cut(editor)
+    caret(editor, 'after')
+    editor.view.pasteHTML(html)
+    expect((await save()).filter((text) => text.includes('SHAPETEXT'))).toEqual(['ASHAPETEXTB'])
+  })
+
+  it('comes back with undo', async () => {
+    const { editor, save } = await open()
+    select(editor, 'A')
+    cut(editor)
+    editor.commands.undo()
+    expect(await save()).toEqual(['ASHAPETEXT', 'B', 'C', 'D'])
+  })
+
+  it('goes into another document as its text', async () => {
+    const first = await open()
+    select(first.editor, 'A')
+    const html = copy(first.editor)
+    forgetCopiedShapes()
+    const { editor, save } = await open()
+    caret(editor, 'D')
+    editor.view.pasteHTML(html)
+    expect(await save()).toEqual(['ASHAPETEXT', 'B', 'C', 'SHAPETEXTA'])
+  })
+
+  it('is pasted as its text once a save dropped the picture it refers to', async () => {
+    const fill =
+      '<a:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId77"/></a:blipFill>'
+    const { editor, save } = await open(BODY.replace(shape(), shape(fill)))
+    select(editor, 'A')
+    const html = cut(editor)
+    await save()
+    caret(editor, 'D')
+    editor.view.pasteHTML(html)
+    expect(await save()).toEqual(['', 'B', 'C', 'SHAPETEXTA'])
+  })
+})

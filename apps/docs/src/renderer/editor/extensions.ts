@@ -1,4 +1,6 @@
 import { ScriptFonts } from './script-fonts'
+import { copiedOrigin, isCopiedOrigin } from './cell-shapes'
+import { CellShapeClipboard } from './cell-shapes-clipboard'
 import { CrossCellDrag } from './cross-cell-drag'
 import { pictureFilterCss } from './picture-effects'
 import { Editor, Extension, Node } from '@tiptap/core'
@@ -3066,7 +3068,10 @@ export const ListNumberingExtension = Extension.create<object, ListNumberingStor
 
 const tableCellAttrs = {
   /** wordpad2 fork: the cell of the original file this one came from (cell-shapes.ts) */
-  origCell: { default: null as string | null },
+  origCell: {
+    default: null as string | null,
+    parseHTML: (el: HTMLElement) => copiedOrigin(el.getAttribute('data-orig-cell')),
+  },
   vAlign: { default: null as string | null },
   borders: { default: null as Record<string, unknown> | null },
   rawTcPr: { default: null as string | null },
@@ -3182,6 +3187,8 @@ function tableCellHtml(node: PmNode): Record<string, string> {
     attrs.contenteditable = 'false'
     attrs['data-grid-gap'] = '1'
   }
+  // wordpad2 fork: the clipboard's key to the shapes of the cell
+  if (isCopiedOrigin(node.attrs.origCell)) attrs['data-orig-cell'] = String(node.attrs.origCell)
   if (node.attrs.colspan > 1) attrs.colspan = String(node.attrs.colspan)
   if (node.attrs.rowspan > 1) attrs.rowspan = String(node.attrs.rowspan)
   if (node.attrs.colwidth) attrs['data-colwidth'] = (node.attrs.colwidth as number[]).join(',')
@@ -4012,7 +4019,17 @@ export const DocCellBoxes = Node.create({
     return { boxes: { default: null as TextboxDisplay[] | null } }
   },
   parseHTML() {
-    return []
+    // wordpad2 fork: a pasted cell that gets its shapes back must not get their text as well
+    return [
+      {
+        tag: 'div.doc-cell-boxes',
+        ignore: true,
+        getAttrs: (el) => {
+          const key = (el as HTMLElement).closest('td, th')?.getAttribute('data-orig-cell')
+          return key && copiedOrigin(key) === key ? null : false
+        },
+      },
+    ]
   },
   renderHTML({ node }) {
     return cellBoxesSpec((node.attrs.boxes as TextboxDisplay[] | null) ?? [])
@@ -7442,6 +7459,7 @@ export const AutoLinkOnDelimiter = Extension.create({
 })
 
 export const editorExtensions = [
+  CellShapeClipboard,
   StreamingTailGuardExtension,
   OdtGuardExtension,
   ScriptFonts,

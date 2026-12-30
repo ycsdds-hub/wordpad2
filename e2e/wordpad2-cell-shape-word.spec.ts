@@ -96,3 +96,50 @@ test('the text of a shape stays when its cell is merged into the one before', as
     await closeAndSaveVideo(launched, 'wordpad2-merge-shape')
   }
 })
+
+test('a shape goes with its cell through cut and paste', async () => {
+  test.skip(!!REAL)
+  test.setTimeout(120_000)
+  const file = join(await mkdtemp(join(tmpdir(), 'wordpad2-cut-shape-')), 'cut.docx')
+  const p = (text: string, more = '') => `<w:p><w:r><w:t>${text}</w:t></w:r>${more}</w:p>`
+  const cells = cell(p('앞 칸')) + cell(p('뒤 칸', `<w:r>${SHAPE}</w:r>`))
+  const table = TABLE.replace(/<w:tr>.*<\/w:tr>/s, `<w:tr>${cells}</w:tr>`)
+  await writeFile(file, await buildDocx({ bodyXml: table + p('표 아래') }))
+  const launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    videoDir: 'wordpad2-cut-shape',
+    openFile: file,
+  })
+  try {
+    const page = await waitForPageWithUrl(launched.app, '://docs/')
+    const td = page.locator('.ProseMirror .doc-table td')
+    const shapes = page.locator('.ProseMirror .doc-cell-boxes')
+    await expect(shapes).toHaveCount(1)
+    const [from, to] = [(await td.nth(0).boundingBox())!, (await td.nth(1).boundingBox())!]
+    await page.mouse.move(from.x + 15, from.y + 9)
+    await page.mouse.down()
+    await page.mouse.move(to.x + 20, to.y + 9, { steps: 5 })
+    await page.mouse.up()
+    await expect(page.locator('.selectedCell')).toHaveCount(2)
+    await page.keyboard.press('Control+x')
+    await expect(shapes).toHaveCount(0)
+    await page.getByText('표 아래').click()
+    await page.waitForTimeout(300) // the editor takes the new caret a moment after the click
+    await page.keyboard.press('Control+v')
+    await expect(shapes).toHaveCount(1)
+    await page.screenshot({ path: screenshotPath('wordpad2-cut-shape') })
+    await page.keyboard.press('Control+s')
+    const read = async () => {
+      const zip = await JSZip.loadAsync(await readFile(file))
+      return zip.file('word/document.xml')!.async('string')
+    }
+    await expect.poll(async () => (await read()).split('<w:tbl>').length - 1).toBe(2)
+    const [, cutTable, pasted] = (await read()).split('<w:tbl>')
+    expect(cutTable).not.toContain(TEXT)
+    expect(pasted).toContain(TEXT)
+    expect(pasted).toContain('<v:roundrect')
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-cut-shape')
+  }
+})
