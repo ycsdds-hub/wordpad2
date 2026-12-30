@@ -2,7 +2,7 @@
 
 > 새 세션은 먼저 [SESSION-START.md](SESSION-START.md)를 읽는다 (스킬, 규칙, 명령, 함정).
 
-마지막 정리: 2026-12-30 (**계획한 단계 0\~6, 계산표 1\~4단계, 스프레드시트 넣기 ①\~③, 워드 표 칸 그림, 워드 그리기 배치와 그림 편집 통일, 메일(`.msg`) 열기, 모르는 확장자 가려 열기 모두 끝**). 설치된 앱, `feat/paint`, main에 같은 기능이 들어 있다. 지금 할 일은 아래 "다음에 바로 할 일"의 처음 부분만 보면 된다. 단계 계획 전체는 [migration-plan.md](migration-plan.md)에 있다.
+마지막 정리: 2026-12-31 (**계획한 단계 0\~6, 계산표 1\~4단계, 스프레드시트 넣기 ①\~③, 워드 표 칸 그림, 워드 그리기 배치와 그림 편집 통일, 메일(`.msg`) 열기, 모르는 확장자 가려 열기 모두 끝**). 설치된 앱과 main에는 12-30까지의 것이 들어 있고, 12-31의 세 가지 고침은 `feat/paint`에만 있다. 지금 할 일은 아래 "다음에 바로 할 일"의 처음 부분만 보면 된다. 단계 계획 전체는 [migration-plan.md](migration-plan.md)에 있다.
 
 ## 한눈에
 
@@ -38,12 +38,18 @@
 
 **사용자가 정할 것 (12-30):** 말하기 전에는 하지 않는다. 그 밖에는 사용자가 말하는 문제나 새 기능부터 한다.
 
-- HTML을 워드로 바꿀 때 목록 줄 안의 그림도 빠지는 것을 고칠지 (`html2docx`를 고쳐야 한다. 표 칸과 링크는 허락받아 고쳤다).
+- 지금은 없다.
+
+**12-31에 고친 세 가지 (`feat/paint`에만 있다. 설치된 앱과 main에는 아직 없다):**
+
+1. 안쪽 표의 글을 고쳐도 꾸밈·링크·그림이 남는다. 고치기 전과 뒤의 글을 견주어 바뀐 자리만 갈아 끼운다(`editor/nested-table-edit.ts`의 `editedParas`, 한 번 칠 때마다의 글은 `extensions.ts`의 `dirty`). 링크나 그림이 든 문단도 이제 고칠 수 있다.
+2. 그림을 채우거나 웹 링크·각주가 든 글상자가 다른 문서에 모양째 붙는다(`editor/cell-shapes.ts`의 `offerCells`, `readParts`). 그림 내용은 엔진에 이미 있던 `newPictures` 저장 선택으로 넘긴다. 엔진은 고치지 않았다. 각주·메모 표시는 빠진다.
+3. HTML → 워드: 목록 줄 안의 큰 그림이 그 줄에 들어간다(`runs-screenshots.js`의 `largeImage`, 크기는 `word-utils.ts`). 한자·가나가 든 문단은 줄 높이를 고정하는데, 큰 그림이 있으면 고정하지 않는다(워드가 그림을 자른다).
 
 **12-30 밤에 한꺼번에 고친 여섯 가지 (설치된 앱과 main에 있다):**
 
 1. 칸 안의 표: 잘라 붙이거나 복사해도 따라간다 (`editor/cell-shapes.ts`의 `drawn`).
-2. 다른 문서에 붙이기: 도형과 안쪽 표가 그대로 간다. 탭마다 창이 따로라 `BroadcastChannel('cell-shapes')`로 마지막에 복사한 칸을 서로 알린다(`cell-shapes-clipboard.ts`). 원래 파일의 부품(그림 채우기, 각주)을 쓰는 도형은 지금도 글만 간다.
+2. 다른 문서에 붙이기: 도형과 안쪽 표가 그대로 간다. 탭마다 창이 따로라 `BroadcastChannel('cell-shapes')`로 마지막에 복사한 칸을 서로 알린다(`cell-shapes-clipboard.ts`). 그림과 각주가 든 도형은 12-31에 고쳤다(위).
 3. 겹친 표: 깊이에 상관없이 안쪽 칸을 누르고 고친다 (`editor/nested-table-edit.ts`, 저장은 `convert.ts`의 `nestedTextsDiff`와 `hostParasPatchedXml`).
 4. 줄 끝 빈 칸 지우기가 저장된다 (`tableStructureSignature`에 `gridGap` 표시).
 5. HTML → 워드: 표 칸과 링크 안의 그림이 들어간다 (`html2docx`의 `holdsLargePicture`, 사용자가 고쳐도 된다고 함). 이 패키지 시험은 `CHROME_PATH`에 Edge나 Chrome 위치를 주어야 돈다.
