@@ -38,9 +38,16 @@
 
 **사용자가 정할 것 (12-30):** 말하기 전에는 하지 않는다. 그 밖에는 사용자가 말하는 문제나 새 기능부터 한다.
 
-- 화이트보드 파일에 남는 옛 시트·지운 그림을 치울지 (`whiteboard-engine`을 고쳐야 한다).
-- HTML을 워드로 바꿀 때 표 칸과 링크 안의 그림이 빠지는 것을 고칠지 (`html2docx`를 고쳐야 한다). 자세한 것은 `docs/tracking/findings.md`.
-- 도형이 든 칸을 다른 문서에 붙일 때도 도형째 옮길지, 겹친 표의 안쪽 글을 고칠 수 있게 할지, 줄 끝 빈 칸 지우기가 저장되게 할지. 모두 `docs/tracking/findings.md`에 있다.
+- HTML을 워드로 바꿀 때 목록 줄 안의 그림도 빠지는 것을 고칠지 (`html2docx`를 고쳐야 한다. 표 칸과 링크는 허락받아 고쳤다).
+
+**12-30 밤에 한꺼번에 고친 여섯 가지 (설치된 앱과 main에는 아직 없다):**
+
+1. 칸 안의 표: 잘라 붙이거나 복사해도 따라간다 (`editor/cell-shapes.ts`의 `drawn`).
+2. 다른 문서에 붙이기: 도형과 안쪽 표가 그대로 간다. 탭마다 창이 따로라 `BroadcastChannel('cell-shapes')`로 마지막에 복사한 칸을 서로 알린다(`cell-shapes-clipboard.ts`). 원래 파일의 부품(그림 채우기, 각주)을 쓰는 도형은 지금도 글만 간다.
+3. 겹친 표: 깊이에 상관없이 안쪽 칸을 누르고 고친다 (`editor/nested-table-edit.ts`, 저장은 `convert.ts`의 `nestedTextsDiff`와 `hostParasPatchedXml`).
+4. 줄 끝 빈 칸 지우기가 저장된다 (`tableStructureSignature`에 `gridGap` 표시).
+5. HTML → 워드: 표 칸과 링크 안의 그림이 들어간다 (`html2docx`의 `holdsLargePicture`, 사용자가 고쳐도 된다고 함). 이 패키지 시험은 `CHROME_PATH`에 Edge나 Chrome 위치를 주어야 돈다.
+6. 화이트보드: 아무 쪽에도 없는 그림은 저장할 때 뺀다. 열려 있는 동안은 남아 되돌리기가 된다 (`session.ts`의 `savedBytes`). 엔진은 고치지 않았다.
 
 **12-30 밤에 고친 것:** 표에 도형(글상자 등)이 든 워드 문서를 고쳐 저장하면 도형의 글이 사라지던 문제. `apps/docs/src/renderer/editor/cell-shapes.ts`가 저장할 때 원본에서 되돌려 넣는다. 엔진은 고치지 않았다. 설치된 앱과 main에 있다. 이어서 칸을 합칠 때 뒤 칸의 도형이 빠지던 것도 고쳤다(합치기는 `editor/table-ops.ts`의 `mergeCells`를 쓴다. `@tiptap/pm/tables`의 것을 바로 쓰면 도형이 빠진다). 칸 합치기 고침도 설치된 앱과 main에 있다. 그 뒤에 칸 고르기를 고쳤다. 표 안에서 다른 칸으로 끌면 칸이 통째로 골라지고(사용자가 고름. 원본은 글자가 이어서 골라졌다), 고른 칸을 오른쪽 클릭해도 풀리지 않고, 고른 칸에 글자나 한글을 치면 모두 비고 첫 칸에 들어간다(`editor/cross-cell-drag.ts`). 칸 고르기 고침도 설치된 앱과 main에 있다. 그 뒤에 도형이 든 칸을 같은 문서 안에서 자르거나 복사해 붙여도 도형이 따라가게 했다(`editor/cell-shapes-clipboard.ts`). 잘라 붙이기 고침도 설치된 앱과 main에 있다.
 
