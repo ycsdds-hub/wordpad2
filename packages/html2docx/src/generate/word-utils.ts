@@ -56,11 +56,16 @@ function makeRuns(context, runs, images: any = {}) {
     if (r.inlineImage) {
       const image = images[r.shotId]
       if (image) {
+        // wordpad2 fork: a large picture shrinks with the page, like one in its own paragraph
+        const scale = r.largeImage ? context.measurementScale : 1
         out.push(
           new ImageRun({
             type: 'png',
             data: image,
-            transformation: { width: finitePx(r.width), height: finitePx(r.height) },
+            transformation: {
+              width: finitePx(r.width * scale),
+              height: finitePx(r.height * scale),
+            },
           }),
         )
       }

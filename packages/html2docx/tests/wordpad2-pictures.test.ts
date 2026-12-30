@@ -65,6 +65,25 @@ const cases: Array<[name: string, html: string, expected: string]> = [
   ],
   ['in a span', `<p>x <span>${big}</span></p>`, 'x [192]'],
   ['small, in the line of its text', `<table><tr><td>A ${icon} C</td></tr></table>`, 'A [16] C'],
+  ['in a list', `<ul><li>L ${big}</li><li>M ${icon} N</li></ul>`, 'L [192] M [16] N'],
+  ['alone in a list line', `<ol><li>${big}</li><li>M</li></ol>`, '[192] M'],
+  [
+    'in blocks, a link and a deeper list',
+    `<ul><li><p>L</p><p>${big}</p></li><li><a href="#x">${big}</a> N<ol><li>D ${big}</li></ol></li></ul>`,
+    'L [192] [192] N D [192]',
+  ],
+  [
+    'in a list without marks',
+    `<ul style="list-style:none"><li>L ${big}</li><li><p>M</p><p>${big}</p></li></ul>`,
+    'L [192] M [192]',
+  ],
+  ['in a list in a cell', `<table><tr><td><ul><li>L ${big}</li></ul></td></tr></table>`, 'L [192]'],
+  ['in a list that starts at 5', `<ol start="5"><li>L ${big}</li></ol>`, '5. L [192]'],
+  [
+    'wider than its list line, made to fit',
+    `<ul style="width:300px;padding:0"><li>${picture(600, 100)}</li></ul>`,
+    '[288]',
+  ],
 ]
 for (const [name, html, expected] of cases)
   test(`keeps a picture ${name}`, async () => assert.equal(await shown(html), expected))

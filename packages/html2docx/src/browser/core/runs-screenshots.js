@@ -185,6 +185,25 @@
         }
         return;
       }
+      // wordpad2 fork: a list item is written as one paragraph of runs, so a large
+      // picture in it stays in its line, no wider than the item
+      const item = /^(svg|img|canvas)$/i.test(node.tagName) && node.closest('li');
+      if (item) {
+        const r = node.getBoundingClientRect();
+        if (r.width > 64 || r.height > 64) {
+          const shot = markForScreenshot(node);
+          const fit = Math.min(1, (item.clientWidth || r.width) / r.width);
+          runs.push({
+            text: '',
+            inlineImage: true,
+            largeImage: true,
+            shotId: shot.shotId,
+            width: shot.width * fit,
+            height: shot.height * fit,
+          });
+          return;
+        }
+      }
       if (node.tagName === 'SVG' || node.tagName === 'svg' || node.tagName === 'IMG') {
         const r = node.getBoundingClientRect();
         if (r.width <= 64 && r.height <= 64) {
@@ -546,7 +565,8 @@
     const lh = parseFloat(s.lineHeight);
     const fsz = parseFloat(s.fontSize);
     if (lh && fsz && lh / fsz > 1.25) style.lineRatio = Math.min(lh / fsz, 2.2);
-    if (style.cjk && lh && fsz) style.exactLineHeightPx = lh;
+    // wordpad2 fork: Word would cut a picture in the line down to an exact height
+    if (style.cjk && lh && fsz && !holdsLargePicture(el)) style.exactLineHeightPx = lh;
     // Heading-like paragraph (bold, short, followed by content): keep it on
     // the same page as what it introduces - FAQ questions, styled pseudo-
     // headings etc. are divs/ps in HTML but behave like headings in print.
