@@ -27,7 +27,7 @@
 | `feat/paint`          | **지금 작업 브랜치.** 앞의 둘 + 2단계 그림부터 6단계까지 전부. 이름은 paint지만 모든 기능이 들어 있다                                                           |
 
 - 설치된 앱은 `a310701c7`(메일 열기와 모르는 확장자 가려 열기까지)로 만든 것이다 (12-30 17:32 빌드). 바로 앞의 앱 하나만 `C:\Users\Chan\Programs\wordpad2-old-b6ee008d9`에 되돌리기용으로 둔다. 옛 앱 폴더 정리는 사용자가 "알아서 해줘"라고 맡겼다(12-25). 그보다 오래된 것은 휴지통으로 보낸다. 사용자에게 "지워"라고 말해 달라고 묻지 않는다.
-- main에는 워드 그리기 배치와 그림 편집 통일까지 모두 합쳐져 있다 (12-25). 12-30의 메일 열기와 모르는 확장자 가려 열기는 아직 합치지 않았다. 합치지 않은 것은 `git log --oneline origin/main..feat/paint`로 본다.
+- main에는 메일 열기와 모르는 확장자 가려 열기까지 모두 합쳐져 있다 (12-30). 합치지 않은 것은 `git log --oneline origin/main..feat/paint`로 본다.
 - 다음 작업도 `feat/paint`에서 하고, 사용자가 "합쳐"라고 할 때 다시 main에 합친다. 갈라지지 않았으면 브랜치를 바꾸지 않고 옮긴다: `git push origin feat/paint:main`, 그다음 `git fetch origin main:main`.
   - 합친 뒤 앱을 다시 빌드해 설치한다 (아래 "앱 다시 설치").
   - AI 도움말 링크(`…/blob/main/docs/wordpad2/ai-connect.md`)는 main에 합쳐서 이제 열린다.
@@ -38,7 +38,7 @@
 
 - 화이트보드 파일에 남는 옛 시트·지운 그림을 치울지 (`whiteboard-engine`을 고쳐야 한다).
 
-**모르는 확장자의 파일을 내용으로 가려 열기 (12-30, `feat/paint`. main에는 아직 없음):** 사용자가 끌어 놓은 파일의 확장자를 모를 때 어느 편집기로 열 수 있는지 확인해 열어 달라고 했다.
+**모르는 확장자의 파일을 내용으로 가려 열기 (12-30, 설치하고 main에 합침):** 사용자가 끌어 놓은 파일의 확장자를 모를 때 어느 편집기로 열 수 있는지 확인해 열어 달라고 했다.
 
 - 코드: `apps/shell/src/main/unknown-file.ts`(형식 알아보기, 사본), `unknown-file-text.ts`(22개 언어), 연결은 `dropped-files.ts`의 `resolveUnknown`과 `packages/electron-utils/src/drop-open.ts`의 `isDropCandidate`.
 - 알아보는 것: docx·xlsx·xlsm·pptx(서식 파일과 쇼는 보통 문서로 바꿈), doc·xls·ppt·msg·hwp, hwpx·epub·odt·ods, pdf, xmind·mm, drawio·vsdx, whiteboard·excalidraw, html, json, 그 밖의 글(txt). 옛 한글 인코딩(CP949)과 UTF-16 글은 UTF-8 사본으로 만든다.
@@ -46,7 +46,7 @@
 - **한계:** 끌어 놓기에서만 된다(파일 열기 창은 아는 확장자만 보인다). `.zip`은 전처럼 스킬 파일로 본다. 매크로 워드·파워포인트(`.docm`·`.pptm`), `.odp`, `.rtf`, 암호가 걸린 오피스 파일은 지원하지 않는다고 알린다. `.eml`은 글로 열린다. 옛 `.doc`·`.ppt`·`.msg`로 밝혀지면 사본을 만든 뒤 다시 이름 없는 워드·파워포인트 사본으로 열린다.
 - 시험: `apps/shell/tests/unknown-file.test.ts`, `e2e/wordpad2-unknown-file.spec.ts`.
 
-**Outlook 메일(`.msg`) 열기 (12-30, `feat/paint`. main에는 아직 없음):** 사용자가 메일을 끌어다 놓아도 열리지 않는다고 했고, 바로 열게 "만들어 줘"라고 했다.
+**Outlook 메일(`.msg`) 열기 (12-30, 설치하고 main에 합침):** 사용자가 메일을 끌어다 놓아도 열리지 않는다고 했고, 바로 열게 "만들어 줘"라고 했다.
 
 - `.doc`처럼 이름 없는 워드 사본으로 열린다. 원본은 읽기만 한다. 끌어 놓기, 파일 열기, 홈의 폴더 나무에서 된다.
 - 길: `legacy-open.ts` → `msg-to-docx.ts`(숨은 창 변환) → `msg-mail.ts`(메일 읽기). 물음 문구는 `msg-pictures-text.ts`(22개 언어).
