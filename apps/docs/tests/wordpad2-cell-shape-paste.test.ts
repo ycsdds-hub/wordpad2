@@ -6,8 +6,13 @@ import { parseDocx, saveDocx } from '@genoffice/docx-engine'
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
-import { forgetCopiedShapes } from '../src/renderer/editor/cell-shapes'
-import { blocksToPmDoc, pmDocToSavePlan, type PmNode } from '../src/renderer/editor/convert'
+import { forgetCopiedShapes, picturesOfCopies } from '../src/renderer/editor/cell-shapes'
+import {
+  blocksToPmDoc,
+  pmDocOptions,
+  pmDocToSavePlan,
+  type PmNode,
+} from '../src/renderer/editor/convert'
 import { editorExtensions } from '../src/renderer/editor/extensions'
 import { mergeCells } from '../src/renderer/editor/table-ops'
 
@@ -44,23 +49,29 @@ afterEach(() => {
   forgetCopiedShapes()
 })
 
-async function open(bodyXml = BODY) {
-  let parsed = await parseDocx(await buildDocx({ bodyXml }))
+async function open(bodyXml = BODY, more: Partial<Parameters<typeof buildDocx>[0]> = {}) {
+  const file = await buildDocx({ bodyXml, ...more })
+  const source = await JSZip.loadAsync(file)
+  let parsed = await parseDocx(file)
   const editor = new Editor({
     element: document.createElement('div'),
     extensions: editorExtensions,
-    content: blocksToPmDoc(parsed.blocks) as never,
+    content: blocksToPmDoc(parsed.blocks, undefined, pmDocOptions(parsed)) as never,
   })
   editors.push(editor)
   let ids: Array<string | null> = []
   let xml = ''
+  let zip = new JSZip()
   /** saves, then reloads from the saved bytes as the app does */
   const save = async () => {
     const plan = pmDocToSavePlan(editor.getJSON() as PmNode, parsed.blocks)
-    const bytes = await saveDocx(parsed, plan.saveBlocks)
+    const bytes = await saveDocx(parsed, plan.saveBlocks, { newPictures: picturesOfCopies() })
+    zip = await JSZip.loadAsync(bytes)
     parsed = await parseDocx(bytes)
-    editor.commands.setContent(blocksToPmDoc(parsed.blocks) as never)
-    xml = await (await JSZip.loadAsync(bytes)).file('word/document.xml')!.async('string')
+    editor.commands.setContent(
+      blocksToPmDoc(parsed.blocks, undefined, pmDocOptions(parsed)) as never,
+    )
+    xml = await zip.file('word/document.xml')!.async('string')
     const dom = new DOMParser().parseFromString(xml, 'application/xml')
     expect(dom.querySelector('parsererror')).toBe(null)
     ids = [...dom.getElementsByTagName('wp:docPr')].map((el) => el.getAttribute('id'))
@@ -69,7 +80,7 @@ async function open(bodyXml = BODY) {
       [...tc.getElementsByTagName('w:t')].map((t) => t.textContent).join(''),
     )
   }
-  return { editor, save, ids: () => ids, xml: () => xml }
+  return { editor, save, ids: () => ids, xml: () => xml, zip: () => zip, source: () => source }
 }
 
 const posOf = (editor: Editor, text: string) => {
@@ -199,6 +210,54 @@ describe('a shape whose cell is cut or copied', () => {
     caret(editor, 'D')
     editor.view.pasteHTML(html)
     expect(await save()).toEqual(['B', 'SHAPETEXTA'])
+  })
+
+  it('takes its picture, its link and a table with a picture into another document', async () => {
+    const link = '<w:hyperlink r:id="rId50"><w:r><w:t>SITE</w:t></w:r></w:hyperlink>'
+    const note = '<w:r><w:footnoteReference w:id="2"/></w:r>'
+    const filled = shape(PICTURE.replace('rId77', 'rId10')).replace(
+      'SHAPETEXT</w:t></w:r>',
+      `$&${link}${note}`,
+    )
+    const photo =
+      '<w:r><w:drawing><wp:inline><wp:extent cx="95250" cy="95250"/><wp:docPr id="3" name="P"/>' +
+      '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>' +
+      '<pic:nvPicPr><pic:cNvPr id="3" name="P"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId10"/>' +
+      '<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr/></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'
+    const first = await open(
+      table(row(p('A', filled) + table(row(p('IN', photo + note), p('IN2'))) + p(''), p('B'))),
+      {
+        withImage: true,
+        extraRels:
+          '<Relationship Id="rId50" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com/?a=1&amp;b=2" TargetMode="External"/>',
+      },
+    )
+    select(first.editor, 'A')
+    const html = copy(first.editor)
+    await vi.waitFor(() => expect(Object.keys(picturesOfCopies())).toHaveLength(1))
+    forgetCopiedShapes()
+
+    const { editor, save, xml, zip } = await open(table(row(p('B'), p('D'))))
+    caret(editor, 'D')
+    editor.view.pasteHTML(html)
+    expect(await save()).toEqual(['B', 'ASHAPETEXTSITEININ2', 'IN', 'IN2'])
+    expect(boxes(editor)).toBe(1)
+    expect(xml()).toContain('HYPERLINK &quot;https://example.com/?a=1&amp;b=2&quot;')
+    expect(xml()).not.toContain('footnoteReference')
+    const rels = await zip().file('word/_rels/document.xml.rels')!.async('string')
+    const used = [...xml().matchAll(/r:embed="([^"]+)"/g)].map((m) => m[1]!)
+    expect(used).toHaveLength(2)
+    for (const id of used) {
+      const target = new RegExp(`<Relationship [^>]*Id="${id}"[^>]*>`).exec(rels)![0]
+      const path = `word/${/Target="([^"]+)"/.exec(target)![1]}`
+      const [now, before] = await Promise.all([
+        zip().file(path)!.async('base64'),
+        first.source().file('word/media/image1.png')!.async('base64'),
+      ])
+      expect(now).toBe(before)
+    }
+    // and once more after the file was read again
+    expect(await save()).toEqual(['B', 'ASHAPETEXTSITEININ2', 'IN', 'IN2'])
   })
 
   it('is not taken from HTML the app did not copy', async () => {

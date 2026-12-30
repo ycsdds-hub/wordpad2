@@ -151,14 +151,31 @@ test('a cell takes its shape and inner table to another tab, and the innermost c
   const p = (text: string, more = '') => `<w:p><w:r><w:t>${text}</w:t></w:r>${more}</w:p>`
   const table = (...cells: string[]) =>
     TABLE.replace(/<w:tr>.*<\/w:tr>/s, `<w:tr>${cells.map(cell).join('')}</w:tr>`)
-  const inner = table(p('안쪽') + table(p('맨 안쪽'), p('옆')) + p(''), p('안옆'))
+  const run = (text: string, look: string) =>
+    `<w:r><w:rPr>${look}</w:rPr><w:t xml:space="preserve">${text}</w:t></w:r>`
+  const mixed = `<w:p>${run('맨 ', '<w:b/>')}${run('안쪽', '<w:color w:val="FF0000"/>')}</w:p>`
+  const filled =
+    '<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" ' +
+    'behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>' +
+    '<wp:positionH relativeFrom="column"><wp:posOffset>600000</wp:posOffset></wp:positionH>' +
+    '<wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV>' +
+    '<wp:extent cx="952500" cy="476250"/><wp:wrapNone/><wp:docPr id="7" name="F"/>' +
+    '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">' +
+    '<wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr/><wps:spPr>' +
+    '<a:xfrm><a:off x="0" y="0"/><a:ext cx="952500" cy="476250"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' +
+    '<a:blipFill><a:blip r:embed="rId10"/><a:stretch><a:fillRect/></a:stretch></a:blipFill></wps:spPr>' +
+    '<wps:txbx><w:txbxContent><w:p><w:r><w:t>그림 글상자</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/>' +
+    '</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>'
+  const inner = table(p('안쪽') + table(mixed, p('옆')) + p(''), p('안옆'))
   const from = join(dir, 'from.docx')
   const to = join(dir, 'to.docx')
   await writeFile(
     from,
     await buildDocx({
       bodyXml:
-        table(p('첫 칸', `<w:r>${SHAPE}</w:r>`) + inner + p(''), p('끝 칸')) + p('원본 아래'),
+        table(p('첫 칸', `<w:r>${SHAPE}</w:r>`) + inner + p(''), p('끝 칸', filled)) +
+        p('원본 아래'),
+      withImage: true,
     }),
   )
   await writeFile(to, await buildDocx({ bodyXml: p('받는 문서') }))
@@ -196,8 +213,11 @@ test('a cell takes its shape and inner table to another tab, and the innermost c
     await source.keyboard.press('End')
     await source.keyboard.type('XY')
     await source.keyboard.press('Control+s')
-    await expect.poll(() => xmlOf(from), { timeout: 15_000 }).toContain('맨 안쪽XY')
-    expect(await xmlOf(from)).toContain('<w:t>첫 칸</w:t>')
+    await expect.poll(() => xmlOf(from), { timeout: 15_000 }).toContain('안쪽XY')
+    const typed = await xmlOf(from)
+    expect(typed).toContain('<w:t>첫 칸</w:t>')
+    expect(typed).toMatch(/<w:b\/>(?:(?!<w:r>).)*>맨 <\/w:t>/)
+    expect(typed).toMatch(/w:val="FF0000"(?:(?!<w:r>).)*>안쪽(?:XY)?<\/w:t>/)
 
     const [first, last] = [
       (await source.getByText('첫 칸', { exact: true }).boundingBox())!,
@@ -214,7 +234,7 @@ test('a cell takes its shape and inner table to another tab, and the innermost c
     await target.getByText('받는 문서', { exact: true }).click()
     await target.waitForTimeout(300)
     await target.keyboard.press('Control+v')
-    await expect(target.locator('.ProseMirror .doc-cell-boxes')).toHaveCount(1)
+    await expect(target.locator('.ProseMirror .doc-cell-boxes')).toHaveCount(2)
     await expect(target.getByText('맨 안쪽XY', { exact: true })).toHaveCount(1)
     await target.screenshot({ path: screenshotPath('wordpad2-tabs') })
     await target.keyboard.press('Control+s')
@@ -223,6 +243,11 @@ test('a cell takes its shape and inner table to another tab, and the innermost c
     expect(saved.split('<w:tbl>')).toHaveLength(4)
     expect(saved.split(TEXT)).toHaveLength(2)
     expect(saved).toContain('<v:roundrect')
+    const [, id] = /<a:blip r:embed="(rId\d+)"/.exec(saved)!
+    const zip = await JSZip.loadAsync(await readFile(to))
+    const rels = await zip.file('word/_rels/document.xml.rels')!.async('string')
+    const rel = new RegExp(`<Relationship [^>]*Id="${id}"[^>]*>`).exec(rels)![0]
+    expect(zip.file(`word/${/Target="([^"]+)"/.exec(rel)![1]}`)).not.toBeNull()
   } finally {
     await closeAndSaveVideo(launched, 'wordpad2-tabs')
   }

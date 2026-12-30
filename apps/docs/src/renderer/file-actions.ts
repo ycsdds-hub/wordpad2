@@ -71,7 +71,7 @@ import {
 } from './odt-gate'
 import { labelPlaceholdersInDocx } from './odt-label-docx'
 import { confirmFormatChange } from './components/format-change-bus'
-import { forgetCopiedShapes } from './editor/cell-shapes'
+import { forgetCopiedShapes, picturesOfCopies } from './editor/cell-shapes'
 import { PHASED_APPEND } from './editor/streaming-tail-guard'
 import { docTextLength, docWeight, openTierFor } from './large-document'
 import { documentToMarkdown } from './export-markdown'
@@ -933,7 +933,7 @@ export async function buildDocBytes(
     links: ctx.hfLinks,
   })
   const bytes = await saveDocx(doc.parsed, saveBlocks, {
-    newPictures,
+    newPictures: { ...newPictures, ...picturesOfCopies() }, // wordpad2 fork: and of pasted shapes
     section: ctx.sectionDirty && ctx.section ? ctx.section : undefined,
     sectionStartType: ctx.trailingStartType ?? undefined,
     pgNumType: ctx.pgNumEdit ?? undefined,

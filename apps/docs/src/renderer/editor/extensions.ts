@@ -1,6 +1,6 @@
 import { ScriptFonts } from './script-fonts'
 import { copiedOrigin, isCopiedOrigin } from './cell-shapes'
-import { readNestedEdits, setNestedEditable } from './nested-table-edit'
+import { drawnTexts, readNestedEdits, setNestedEditable } from './nested-table-edit'
 import { CellShapeClipboard } from './cell-shapes-clipboard'
 import { CrossCellDrag } from './cross-cell-drag'
 import { pictureFilterCss } from './picture-effects'
@@ -4069,12 +4069,26 @@ export const DocNestedTable = Node.create({
       dom.setAttribute('contenteditable', 'false')
       // only cells the user typed in are read back: the rendered text is not a
       // faithful encoding of the model (trailing empty paragraphs, tabs, breaks)
-      const dirty = new Set<HTMLElement>()
-      dom.addEventListener('input', (e) => {
+      // wordpad2 fork: with the texts drawn before and after each change, so only the changed places are replaced
+      const dirty = new Map<Element, string[][]>()
+      const drawnBefore = new WeakMap<Element, string[]>()
+      const cellOf = (e: Event) => {
         const cell = (e.target as HTMLElement | null)?.closest?.<HTMLElement>(
           '[contenteditable="true"]',
         )
-        if (cell && dom.contains(cell)) dirty.add(cell)
+        return cell && dom.contains(cell) ? cell : null
+      }
+      for (const type of ['focusin', 'beforeinput'])
+        dom.addEventListener(type, (e) => {
+          const cell = cellOf(e)
+          if (cell && !drawnBefore.has(cell)) drawnBefore.set(cell, drawnTexts(cell, tdParas))
+        })
+      dom.addEventListener('input', (e) => {
+        const cell = cellOf(e)
+        if (!cell) return
+        const steps = dirty.get(cell) ?? [drawnBefore.get(cell) ?? []]
+        steps.push(drawnTexts(cell, tdParas))
+        dirty.set(cell, steps)
       })
 
       // wordpad2 fork: tables inside these cells are edited too, at any depth
@@ -5909,7 +5923,10 @@ function tdParas(td: HTMLElement): string[] {
   // drops trailing empty blocks) and NBSP stays document text
   const wrapper = td.children.length === 1 ? td.children[0] : null
   const host = wrapper?.matches('.cell-clip, .cell-vert') ? wrapper : td
-  const blocks = Array.from(host.childNodes)
+  // wordpad2 fork: the shapes drawn in the cell are not paragraphs of it
+  const blocks = Array.from(host.childNodes).filter(
+    (n) => !(n instanceof HTMLElement && n.matches('.doc-cell-boxes')),
+  )
   if (blocks.length > 0 && blocks.every((n) => n instanceof HTMLElement && n.tagName === 'DIV')) {
     return blocks.map((block) => {
       const el = block as HTMLElement

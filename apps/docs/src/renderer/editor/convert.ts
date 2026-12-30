@@ -98,6 +98,8 @@ export interface PmDocOptions {
   legacyTableIndent?: boolean
   /** rPrDefault size and Latin face: runs inheriting them carry neither */
   defaultRun?: RunDefaults
+  /** wordpad2 fork: the file itself, for the pictures of shapes copied into another one */
+  fileBytes?: Uint8Array
 }
 
 export interface RunDefaults {
@@ -108,9 +110,11 @@ export interface RunDefaults {
 export function pmDocOptions(parsed: {
   compatibilityMode?: number
   docDefaults?: { sizeHalfPoints?: number; asciiFont?: string }
+  internal?: { originalBytes: Uint8Array }
 }): PmDocOptions {
   const { sizeHalfPoints, asciiFont } = parsed.docDefaults ?? {}
   return {
+    fileBytes: parsed.internal?.originalBytes,
     legacyTableIndent: (parsed.compatibilityMode ?? 0) < 15,
     defaultRun: {
       ...(sizeHalfPoints ? { sizeHalfPoints } : {}),
@@ -138,7 +142,7 @@ export function blocksToPmDoc(
   sections?: SectionInfo[],
   options: PmDocOptions = {},
 ): PmNode {
-  setShapeSource(blocks) // wordpad2 fork: what a copied cell takes its shapes from
+  setShapeSource(blocks, options.fileBytes) // wordpad2 fork: what a copied cell takes its shapes from
   const content: PmNode[] = []
   for (const block of blocks) {
     if (block.hidden) continue
@@ -3414,6 +3418,15 @@ export function nestedTextsDiff(
       const richTexts = parsedCellParaTexts(originalCell)
       if (text === originalCell.paras.join('\n') || text === richTexts.join('\n')) return null
       changed = true
+      // wordpad2 fork: the runs keep their look, links and pictures
+      const rich = cell.richParas
+      if (rich && parsedCellParaTexts(cell).join('\n') === text)
+        return rich.map((p, i): CellParaPatch =>
+          rich.length === richTexts.length &&
+          p.runs.map((run) => run.text).join('') === richTexts[i]
+            ? null
+            : { runs: p.runs },
+        )
       if (cell.paras.length !== originalCell.paras.length) return cell.paras
       return cell.paras.map((p, i) =>
         p === originalCell.paras[i] || p === richTexts[i] ? null : p,

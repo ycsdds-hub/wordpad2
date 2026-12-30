@@ -6,8 +6,12 @@
  * file it came from, and what the model could not hold is put back from there.
  */
 import {
+  NEW_PICTURE_TOKEN_PREFIX,
   patchTableCellTexts,
+  readDocxPartBase64,
   type Block,
+  type Run,
+  type SaveOptions,
   type TableCell,
   type TableModel,
 } from '@genoffice/docx-engine'
@@ -53,6 +57,7 @@ export function mergedOrigin(cells: readonly ProseMirrorNode[]): string | null {
   return origins.join(' ') || null
 }
 
+type Picture = NonNullable<SaveOptions['newPictures']>[string]
 type CellSource = { xml: string; cell: TableCell; firstId?: number }
 /** the shapes and tables drawn in a cell, which no clipboard HTML can carry, and where */
 type DrawnNodes = Array<{ at: number; node: unknown }>
@@ -61,11 +66,15 @@ export interface PortableCell {
   origCell: string
   sources: Array<[key: string, source: CellSource]>
   drawn: DrawnNodes
+  /** bytes of the pictures the shapes use, by the token that stands for them in the XML */
+  pictures: Record<string, Picture>
 }
 const DRAWN = ['docCellBoxes', 'docNestedTable']
 
 /** the cells of the open file, by docxIndex */
 let fileBlocks: ReadonlyMap<number, Block> = new Map()
+
+let fileBytes: Uint8Array | undefined
 
 /**
  * Copied cells, by the key their pasted copy has in `origCell`. The clipboard holds
@@ -75,15 +84,23 @@ let fileBlocks: ReadonlyMap<number, Block> = new Map()
 const copiedCells = new Map<string, CellSource>()
 /** by the whole `origCell` of a copied cell */
 const copiedDrawn = new Map<string, DrawnNodes>()
+/** pictures of copied cells, which the next save writes when a pasted shape uses them */
+const copiedPictures = new Map<string, Picture>()
+export const picturesOfCopies = () => Object.fromEntries(copiedPictures)
 /** what the last copy, here or in another tab, offers to every document */
 let portableCells: PortableCell[] = []
 
 const PART_REF = /\b(?:r:\w+|o:relid)=\\?"[^"]+"/g
+/** the parts of its file that XML refers to; a copied picture on its way has a token instead */
+const partRefs = (xml: string) =>
+  (xml.match(PART_REF) ?? []).filter((ref) => !ref.includes(NEW_PICTURE_TOKEN_PREFIX))
 
+/** the document a cell was copied in keeps the cell it has: that one is complete */
 function admit(cells: PortableCell[]): void {
-  for (const { origCell, sources, drawn } of cells) {
-    for (const [key, source] of sources) copiedCells.set(key, source)
-    copiedDrawn.set(origCell, drawn)
+  for (const { origCell, sources, drawn, pictures } of cells) {
+    for (const [key, source] of sources) if (!copiedCells.has(key)) copiedCells.set(key, source)
+    if (!copiedDrawn.has(origCell)) copiedDrawn.set(origCell, drawn)
+    for (const [token, picture] of Object.entries(pictures)) copiedPictures.set(token, picture)
   }
 }
 
@@ -91,29 +108,26 @@ function admit(cells: PortableCell[]): void {
 export function forgetCopiedShapes(): void {
   copiedCells.clear()
   copiedDrawn.clear()
+  copiedPictures.clear()
   admit(portableCells)
 }
 
-/** the cells copied last here: this document keeps the full ones, the next one opened gets these */
-export function offerPortableCells(cells: PortableCell[]): void {
-  portableCells = cells
-}
-
-/** the cells copied last in another tab */
+/** the cells copied last, here or in another tab */
 export function takePortableCells(cells: PortableCell[]): void {
   portableCells = cells
   admit(cells)
 }
 
 /** the file as opened or just saved; a save drops the parts nothing refers to any more */
-export function setShapeSource(blocks: readonly Block[]): void {
+export function setShapeSource(blocks: readonly Block[], bytes?: Uint8Array): void {
+  fileBytes = bytes
   fileBlocks = new Map(
     blocks.flatMap((b) => (b.hidden || b.docxIndex === null ? [] : [[b.docxIndex, b] as const])),
   )
   if (!copiedCells.size) return
-  const kept = new Set(blocks.flatMap((block) => block.originalXml?.match(PART_REF) ?? []))
+  const kept = new Set(blocks.flatMap((block) => partRefs(block.originalXml ?? '')))
   for (const [key, { xml }] of copiedCells)
-    if (!(xml.match(PART_REF) ?? []).every((ref) => kept.has(ref))) copiedCells.delete(key)
+    if (!partRefs(xml).every((ref) => kept.has(ref))) copiedCells.delete(key)
 }
 
 const mapOrigins = (origins: unknown, map: (place: string) => string | null) =>
@@ -144,6 +158,7 @@ const NAMESPACES: Record<string, string> = {
   a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
   mc: 'http://schemas.openxmlformats.org/markup-compatibility/2006',
   o: 'urn:schemas-microsoft-com:office:office',
+  r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
   pic: 'http://schemas.openxmlformats.org/drawingml/2006/picture',
   v: 'urn:schemas-microsoft-com:vml',
   w: 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
@@ -157,10 +172,78 @@ const NAMESPACES: Record<string, string> = {
   wps: 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape',
 }
 
-/** a shape for another file, or null when it needs a part or a note of its own file */
-function portableDrawing(xml: string): string | null {
-  if (xml.search(PART_REF) >= 0) return null
-  if (/<w:(?:footnote|endnote|comment|annotation)\w*[\s/>]/.test(xml)) return null
+/** what the relationship ids of the open file stand for: the token of a picture, or a web address */
+type Parts = ReadonlyMap<string, { token: string } | { url: string }>
+const PICTURE_TYPES: Record<string, Picture['mime']> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+}
+
+/** reads the pictures and links that `ids` name in the open file */
+async function readParts(
+  bytes: Uint8Array,
+  ids: ReadonlySet<string>,
+): Promise<{ parts: Parts; pictures: Record<string, Picture> }> {
+  const parts = new Map<string, { token: string } | { url: string }>()
+  const pictures: Record<string, Picture> = {}
+  const rels = await readDocxPartBase64(bytes, 'word/_rels/document.xml.rels')
+  if (!rels) return { parts, pictures }
+  const xml = new TextDecoder().decode(Uint8Array.from(atob(rels), (c) => c.charCodeAt(0)))
+  const dom = new DOMParser().parseFromString(xml, 'application/xml')
+  for (const rel of dom.getElementsByTagName('Relationship')) {
+    const id = rel.getAttribute('Id') ?? ''
+    const target = rel.getAttribute('Target') ?? ''
+    if (!ids.has(id)) continue
+    if (rel.getAttribute('TargetMode') === 'External') {
+      if (rel.getAttribute('Type')?.endsWith('/hyperlink')) parts.set(id, { url: target })
+      continue
+    }
+    const mime = PICTURE_TYPES[target.split('.').pop()!.toLowerCase()]
+    const path = new URL(target, 'file:///word/').pathname.slice(1)
+    const base64 = mime && (await readDocxPartBase64(bytes, decodeURIComponent(path)))
+    if (!base64) continue
+    const token = `${NEW_PICTURE_TOKEN_PREFIX}${Math.floor(1e12 + Math.random() * 1e15)}`
+    parts.set(id, { token })
+    pictures[token] = { base64, mime }
+  }
+  return { parts, pictures }
+}
+
+const escapeAttr = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+/** XML whose pictures and links no longer need the file it leaves */
+function withoutParts(xml: string, parts: Parts): string {
+  return (
+    xml
+      // the drawing for old programs repeats the picture, in a form a new file cannot be given
+      .replace(/<mc:Fallback>.*?<\/mc:Fallback>/gs, (old) => (partRefs(old).length ? '' : old))
+      .replace(/<asvg:svgBlip\b[^>]*\/>/g, '')
+      .replace(/<a:hlink(?:Click|Hover)\b[^>]*?(?:\/>|>.*?<\/a:hlink(?:Click|Hover)>)/gs, '')
+      .replace(
+        /<w:hyperlink\b[^>]*?\br:id="([^"]+)"[^>]*>(.*?)<\/w:hyperlink>/gs,
+        (_link, id: string, runs: string) => {
+          const part = parts.get(id)
+          if (!part || !('url' in part)) return runs
+          const field = escapeAttr(` HYPERLINK "${part.url.replace(/"/g, '%22')}" `)
+          return `<w:fldSimple w:instr="${field}">${runs}</w:fldSimple>`
+        },
+      )
+      .replace(/\br:embed="([^"]+)"/g, (whole, id: string) => {
+        const part = parts.get(id)
+        return part && 'token' in part ? `r:embed="${part.token}"` : whole
+      })
+  )
+}
+
+/** a shape for another file, or null when it needs more of its own file than pictures and links */
+function portableDrawing(drawing: string, parts: Parts): string | null {
+  const xml = withoutParts(drawing, parts)
+    // notes and comments are the other file's; Word itself allows none in a text box
+    .replace(/<w:(?:(?:foot|end)noteReference|comment\w+)\b[^>]*\/>/g, '')
+  if (partRefs(xml).length) return null
   const used = new Set(
     [...xml.matchAll(/<([a-z]\w*):|\s([a-z]\w*):\w+="|\bRequires="([^"]+)"/gi)].flatMap((m) =>
       (m[1] ?? m[2] ?? m[3]!).split(' '),
@@ -184,23 +267,40 @@ function portableDrawing(xml: string): string | null {
 }
 
 /** only the shapes of a cell, in paragraphs that stand where theirs stood */
-function portableSource({ xml, cell }: CellSource): CellSource | null {
-  const parts = cellParts(xml)
-  if (parts.tables.some((t) => DRAWING.test(xml.slice(t.start, t.end)))) return null
+function portableSource({ xml, cell }: CellSource, parts: Parts): CellSource | null {
+  const { tables, paras } = cellParts(xml)
+  // a table goes over as its model, pictures included, but that has no place for a shape
+  const inTables = (cell.nestedTables ?? []).flatMap(modeledInTable)
+  if (tables.some((t) => unmodeledDrawings(xml.slice(t.start, t.end), inTables).length)) return null
   let out = ''
-  for (const p of parts.paras) {
+  for (const p of paras) {
     const drawings = unmodeledDrawings(xml.slice(p.start, p.end), modeledDrawings(cell))
-    const portable = drawings.map(portableDrawing)
+    const portable = drawings.map((drawing) => portableDrawing(drawing, parts))
     if (portable.includes(null)) return null
     out += `<w:p>${portable.map((drawing) => `<w:r>${drawing}</w:r>`).join('')}</w:p>`
   }
   return { xml: `<w:tc>${out}</w:tc>`, cell: { paras: [] } as unknown as TableCell }
 }
 
-/** a cell on its way to the clipboard, and what other documents get of it */
+/** the tables of a cell for another file, or null like a shape */
+function portableNodes(drawn: DrawnNodes, parts: Parts): DrawnNodes | null {
+  const json = JSON.stringify(drawn, (key, value: unknown) =>
+    // the numbers of lists, links, notes and comments are the other file's
+    key === 'list' || key === 'rId' || key === 'commentIds'
+      ? undefined
+      : key === 'runs' && Array.isArray(value)
+        ? value.filter((run: Run) => !run.noteRef)
+        : key === 'xml' && typeof value === 'string'
+          ? withoutParts(value, parts)
+          : value,
+  )
+  return partRefs(json).length ? null : (JSON.parse(json) as DrawnNodes)
+}
+
+/** a cell on its way to the clipboard, and what makes of it the cell other documents get */
 export function copiedCell(cell: ProseMirrorNode): {
   cell: ProseMirrorNode
-  portable: PortableCell | null
+  forOthers: ForOthers | null
 } {
   const drawn: DrawnNodes = []
   cell.forEach((node, _offset, at) => {
@@ -217,18 +317,44 @@ export function copiedCell(cell: ProseMirrorNode): {
       const source = originalCell(place, fileBlocks)
       return source && DRAWING.test(source.xml) ? keep(source) : null
     }) ?? (drawn.length ? keep({ xml: '', cell: { paras: [] } as unknown as TableCell }) : null)
-  if (origCell === cell.attrs.origCell) return { cell, portable: null }
+  if (origCell === cell.attrs.origCell) return { cell, forOthers: null }
   if (origCell) copiedDrawn.set(origCell, drawn)
-  const anywhere = sources.map(([key, source]) => [key, portableSource(source)] as const)
   return {
     cell: cell.type.create({ ...cell.attrs, origCell }, cell.content, cell.marks),
-    portable:
-      origCell &&
-      JSON.stringify(drawn).search(PART_REF) < 0 &&
-      anywhere.every((entry): entry is [string, CellSource] => entry[1] !== null)
-        ? { origCell, sources: anywhere, drawn }
-        : null,
+    forOthers: origCell ? { origCell, sources, drawn } : null,
   }
+}
+type ForOthers = Pick<PortableCell, 'origCell' | 'sources' | 'drawn'>
+
+/** offers copied cells to every document, with the pictures and links they take from the open one */
+export function offerCells(
+  cells: readonly ForOthers[],
+  offer: (cells: PortableCell[]) => void,
+): Promise<void> | void {
+  const refs = cells.flatMap((cell) => [
+    ...cell.sources.flatMap(([, { xml }]) => partRefs(xml)),
+    ...partRefs(JSON.stringify(cell.drawn)),
+  ])
+  const give = ({ parts, pictures }: Awaited<ReturnType<typeof readParts>>) =>
+    offer(
+      cells.flatMap(({ origCell, sources, drawn }) => {
+        const nodes = portableNodes(drawn, parts)
+        const all = sources.map(([key, source]) => [key, portableSource(source, parts)] as const)
+        const whole = all.every((entry): entry is [string, CellSource] => entry[1] !== null)
+        if (!nodes || !whole) return []
+        const cell = { origCell, sources: all, drawn: nodes }
+        const used = JSON.stringify(cell)
+        const own = Object.entries(pictures).filter(([token]) => used.includes(token))
+        return [{ ...cell, pictures: Object.fromEntries(own) }]
+      }),
+    )
+  // copies earlier in this document hold pictures the open file does not have yet
+  const known = picturesOfCopies()
+  if (!refs.length || !fileBytes) return give({ parts: new Map(), pictures: known })
+  const ids = new Set(refs.map((ref) => /"([^"\\]+)/.exec(ref)![1]!))
+  return readParts(fileBytes, ids).then(({ parts, pictures }) =>
+    give({ parts, pictures: { ...known, ...pictures } }),
+  )
 }
 
 /** a cell from the clipboard: its shapes and tables are drawn again, the shapes with new ids */
@@ -270,6 +396,14 @@ const modeledDrawings = (cell: TableCell) =>
   (cell.richParas ?? []).flatMap((p) =>
     p.runs.flatMap((run) => [run.image?.xml, run.math?.oleXml].filter((x): x is string => !!x)),
   )
+
+const modeledInTable = (table: TableModel): string[] =>
+  table.rows
+    .flat()
+    .flatMap((cell) => [
+      ...modeledDrawings(cell),
+      ...(cell.nestedTables ?? []).flatMap(modeledInTable),
+    ])
 
 /** the drawings of one paragraph that its model runs do not carry */
 function unmodeledDrawings(pXml: string, modeled: string[]): string[] {

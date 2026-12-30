@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { addRowAfter } from '@tiptap/pm/tables'
 import JSZip from 'jszip'
-import { parseDocx, saveDocx } from '@genoffice/docx-engine'
+import { parseDocx, saveDocx, type Run, type TableModel } from '@genoffice/docx-engine'
 import { editorExtensions } from '../src/renderer/editor/extensions'
 import { blocksToPmDoc, pmDocToSavePlan, type PmNode } from '../src/renderer/editor/convert'
+import { editedParas, readNestedEdits } from '../src/renderer/editor/nested-table-edit'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
 
 const p = (text: string) => `<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>${text}</w:t></w:r></w:p>`
@@ -48,10 +49,17 @@ function spot(text: string): HTMLElement | undefined {
     ...editor.view.dom.querySelectorAll<HTMLElement>('.doc-nested-table [contenteditable="true"]'),
   ].find((el) => el.textContent === text)
 }
-function type(from: string, to: string) {
+/** what the browser does to an element that is typed in, down to the events */
+function type(from: string, to: string | [string, string]) {
   const el = spot(from)!
-  const span = [...el.querySelectorAll('*')].reverse().find((n) => n.textContent === from) ?? el
-  span.textContent = to
+  el.dispatchEvent(new Event('beforeinput', { bubbles: true }))
+  const block = el.tagName === 'TD' ? el.querySelector('div')! : el
+  for (const text of [to].flat().slice(1)) {
+    const more = block.cloneNode() as HTMLElement
+    more.textContent = text
+    block.after(more)
+  }
+  block.textContent = [to].flat()[0]!
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
@@ -91,9 +99,74 @@ describe('typing in tables three and four deep', () => {
     expect(texts).toEqual(['OUT', 'NEWM', 'LINK', 'IN', 'D1', 'NEWD', 'AFTER', 'M2', 'B'])
   })
 
-  it('does not offer a paragraph whose link the typing would drop', async () => {
-    await open()
-    expect(spot('LINK')).toBeUndefined()
-    expect(spot('MID')).toBeDefined()
+  it('types beside a link and keeps it', async () => {
+    const { save } = await open()
+    type('LINK', 'LINK more')
+    const xml = await save()
+    expect(xml).toMatch(/<w:hyperlink [^>]*w:anchor="x"[^>]*>(?:(?!<\/w:hyperlink>).)*LINK<\/w:t>/)
+    expect(xml).toMatch(/<\/w:hyperlink><w:r>(?:(?!<w:r>).)* more<\/w:t>/)
+  })
+
+  it('keeps every look in a cell when a word in it changes and a paragraph is split', async () => {
+    const run = (text: string, look: string) =>
+      `<w:r><w:rPr>${look}</w:rPr><w:t xml:space="preserve">${text}</w:t></w:r>`
+    const mixed = `<w:p>${run('bold ', '<w:b/>')}${run('red ', '<w:color w:val="FF0000"/>')}${run('italic', '<w:i/>')}</w:p>`
+    const { save } = await open(table(table(mixed, p('x')) + p('')))
+    type('bold red italic', 'bold deep red italic')
+    type('bold deep red italic', ['bold deep red', 'italic'])
+    const xml = await save()
+    const looks = [...xml.matchAll(/<w:r>(?:<w:rPr>(.*?)<\/w:rPr>)?<w:t[^>]*>([^<]*)/g)].map(
+      (m) => `${m[2]}|${/<w:(b|i|color)\b/.exec(m[1] ?? '')?.[1] ?? ''}`,
+    )
+    expect(looks).toEqual(['bold deep |b', 'red|color', 'italic|i', 'x|b', '|b'])
+  })
+})
+
+describe('a nested cell drawn with other blocks than its paragraphs', () => {
+  const td = document.createElement('td')
+  td.innerHTML = '<div>one</div><div>two</div>'
+  const table = document.createElement('table')
+  table.append(document.createElement('tr'))
+  table.rows[0]!.append(td)
+  const cell = { paras: ['one'], richParas: [{ runs: [{ text: 'one' }] }] }
+  const model = { rows: [[cell]] } as unknown as TableModel
+
+  it('takes the texts as they are drawn', () => {
+    const steps = new Map([[td, [['one', 'more']]]])
+    const next = readNestedEdits(table, model, steps, () => ['one', 'two'])
+    expect(next.rows[0]![0]!.paras).toEqual(['one', 'two'])
+  })
+})
+
+describe('editedParas', () => {
+  const look = (paras: ReturnType<typeof editedParas>) =>
+    paras.map((para) => para.runs.map((r) => (r.image ? '[pic]' : r.text) + (r.bold ? '*' : '')))
+  const image = { text: '', image: { xml: '<x/>' } } as unknown as Run
+  const paras = [
+    { runs: [{ text: 'one ', bold: true }, image, { text: 'two' }] },
+    { runs: [{ text: 'three' }] },
+  ]
+
+  it('keeps a picture on either side of the typing', () => {
+    expect(look(editedParas(paras, ['one two', 'three'], ['one 2', 'three']))).toEqual([
+      ['one *', '[pic]', '2'],
+      ['three'],
+    ])
+    expect(look(editedParas(paras, ['one two', 'three'], ['1 two', 'three']))).toEqual([
+      ['1 *', '[pic]', 'two'],
+      ['three'],
+    ])
+  })
+  it('joins and empties paragraphs', () => {
+    expect(look(editedParas(paras, ['one two', 'three'], ['one twothree']))).toEqual([
+      ['one *', '[pic]', 'twothree'],
+    ])
+    expect(look(editedParas([paras[1]!], ['three'], ['']))).toEqual([['']])
+  })
+  it('does not write a drawn list mark, nor lose a tab the drawing lacks', () => {
+    expect(look(editedParas([{ runs: [{ text: 'item' }] }], ['1. item'], ['1. items']))).toEqual([
+      ['items'],
+    ])
+    expect(look(editedParas([{ runs: [{ text: 'a\tb' }] }], ['ab'], ['abc']))).toEqual([['a\tbc']])
   })
 })

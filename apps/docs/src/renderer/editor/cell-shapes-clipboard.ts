@@ -5,7 +5,7 @@ import { Plugin } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import {
   copiedCell,
-  offerPortableCells,
+  offerCells,
   pastedCell,
   takePortableCells,
   type PortableCell,
@@ -41,16 +41,17 @@ if (tabs) {
 }
 
 function copySlice(slice: Slice): Slice {
-  const cells: PortableCell[] = []
+  const cells: Parameters<typeof offerCells>[0][number][] = []
   const copied = mapSlice(slice, (node) => {
-    const { cell, portable } = copiedCell(node)
-    if (portable) cells.push(portable)
+    const { cell, forOthers } = copiedCell(node)
+    if (forOthers) cells.push(forOthers)
     return cell
   })
-  if (cells.length) {
-    offerPortableCells((lastCopy = cells))
-    tabs?.postMessage(cells)
-  }
+  if (cells.length)
+    void offerCells(cells, (portable) => {
+      takePortableCells((lastCopy = portable))
+      tabs?.postMessage(portable)
+    })
   return copied
 }
 
