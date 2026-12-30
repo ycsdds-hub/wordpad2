@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
+import { CellSelection } from '@tiptap/pm/tables'
 import { parseDocx } from '@genoffice/docx-engine'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
 import { blocksToPmDoc } from '../src/renderer/editor/convert'
@@ -184,5 +185,48 @@ describe('an IME starting over a cross-cell selection', () => {
     editor.view.dom.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
     expect(cellTexts(editor)).toEqual(['Al', '', '', 'lta'])
     expect(editor.state.selection.from).toBe(from)
+  })
+})
+
+// wordpad2 fork: a drag inside the table selects whole cells
+describe('typing over selected cells', () => {
+  async function selectCells(anchorText: string, headText: string): Promise<Editor> {
+    const editor = await openTable()
+    const cellAt = (text: string): number =>
+      editor.state.doc.resolve(textStarts(editor).get(text)!).before(-1)
+    const selection = CellSelection.create(editor.state.doc, cellAt(anchorText), cellAt(headText))
+    editor.view.dispatch(editor.state.tr.setSelection(selection as never))
+    return editor
+  }
+
+  it.each([
+    ['Alpha', 'Delta'],
+    ['Delta', 'Alpha'],
+  ])('clears them all and starts in the first, dragged %s to %s', async (from, to) => {
+    const editor = await selectCells(from, to)
+    const { $from, $to } = editor.state.selection
+    editor.view.someProp('handleTextInput', (f) =>
+      f(editor.view, $from.pos, $to.pos, 'X', () => editor.state.tr),
+    )
+    expect(cellTexts(editor)).toEqual(['X', '', '', ''])
+    expect(editor.state.selection.empty).toBe(true)
+  })
+
+  it('leaves the cells outside the rectangle alone', async () => {
+    const editor = await selectCells('Alpha', 'Charlie')
+    editor.view.dom.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    expect(cellTexts(editor)).toEqual(['', 'Bravo', '', 'Delta'])
+  })
+
+  it('clears on an IME letter key but not on a shortcut', async () => {
+    const editor = await selectCells('Alpha', 'Bravo')
+    const press = (init: KeyboardEventInit): void => {
+      const event = new KeyboardEvent('keydown', { keyCode: 229, key: 'Process', ...init })
+      editor.view.someProp('handleKeyDown', (f) => f(editor.view, event))
+    }
+    press({ code: 'KeyC', ctrlKey: true })
+    expect(cellTexts(editor)).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta'])
+    press({ code: 'KeyG' })
+    expect(cellTexts(editor)).toEqual(['', '', 'Charlie', 'Delta'])
   })
 })

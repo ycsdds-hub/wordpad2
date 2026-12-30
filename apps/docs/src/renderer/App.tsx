@@ -6484,8 +6484,9 @@ export function App() {
           const hit = editor.view.posAtCoords({ left: x, top: y })
           if (hit) {
             pos = hit.pos
-            const { from, to } = editor.state.selection
-            if (hit.pos < from || hit.pos > to) {
+            // wordpad2 fork: a cell selection has one range per cell, and from/to is only the first
+            const { ranges } = editor.state.selection
+            if (!ranges.some((r) => hit.pos >= r.$from.pos && hit.pos <= r.$to.pos)) {
               editor.commands.setTextSelection(hit.pos)
             }
           }

@@ -73,11 +73,16 @@ test('the text of a shape stays when its cell is merged into the one before', as
   try {
     const page = await waitForPageWithUrl(launched.app, '://docs/')
     const td = page.locator('.ProseMirror .doc-table td')
-    await td.getByText('앞 칸').click()
-    await td.nth(1).click({ position: { x: 230, y: 9 }, modifiers: ['Shift'] })
+    // one quick drag ending on the shape, then the right-click menu over the first cell
+    const [from, to] = [(await td.nth(0).boundingBox())!, (await td.nth(1).boundingBox())!]
+    await page.mouse.move(from.x + 15, from.y + 9)
+    await page.mouse.down()
+    await page.mouse.move(to.x + 20, to.y + to.height / 2, { steps: 3 })
+    await page.mouse.up()
     await expect(page.locator('.selectedCell')).toHaveCount(2)
-    await page.locator('.ribbon-tab', { hasText: '테이블 레이아웃' }).click()
-    await page.getByRole('button', { name: '셀 병합' }).click()
+    await td.getByText('앞 칸').click({ button: 'right' })
+    await expect(page.locator('.selectedCell')).toHaveCount(2)
+    await page.locator('.ctx-item').filter({ hasText: '셀 병합' }).click()
     await expect(td).toHaveCount(1)
     await page.screenshot({ path: screenshotPath('wordpad2-merge-shape') })
     await page.keyboard.press('Control+s')

@@ -3529,6 +3529,8 @@ export function tableTextDragPlugin(): Plugin {
     },
     filterTransaction: (tr) => {
       if (tr.docChanged || !(tr.selection instanceof CellSelection)) return true
+      // wordpad2 fork: two different cells are a real drag; the native selection lags a move behind
+      if (tr.selection.$anchorCell.pos !== tr.selection.$headCell.pos) return true
       const sel = typeof window === 'undefined' ? null : window.getSelection()
       const has = !!sel && sel.rangeCount > 0 && !sel.isCollapsed
       const range = has ? sel!.getRangeAt(0) : null

@@ -1,8 +1,7 @@
 /**
  * Word-style continuous text selection across table cells
- * (genoffice#2329): dragging from one cell into another extends
- * the text selection across the boundary instead of jumping to a
- * cell-selection rectangle, and deleting or typing over it clears the covered
+ * (genoffice#2329). wordpad2 fork: dragging from one cell into another selects
+ * whole cells; only a drag that leaves the table extends the text selection, and deleting or typing over it clears the covered
  * text while every cell it crossed survives.
  */
 import { test, expect } from '@playwright/test'
@@ -120,7 +119,7 @@ async function dragProbe(page: import('@playwright/test').Page): Promise<DragPro
   })
 }
 
-test('a drag from one cell into another selects text across them', async () => {
+test('a drag inside a table selects cells, a drag out of it selects text', async () => {
   test.setTimeout(150_000)
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'genoffice-e2e-cross-cell-drag-')))
   const docPath = join(dir, 'table.docx')
@@ -133,27 +132,38 @@ test('a drag from one cell into another selects text across them', async () => {
   const { app } = launched
   try {
     const page = await waitForPageWithUrl(app, '://docs/')
+    // wordpad2 fork: inside the table the drag selects whole cells, and a right
+    // click on any of them keeps them for the menu
     await dragAcrossDiagonal(page)
+    const selected = page.locator('.doc-page .selectedCell')
+    await expect(selected).toHaveCount(4)
+    const bravo = await wordEdges(page, 'Bravo')
+    for (let press = 0; press < 3; press++) {
+      await page.mouse.click(bravo.startX + 2, bravo.y, { button: 'right' })
+      await expect(page.locator('.ctx-item').first()).toBeVisible()
+      await expect(selected).toHaveCount(4)
+      await page.keyboard.press('Escape')
+    }
+
+    // a drag that leaves the table still selects text, not cells
+    const first = await wordEdges(page, WORDS[0])
+    const after = await wordEdges(page, 'after')
+    await page.mouse.click(first.startX, first.y)
+    await page.waitForTimeout(600)
+    await page.mouse.down()
+    await page.mouse.move(after.endX, after.y, { steps: 12 })
+    await page.mouse.up()
+    await expect(selected).toHaveCount(0)
     const probe = await dragProbe(page)
-    // continuous text across the boundary, anchored in the first cell and
-    // ending in the last — a cell-selection rectangle would leave the DOM
-    // selection collapsed inside one cell
-    expect(probe.selected.length).toBeGreaterThan(WORDS[0].length)
     expect(probe.startCell).toBe(0)
-    expect(probe.endCell).toBe(WORDS.length - 1)
-    expect(probe.selected).toContain('Alpha')
+    expect(probe.endCell).toBe(-1)
     expect(probe.selected).toContain('Delta')
-    await page.screenshot({ path: join(dir, '..', 'cross-cell-selected.png') })
+    expect(probe.selected).toContain('after')
 
     await page.keyboard.press('Backspace')
     await page.waitForTimeout(300)
-    const texts = await cellTexts(page)
     // Word's delete: the covered text goes, every cell it crossed stays
-    expect(texts).toHaveLength(4)
-    expect(texts[0]).not.toBe(WORDS[0])
-    expect(texts[3]).not.toBe(WORDS[3])
-    expect(texts[1]).toBe('')
-    expect(texts[2]).toBe('')
+    expect(await cellTexts(page)).toEqual(['', '', '', ''])
     await page.screenshot({ path: join(dir, '..', 'cross-cell-deleted.png') })
   } finally {
     await closeAndSaveVideo(launched)

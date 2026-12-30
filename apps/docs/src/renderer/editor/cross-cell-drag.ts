@@ -18,6 +18,10 @@
  * the anchor cell pass through untouched, as do shift-clicks (prosemirror-
  * tables' extend-to-cell flow) and ctrl/⌘ clicks (multi-select).
  *
+ * wordpad2 fork: a drag that stays inside the table selects whole cells again
+ * (the owner's choice), so they can be merged or shaded right after it. Only a
+ * drag that leaves the table, or enters a nested one, selects text.
+ *
  * A cross-cell selection then behaves like Word's: deleting or typing over it
  * clears the covered text per cell and keeps every cell it crossed, and an
  * IME composition over it starts on a collapsed caret.
@@ -27,12 +31,13 @@ import type { Node as PmNode, ResolvedPos } from '@tiptap/pm/model'
 import {
   Plugin,
   PluginKey,
+  Selection,
   TextSelection,
   type EditorState,
   type Transaction,
 } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import { columnResizingPluginKey } from '@tiptap/pm/tables'
+import { CellSelection, columnResizingPluginKey } from '@tiptap/pm/tables'
 
 /** the nearest table cell (or header cell) a resolved position sits in */
 function cellAncestor($pos: ResolvedPos): PmNode | null {
@@ -111,6 +116,28 @@ export function deleteCrossCellSelection(view: EditorView): boolean {
   return true
 }
 
+/**
+ * wordpad2 fork: typing (or starting an IME) over selected cells clears them
+ * all and starts in the first one, as it does over a cross-cell text
+ * selection. Left alone, ProseMirror replaces only the cell the drag ended in.
+ */
+export function replaceSelectedCells(view: EditorView, text: string): boolean {
+  const { state } = view
+  if (!(state.selection instanceof CellSelection)) return false
+  const ranges = [...state.selection.ranges].sort((a, b) => a.$from.pos - b.$from.pos)
+  const caret = Selection.findFrom(ranges[0].$from, 1, true)?.from
+  if (caret === undefined) return false
+  const tr = state.tr
+  for (const { $from, $to } of ranges.reverse()) {
+    for (const span of cellDeletionSpans(state.doc, $from.pos, $to.pos).reverse()) {
+      tr.delete(span.from, span.to)
+    }
+  }
+  if (text) tr.insertText(text, caret)
+  view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret + text.length)).scrollIntoView())
+  return true
+}
+
 const dragKey = new PluginKey('crossCellDrag')
 
 export const CrossCellDrag = Extension.create({
@@ -147,6 +174,17 @@ export const CrossCellDrag = Extension.create({
           handleDOMEvents: {
             mousedown: (view, event) => {
               const mouse = event as MouseEvent
+              // wordpad2 fork: a right press on selected cells keeps them for the menu;
+              // Chromium would move the caret there first
+              if (
+                mouse.button === 2 &&
+                view.state.selection instanceof CellSelection &&
+                mouse.target instanceof Element &&
+                mouse.target.closest('.selectedCell')
+              ) {
+                mouse.preventDefault()
+                return true
+              }
               // ctrl/⌘ is multi-select, shift-click is prosemirror-tables'
               // extend-to-cell — both keep their existing flows
               if (mouse.button !== 0 || mouse.ctrlKey || mouse.metaKey || mouse.shiftKey) {
@@ -171,6 +209,13 @@ export const CrossCellDrag = Extension.create({
                 // prosemirror-tables' bubble listener, which would otherwise
                 // swap the text selection for a cell-selection rectangle
                 if (cellFromTarget(view, move.target) === anchorCell) return
+                // wordpad2 fork: another cell of the same table is prosemirror-tables' own
+                if (
+                  move.target instanceof Element &&
+                  move.target.closest('table') === anchorCell.closest('table')
+                ) {
+                  return
+                }
                 move.stopImmediatePropagation()
                 // keep the selection crossing even where the native drag would
                 // clamp: the head follows the pointer, the anchor stays put
@@ -195,15 +240,26 @@ export const CrossCellDrag = Extension.create({
               // an IME replacing a cross-cell selection reaches PM as one
               // structural DOM replace; clear the covered text per cell first
               // so the composition starts on a collapsed caret like any other
-              deleteCrossCellSelection(view)
+              if (!replaceSelectedCells(view, '')) deleteCrossCellSelection(view)
               return false
             },
           },
           handleKeyDown: (view, event) => {
+            // wordpad2 fork: an IME letter (229) clears the cells before its composition
+            // starts; emptying them under a live composition leaves a stray jamo
+            if (
+              event.keyCode === 229 &&
+              event.code.startsWith('Key') &&
+              !(event.ctrlKey || event.altKey || event.metaKey)
+            ) {
+              replaceSelectedCells(view, '')
+              return false
+            }
             if (event.key !== 'Backspace' && event.key !== 'Delete') return false
             return deleteCrossCellSelection(view)
           },
           handleTextInput: (view, from, to, text) => {
+            if (replaceSelectedCells(view, text)) return true
             const { state } = view
             if (from === to || !selectionCrossesCellBoundary(state.doc, from, to)) return false
             view.dispatch(clearSpansTr(state, from, to, text))
