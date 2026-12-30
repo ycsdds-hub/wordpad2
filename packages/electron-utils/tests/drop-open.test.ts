@@ -128,16 +128,19 @@ describe('partitionDropPayload', () => {
       supported: [],
       skillFiles: [],
       unsupportedExts: [],
+      unknown: [],
     })
     expect(partitionDropPayload('a.docx')).toEqual({
       supported: [],
       skillFiles: [],
       unsupportedExts: [],
+      unknown: [],
     })
     expect(partitionDropPayload({ 0: 'a.docx' })).toEqual({
       supported: [],
       skillFiles: [],
       unsupportedExts: [],
+      unknown: [],
     })
   })
 
@@ -210,6 +213,13 @@ describe('partitionDropPayload', () => {
     const result = partitionDropPayload(['old.pps', 'x.pages', 'y.rtf', 'z.pps'])
     expect(result.supported).toEqual([])
     expect(result.unsupportedExts).toEqual(['pps', 'pages', 'rtf'])
+  })
+
+  it('hands every other extension over to be looked into, but not a plain picture', () => {
+    const result = partitionDropPayload(['a.abc', 'b.png', 'Makefile', 'c.rtf', 'd.docx'])
+    expect(result.unknown).toEqual(['a.abc', 'Makefile', 'c.rtf'])
+    expect(result.supported).toEqual(['d.docx'])
+    expect(result.unsupportedExts).toEqual(['rtf'])
   })
 
   it('sets SKILL.md files and zip files apart for the shell to look into', () => {

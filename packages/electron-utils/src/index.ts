@@ -99,6 +99,7 @@ export {
   USER_FILE_PATHS_SEEN_CHANNEL,
   droppableFilePaths,
   installDropOpenBridge,
+  isDropCandidate,
   KNOWN_UNSUPPORTED_DOC_RE,
   OPENABLE_DOC_RE,
   partitionDropPayload,

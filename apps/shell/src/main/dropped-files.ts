@@ -23,6 +23,11 @@ export interface DroppedFilesDeps {
   showWarning: (message: string) => void
   /** localized template for one-or-more unsupported extensions */
   unsupportedMessage: (exts: string[]) => string
+  /**
+   * wordpad2 fork: files of an unknown extension, known by their content: the
+   * paths to open, and what nothing opens. Absent = known-unsupported ones warn.
+   */
+  resolveUnknown?: (paths: readonly string[]) => Promise<{ open: string[]; unsupported: string[] }>
   /** what a `SKILL.md` or zip file holds as skills; undefined = not a skill file */
   skillSourceOf: (path: string) => Promise<DroppedSkillSource | undefined>
   /** hand a skill file to the settings' import preview (opens the settings on Skills) */
@@ -42,7 +47,14 @@ export interface DroppedFilesDeps {
  * imported only after the person turns AI on (spec 8.1).
  */
 export async function handleDroppedFiles(raw: unknown, deps: DroppedFilesDeps): Promise<void> {
-  const { supported, skillFiles, unsupportedExts } = partitionDropPayload(raw)
+  const drop = partitionDropPayload(raw)
+  const { supported, skillFiles } = drop
+  let { unsupportedExts } = drop
+  if (deps.resolveUnknown && drop.unknown.length > 0) {
+    const resolved = await deps.resolveUnknown(drop.unknown)
+    supported.push(...resolved.open)
+    unsupportedExts = resolved.unsupported
+  }
   let opened = false
   if (deps.openPaths) {
     if (supported.length > 0) opened = await deps.openPaths(supported)

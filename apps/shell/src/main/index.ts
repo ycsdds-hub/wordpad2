@@ -589,6 +589,7 @@ import {
 import { isSameFile, pdfSaveAsTarget, isValidRawRenameName } from './rename-validation'
 import { convertLegacyFile, legacyEditorFor } from './legacy-open'
 import { MAIL_PICTURES_TEXT } from './msg-pictures-text'
+import { UNKNOWN_FILE_TEXT } from './unknown-file-text'
 import {
   FolderWatcher,
   createFolder,
@@ -6644,6 +6645,14 @@ const droppedFilesDeps = (): DroppedFilesDeps => ({
   revealShellWindow,
   showWarning: showAppWarning,
   unsupportedMessage: (exts: string[]) => tm('errUnsupportedExt', { ext: exts.join(', ') }),
+  // wordpad2 fork: a file of an unknown extension opens by its content
+  resolveUnknown: async (paths) => {
+    const { resolveUnknownFiles } = await import('./unknown-file')
+    return resolveUnknownFiles(paths, {
+      ask: askUnknownFiles,
+      writeElsewhere: writeInDefaultSaveFolder,
+    })
+  },
   skillSourceOf: (path) => droppedSkillSourceOf(path, homedir()),
   importSkills: (source) => {
     userSkillsIpc.queueDropped(source)
@@ -6660,7 +6669,9 @@ function registerDroppedFilesIpc(): void {
     // the drop itself is the user action: grant the paths for this view so
     // editor reads of what was just dropped verify against the ledger
     sharedPathGrants().grant(event.sender.id, seenFilePaths(raw))
-    void handleDroppedFiles(raw, droppedFilesDeps())
+    void handleDroppedFiles(raw, droppedFilesDeps()).catch((err: unknown) =>
+      showAppWarning(err instanceof Error ? err.message : String(err)),
+    )
   })
   // the grant-ledger feed for page-handled drops (AI attachment panels,
   // image inserts) and clipboard file pastes: the preload bridge records
@@ -6929,6 +6940,24 @@ function routeDocumentPath(filePath: string): boolean {
 
 /** the tab each opened legacy file's copy went to: opening the file again comes back to it */
 const legacyCopyTabs = new Map<string, string>()
+
+/** wordpad2 fork: one question for the dropped files that open by their content */
+async function askUnknownFiles(files: { from: string; to: string }[]): Promise<boolean> {
+  const text = UNKNOWN_FILE_TEXT[currentLang()]
+  const options = {
+    type: 'question' as const,
+    message: text.message,
+    detail: `${files.map(({ from, to }) => `${from} → ${to}`).join('\n')}\n\n${text.detail}`,
+    buttons: [text.open, text.cancel],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  }
+  const { response } = shellWindow
+    ? await dialog.showMessageBox(shellWindow, options)
+    : await dialog.showMessageBox(options)
+  return response === 0
+}
 
 /** wordpad2 fork: an Outlook mail's internet pictures are fetched only on a yes. */
 async function askMailPictures(count: number): Promise<boolean> {

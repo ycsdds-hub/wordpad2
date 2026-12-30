@@ -50,6 +50,14 @@ export const OPENABLE_DOC_RE =
  *  Mirrors UNSUPPORTED_LAUNCH_RE in apps/shell/src/main/launch-paths.ts. */
 export const KNOWN_UNSUPPORTED_DOC_RE = /\.(rtf|pps|odp|xlsb|pages|key|numbers)$/i
 
+/** wordpad2 fork: a plain picture is no document, so its drop stays silent. */
+const PICTURE_RE =
+  /\.(png|jpe?g|gif|bmp|webp|svg|ico|tiff?|heic|heif|avif|jfif|wmf|emf|pcx|tga|psd)$/i
+
+/** wordpad2 fork: what a drop sends to the shell, which looks into a file of an unknown extension */
+export const isDropCandidate = (path: string): boolean =>
+  OPENABLE_DOC_RE.test(path) || !PICTURE_RE.test(path)
+
 /** Files that may hold skills: a `SKILL.md`, or a zip the shell looks into.
  *  The shell decides; for a zip that is not a skill zip it says that no skill
  *  was found. A `SKILL.md` goes to the skill preview, not the markdown
@@ -104,18 +112,21 @@ export function droppableFilePaths(
  * Sanitize + classify a raw IPC payload: strings only, trimmed, deduped,
  * capped, then split into directly-openable paths, files that may hold
  * skills, and known-unsupported extensions (unique, first-seen order).
- * Anything unrecognized (.png, nonexistent junk from a hostile sender) falls
- * out silently.
+ * `unknown` (wordpad2 fork) holds the paths of every other extension, the
+ * known-unsupported ones included, for the shell to look into. A plain picture
+ * falls out silently.
  */
 export function partitionDropPayload(raw: unknown): {
   supported: string[]
   skillFiles: string[]
   unsupportedExts: string[]
+  unknown: string[]
 } {
   const supported: string[] = []
   const skillFiles: string[] = []
   const unsupportedExts: string[] = []
-  if (!Array.isArray(raw)) return { supported, skillFiles, unsupportedExts }
+  const unknown: string[] = []
+  if (!Array.isArray(raw)) return { supported, skillFiles, unsupportedExts, unknown }
   const seen = new Set<string>()
   for (const entry of raw as unknown[]) {
     if (typeof entry !== 'string') continue
@@ -128,12 +139,14 @@ export function partitionDropPayload(raw: unknown): {
     } else if (OPENABLE_DOC_RE.test(path)) {
       // keep scanning for unsupported entries even after hitting the open cap
       if (supported.length < MAX_DROPPED_FILES) supported.push(path)
-    } else if (KNOWN_UNSUPPORTED_DOC_RE.test(path)) {
+    } else if (isDropCandidate(path)) {
+      if (unknown.length < MAX_DROPPED_FILES) unknown.push(path)
+      if (!KNOWN_UNSUPPORTED_DOC_RE.test(path)) continue
       const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase()
       if (!unsupportedExts.includes(ext)) unsupportedExts.push(ext)
     }
   }
-  return { supported, skillFiles, unsupportedExts }
+  return { supported, skillFiles, unsupportedExts, unknown }
 }
 
 /** Symbol.for keeps repeated installs idempotent when several bundled copies of
@@ -206,11 +219,9 @@ export function installDropOpenBridge(): void {
     if (ev.defaultPrevented) return
     const paths = droppableFilePaths(ev, (file) => webUtils.getPathForFile(file))
     if (!paths) return
-    // only recognized documents ride along; stray images/folders are swallowed
-    // here so they neither navigate the page nor produce open attempts
-    const payload = paths.filter(
-      (p) => OPENABLE_DOC_RE.test(p) || KNOWN_UNSUPPORTED_DOC_RE.test(p) || SKILL_DROP_RE.test(p),
-    )
+    // stray images are swallowed here so they neither navigate the page nor
+    // produce open attempts
+    const payload = paths.filter(isDropCandidate)
     ev.preventDefault()
     if (payload.length === 0) return
     ipcRenderer.send(DROP_OPEN_CHANNEL, payload.slice(0, MAX_DROPPED_FILES))
