@@ -11,15 +11,40 @@ import {
   type TableCell,
   type TableModel,
 } from '@genoffice/docx-engine'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { nestedTextsDiff, patchableCells, sameNameSegments, type PmNode } from './convert'
 
 const DRAWING = /<(?:mc:AlternateContent|w:drawing|w:pict|w:object)[\s>]/
 const DRAWING_TAGS = ['mc:AlternateContent', 'w:drawing', 'w:pict', 'w:object']
 
-/** `table:row:cell` in the original file, counting only real w:tc elements */
+/**
+ * `table:row:cell` in the original file, counting only real w:tc elements. A merged
+ * cell lists all of its cells, each later one with `@` the paragraph it starts at.
+ */
 export function cellOrigin(docxIndex: number | null, row: TableCell[], r: number, cell: TableCell) {
   const c = patchableCells(row).indexOf(cell)
   return docxIndex === null || c < 0 ? null : `${docxIndex}:${r}:${c}`
+}
+
+/** the origins of a cell made of these cells, in the order their content is joined */
+export function mergedOrigin(cells: readonly ProseMirrorNode[]): string | null {
+  const origins: string[] = []
+  let paras = 0
+  cells.forEach((cell) => {
+    let own = 0
+    cell.forEach((child) => {
+      if (child.isTextblock) own++
+    })
+    // an empty cell adds no paragraph, so its shape goes to the one before
+    const empty = cell.childCount === 1 && own === 1 && cell.firstChild!.childCount === 0
+    const start = empty ? Math.max(0, paras - 1) : paras
+    for (const origin of String(cell.attrs.origCell ?? '').split(' ')) {
+      const [place, at] = origin.split('@')
+      if (place) origins.push(`${place}@${start + (Number(at) || 0)}`)
+    }
+    if (!empty) paras += own
+  })
+  return origins.join(' ') || null
 }
 
 /** where a model cell came from; kept beside the engine's model, not in it */
@@ -50,7 +75,17 @@ function unmodeledDrawings(pXml: string, modeled: string[]): string[] {
     .filter((xml) => !modeled.some((m) => xml.includes(m) || m.includes(xml)))
 }
 
-function restoreCell(tcXml: string, cell: TableCell, origXml: string, orig: TableCell): string {
+interface Source {
+  xml: string
+  cell: TableCell
+  /** the paragraph and the nested table of the written cell where its own begin */
+  para: number
+  table: number | null
+}
+
+/** `written` is the cell before any shape was put back */
+function restoreCell(tcXml: string, written: string, cell: TableCell, source: Source): string {
+  const { xml: origXml, cell: orig } = source
   const now = cellParts(tcXml)
   const was = cellParts(origXml)
   if (now.paras.length === 0) return tcXml
@@ -61,9 +96,9 @@ function restoreCell(tcXml: string, cell: TableCell, origXml: string, orig: Tabl
 
   const lost = new Map<number, string>()
   was.paras.forEach((p, i) => {
-    const at = Math.min(i, now.paras.length - 1)
+    const at = Math.min(source.para + i, now.paras.length - 1)
     for (const xml of unmodeledDrawings(origXml.slice(p.start, p.end), modeled))
-      if (!tcXml.includes(xml)) lost.set(at, `${lost.get(at) ?? ''}<w:r>${xml}</w:r>`)
+      if (!written.includes(xml)) lost.set(at, `${lost.get(at) ?? ''}<w:r>${xml}</w:r>`)
   })
   for (const [at, runs] of lost) {
     const { start, end } = now.paras[at]!
@@ -76,9 +111,11 @@ function restoreCell(tcXml: string, cell: TableCell, origXml: string, orig: Tabl
   }
 
   // a nested table is edited only as text, so its own bytes take the edits
-  if (now.tables.length === was.tables.length) {
-    now.tables.forEach((seg, i) => {
-      const model = cell.nestedTables?.[i]
+  if (source.table !== null) {
+    const first = source.table
+    was.tables.forEach((_, i) => {
+      const seg = now.tables[first + i]!
+      const model = cell.nestedTables?.[first + i]
       const origModel = orig.nestedTables?.[i]
       const nestedXml = origXml.slice(was.tables[i]!.start, was.tables[i]!.end)
       if (!model || !origModel || model.rows.length !== origModel.rows.length) return
@@ -91,6 +128,17 @@ function restoreCell(tcXml: string, cell: TableCell, origXml: string, orig: Tabl
   return edits
     .sort((a, b) => b.start - a.start)
     .reduce((xml, edit) => xml.slice(0, edit.start) + edit.xml + xml.slice(edit.end), tcXml)
+}
+
+function originalCell(place: string, originals: ReadonlyMap<number, Block>) {
+  const [index, row, column] = place.split(':').map(Number) as [number, number, number]
+  const original = originals.get(index)
+  const xml = original?.originalXml
+  const cell = patchableCells(original?.table?.rows[row])[column]
+  if (!xml || !cell) return null
+  const tr = sameNameSegments(xml, 'w:tr', 0, xml.length)[row]
+  const tc = tr && sameNameSegments(xml, 'w:tc', tr.start, tr.end)[column]
+  return tc ? { xml: xml.slice(tc.start, tc.end), cell } : null
 }
 
 /**
@@ -109,20 +157,29 @@ export function keepCellShapes(
     const cells = patchableCells(model.rows[r])
     sameNameSegments(tableXml, 'w:tc', tr.start, tr.end).forEach((tc, c) => {
       const cell = cells[c]
-      const origin = cell && cellOrigins.get(cell)
-      if (!origin || used.has(origin)) return
-      used.add(origin)
-      const [index, row, column] = origin.split(':').map(Number) as [number, number, number]
-      const original = originals.get(index)
-      const xml = original?.originalXml
-      const origCell = patchableCells(original?.table?.rows[row])[column]
-      if (!xml || !origCell || !DRAWING.test(xml)) return
-      const origTr = sameNameSegments(xml, 'w:tr', 0, xml.length)[row]
-      const origTc = origTr && sameNameSegments(xml, 'w:tc', origTr.start, origTr.end)[column]
-      if (!origTc) return
-      const tcXml = tableXml.slice(tc.start, tc.end)
-      const origXml = xml.slice(origTc.start, origTc.end)
-      out += tableXml.slice(cursor, tc.start) + restoreCell(tcXml, cell, origXml, origCell)
+      const origins = cell && cellOrigins.get(cell)
+      if (!origins) return
+      const sources: Source[] = []
+      let tables = 0
+      for (const origin of origins.split(' ')) {
+        const [place, para] = origin.split('@') as [string, string?]
+        if (used.has(place)) continue
+        used.add(place)
+        const source = originalCell(place, originals)
+        if (!source) continue
+        sources.push({ ...source, para: Number(para) || 0, table: tables })
+        tables += cellParts(source.xml).tables.length
+      }
+      if (!sources.some((source) => DRAWING.test(source.xml))) return
+      const written = tableXml.slice(tc.start, tc.end)
+      const aligned = cellParts(written).tables.length === tables
+      out +=
+        tableXml.slice(cursor, tc.start) +
+        sources.reduce(
+          (xml, source) =>
+            restoreCell(xml, written, cell, aligned ? source : { ...source, table: null }),
+          written,
+        )
       cursor = tc.end
     })
   })

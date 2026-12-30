@@ -17,7 +17,6 @@ import {
   addRowBefore,
   deleteRow,
   deleteTable,
-  mergeCells,
   selectedRect,
   setCellAttr,
 } from '@tiptap/pm/tables'
@@ -92,6 +91,7 @@ import {
   type CellTextDirection,
   type CellVAlign,
   type TableSelectKind,
+  mergeCells,
 } from '../editor/table-ops'
 import { TABLE_AUTO_FIT_OPTIONS, type TablePropertiesTab } from './TablePropertiesDialog'
 import type { TableDialogKind } from './TableDialogs'

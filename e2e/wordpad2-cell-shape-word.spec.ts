@@ -55,3 +55,39 @@ test('the text of a shape in a table is still there after an edited save', async
     await closeAndSaveVideo(launched, 'wordpad2-cell-shape')
   }
 })
+
+test('the text of a shape stays when its cell is merged into the one before', async () => {
+  test.skip(!!REAL)
+  test.setTimeout(120_000)
+  const file = join(await mkdtemp(join(tmpdir(), 'wordpad2-merge-shape-')), 'merge.docx')
+  const p = (text: string, more = '') => `<w:p><w:r><w:t>${text}</w:t></w:r>${more}</w:p>`
+  const cells = cell(p('앞 칸')) + cell(p('뒤 칸', `<w:r>${SHAPE}</w:r>`))
+  const table = TABLE.replace(/<w:tr>.*<\/w:tr>/s, `<w:tr>${cells}</w:tr>`)
+  await writeFile(file, await buildDocx({ bodyXml: table + '<w:p/>' }))
+  const launched = await launchShell({
+    onboardingSeen: true,
+    lang: 'ko',
+    videoDir: 'wordpad2-merge-shape',
+    openFile: file,
+  })
+  try {
+    const page = await waitForPageWithUrl(launched.app, '://docs/')
+    const td = page.locator('.ProseMirror .doc-table td')
+    await td.getByText('앞 칸').click()
+    await td.nth(1).click({ position: { x: 230, y: 9 }, modifiers: ['Shift'] })
+    await expect(page.locator('.selectedCell')).toHaveCount(2)
+    await page.locator('.ribbon-tab', { hasText: '테이블 레이아웃' }).click()
+    await page.getByRole('button', { name: '셀 병합' }).click()
+    await expect(td).toHaveCount(1)
+    await page.screenshot({ path: screenshotPath('wordpad2-merge-shape') })
+    await page.keyboard.press('Control+s')
+    const read = async () => {
+      const zip = await JSZip.loadAsync(await readFile(file))
+      return zip.file('word/document.xml')!.async('string')
+    }
+    await expect.poll(async () => (await read()).split('<w:tc>').length - 1).toBe(1)
+    expect(await read()).toContain(TEXT)
+  } finally {
+    await closeAndSaveVideo(launched, 'wordpad2-merge-shape')
+  }
+})

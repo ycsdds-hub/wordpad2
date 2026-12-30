@@ -9,7 +9,6 @@ import {
   addRowBefore,
   deleteRow,
   deleteTable,
-  mergeCells,
   splitCell,
 } from '@tiptap/pm/tables'
 import { platformShortcuts } from '@genoffice/i18n'
@@ -42,6 +41,7 @@ import {
   type CellTextDirection,
   type CellVAlign,
   type TableSelectKind,
+  mergeCells,
 } from '../editor/table-ops'
 import type { TableDialogKind } from './TableDialogs'
 import { IconSparkle } from './icons'

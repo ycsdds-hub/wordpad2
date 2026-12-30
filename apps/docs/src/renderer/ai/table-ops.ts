@@ -14,6 +14,7 @@ import {
   type TableRect,
 } from '@tiptap/pm/tables'
 import type { CellBorder, CellBorders, StyleInfo, TableLook } from '@genoffice/docx-engine'
+import { mergedOrigin } from '../editor/cell-shapes'
 import type { Op, OpDef, OpResult, RunEnv, Target, TopBlock } from './ops'
 
 /**
@@ -539,6 +540,8 @@ export function tableOpDefs(h: TableOpHelpers): OpDef[] {
       colspan: rect.right - rect.left,
       rowspan: rect.bottom - rect.top,
       colwidth: widths ? widths.slice(rect.left, rect.right) : null,
+      // wordpad2 fork: the save finds the shapes of every merged cell by this
+      origCell: mergedOrigin(cells.map((cellPos) => table.nodeAt(cellPos)!)),
     })
     if (content.size > 0) {
       const merged = env.tr.doc.nodeAt(mergedPos)!

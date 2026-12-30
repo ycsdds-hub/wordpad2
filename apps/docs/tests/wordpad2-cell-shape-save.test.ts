@@ -1,14 +1,15 @@
 /** wordpad2 fork: the text of a shape in a table cell is still there after an edited save */
 import { Editor } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
-import { addRowAfter, addRowBefore, deleteRow } from '@tiptap/pm/tables'
+import { addRowAfter, addRowBefore, CellSelection, deleteRow, splitCell } from '@tiptap/pm/tables'
 import { parseDocx, saveDocx } from '@genoffice/docx-engine'
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
+import { executeOps } from '../src/renderer/ai/ops'
 import { blocksToPmDoc, pmDocToSavePlan, type PmNode } from '../src/renderer/editor/convert'
 import { editorExtensions } from '../src/renderer/editor/extensions'
-import { deleteCells, splitTableAtSelection } from '../src/renderer/editor/table-ops'
+import { deleteCells, mergeCells, splitTableAtSelection } from '../src/renderer/editor/table-ops'
 
 const p = (text: string) => `<w:p>${text ? `<w:r><w:t>${text}</w:t></w:r>` : ''}</w:p>`
 const cell = (inner: string) =>
@@ -92,6 +93,23 @@ const bold = (editor: Editor, text: string) => {
     .toggleMark('bold')
     .run()
 }
+/** selects from the nth cell of the document to the mth and merges */
+function merge(editor: Editor, from: number, to: number) {
+  const cells: number[] = []
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'docTableCell') cells.push(pos)
+  })
+  const { state, view } = editor
+  view.dispatch(state.tr.setSelection(CellSelection.create(state.doc, cells[from]!, cells[to]!)))
+  expect(mergeCells(editor.state, view.dispatch)).toBe(true)
+}
+/** the text of each paragraph that a shape stands in */
+const besideShapes = (xml: string) =>
+  xml
+    .replace(/<w:txbxContent>.*?<\/w:txbxContent>/gs, '')
+    .split('<w:p>')
+    .filter((part) => part.includes('mc:AlternateContent'))
+    .map((part) => /<w:t(?: [^>]*)?>([^<]*)/.exec(part)?.[1] ?? '')
 const count = (xml: string, needle: string) => xml.split(needle).length - 1
 /** the cell of the saved file that holds the shape */
 const shapeCell = (xml: string) =>
@@ -174,6 +192,56 @@ describe('a shape in a table cell', () => {
     const { editor, save } = await open(table(row(withShape('beside', DRAWING), p('x'))))
     type(editor, 'beside')
     expect(count(await save(), 'SHAPETEXT')).toBe(1)
+  })
+
+  it.each([
+    ['the first cell', row(withShape('A'), p('B')), ['A']],
+    ['the second cell', row(p('A') + p('A2'), withShape('B')), ['B']],
+    ['both cells', row(withShape('A'), withShape('B')), ['A', 'B']],
+    ['a cell with no other text', row(p('A'), `<w:p><w:r>${SHAPE}</w:r></w:p>`), ['A']],
+  ])('stays when cells are merged: %s', async (_, cells, beside) => {
+    const { editor, save } = await open(table(cells))
+    merge(editor, 0, 1)
+    const xml = await save()
+    expect(count(xml, '<w:tc>')).toBe(1)
+    expect(count(xml, 'SHAPETEXT')).toBe(2 * beside.length)
+    expect(besideShapes(xml)).toEqual(beside)
+  })
+
+  it('stays when the AI merges the cells', async () => {
+    const { editor, save } = await open(table(row(p('A'), withShape('B'))))
+    const done = executeOps(editor, [
+      {
+        op: 'mergeTableCells',
+        target: { blockIndexes: [0] },
+        range: { row: 0, col: 0, colEnd: 1 },
+      },
+    ])
+    expect(done.ok, done.error).toBe(true)
+    expect(besideShapes(await save())).toEqual(['B'])
+  })
+
+  it('stays when merged cells are merged again, and when they are split', async () => {
+    const both = table(row(withShape('A'), p('B')), row(p('C'), withShape('D')))
+    const { editor, save } = await open(both)
+    merge(editor, 0, 1)
+    merge(editor, 1, 2)
+    merge(editor, 0, 1)
+    expect(besideShapes(await save())).toEqual(['A', 'D'])
+    splitCell(editor.state, editor.view.dispatch)
+    expect(count(await save(), 'SHAPETEXT')).toBe(4)
+  })
+
+  it('stays when a cell holding a table is merged', async () => {
+    const { editor, save } = await open(NESTED)
+    merge(editor, 0, 1)
+    const xml = await save()
+    expect(count(xml, 'SHAPETEXT')).toBe(2)
+    expect(count(xml, '<w:tbl>')).toBe(2)
+
+    const second = await open(table(row(p('o'), table(row(withShape('deep'), p('i'))) + p(''))))
+    merge(second.editor, 0, 1)
+    expect(count(await second.save(), 'SHAPETEXT')).toBe(2)
   })
 
   it('stays in a table inside a cell', async () => {

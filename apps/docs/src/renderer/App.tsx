@@ -359,8 +359,9 @@ import {
   insertRowsOrColumns,
   selectTablePart,
   splitTableAtSelection,
+  mergeCells,
 } from './editor/table-ops'
-import { deleteRow, deleteTable, mergeCells } from '@tiptap/pm/tables'
+import { deleteRow, deleteTable } from '@tiptap/pm/tables'
 import { PromptModal } from './components/PromptModal'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { WordCountDialog, type DocStats } from './components/WordCountDialog'

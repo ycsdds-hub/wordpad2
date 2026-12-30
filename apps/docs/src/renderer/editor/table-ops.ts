@@ -8,9 +8,10 @@ import {
   deleteColumn,
   deleteRow,
   isInTable,
-  mergeCells,
+  mergeCells as mergeCellNodes,
   selectedRect,
 } from '@tiptap/pm/tables'
+import { mergedOrigin } from './cell-shapes'
 import { alignAttrFor, effectiveBidi } from './direction'
 import { showToast } from '../components/toast-bus'
 import { t } from '../i18n/locale'
@@ -236,6 +237,23 @@ function caretIntoCell(
   const pos = tablePos + 1 + map.map[top * map.width + left]
   tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)))
 }
+
+/** wordpad2 fork: merge the selected cells; the merged cell remembers all of them for the save */
+export const mergeCells: Command = (state, dispatch) =>
+  mergeCellNodes(
+    state,
+    dispatch &&
+      ((tr) => {
+        const { map, table, tableStart, ...rect } = selectedRect(state)
+        const cells = map.cellsInRect(rect)
+        tr.setNodeAttribute(
+          tableStart + cells[0]!,
+          'origCell',
+          mergedOrigin(cells.map((pos) => table.nodeAt(pos)!)),
+        )
+        dispatch(tr)
+      }),
+  )
 
 /** Split Cells… dialog: the selection's top-left cell (or the merged selection) becomes rows × cols */
 export function splitCellsInto(rows: number, cols: number, mergeFirst: boolean): Command {
